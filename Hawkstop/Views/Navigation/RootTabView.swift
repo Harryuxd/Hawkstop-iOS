@@ -78,6 +78,7 @@ struct RootTabView: View {
         }
         #endif
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.refresh() } } }
+        .appToast()
         .eventDetailSheet(item: $selectedEvent)
     }
 

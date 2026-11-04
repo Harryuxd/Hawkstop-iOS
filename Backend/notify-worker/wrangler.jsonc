@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hawkstop-notify",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [{ "binding": "NOTIFY", "id": "42df0e570c694c6a8f7f510f1cfed6ed" }],
+  "vars": { "APNS_TOPIC": "ca.hawkstop.wlu", "APNS_TEAM_ID": "JCYY9VGSY4" },
+  "observability": { "enabled": true }
+}

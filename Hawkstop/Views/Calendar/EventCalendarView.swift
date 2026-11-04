@@ -37,6 +37,7 @@ struct EventCalendarView: View {
                 pendingEvent = event
                 dayItem = nil
             }
+            .appToast(bottomPadding: 24)
         }
     }
 

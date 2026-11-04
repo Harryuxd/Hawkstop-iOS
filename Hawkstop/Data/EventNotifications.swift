@@ -8,7 +8,7 @@ final class EventNotifications {
     static let reminderLeads: [(minutes: Int, label: String)] = [(60, "1 hour"), (30, "30 minutes"), (15, "15 minutes")]
     private static let reminderPrefix = "reminder-"
     private static let knownIDsKey = "notifiedKnownEventIDs"
-    /// iOS keeps at most 64 pending requests per app; leave room for new-event alerts.
+    /// iOS keeps at most 64 pending requests per app; the soonest alerts win, leaving room for new-event alerts.
     private static let reminderLimit = 54
 
     private let center = UNUserNotificationCenter.current()
@@ -23,6 +23,7 @@ final class EventNotifications {
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .notDetermined else { return }
         _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        await PushRegistration.shared.registerIfAllowed()
     }
 
     private func isAllowed() async -> Bool {
@@ -36,10 +37,12 @@ final class EventNotifications {
         center.removePendingNotificationRequests(withIdentifiers: pending)
         guard await isAllowed() else { return }
         let requests = saved
-            .filter { !$0.isAllDay && !$0.isTimeTBA && $0.startDate > now }
+            .filter { $0.isUpcoming(at: now) }
             .sorted { $0.startDate < $1.startDate }
-            .flatMap { event in
-                Self.reminderLeads.compactMap { lead -> (Date, UNNotificationRequest)? in
+            .flatMap { event -> [(Date, UNNotificationRequest)] in
+                let eve = dayBeforeReminder(for: event, now: now).map { [$0] } ?? []
+                guard !event.isAllDay && !event.isTimeTBA else { return eve }
+                return eve + Self.reminderLeads.compactMap { lead -> (Date, UNNotificationRequest)? in
                     let fireDate = event.startDate.addingTimeInterval(TimeInterval(-lead.minutes * 60))
                     guard fireDate > now else { return nil }
                     let content = UNMutableNotificationContent()
@@ -56,6 +59,29 @@ final class EventNotifications {
             .sorted { $0.0 < $1.0 }
             .prefix(Self.reminderLimit)
         for (_, request) in requests { try? await center.add(request) }
+    }
+
+    /// A heads-up at 6 PM Toronto time the evening before. All-day entries and games without a set time
+    /// carry a placeholder clock time (23:59 or midnight), so this is their only reminder.
+    private func dayBeforeReminder(for event: CampusEvent, now: Date) -> (Date, UNNotificationRequest)? {
+        var toronto = Calendar(identifier: .gregorian)
+        toronto.timeZone = TimeZone(identifier: "America/Toronto")!
+        let day = toronto.startOfDay(for: event.startDate)
+        guard let eve = toronto.date(byAdding: .day, value: -1, to: day),
+              let fireDate = toronto.date(bySettingHour: 18, minute: 0, second: 0, of: eve), fireDate > now else { return nil }
+        let content = UNMutableNotificationContent()
+        content.title = event.title
+        let when = event.isTimeTBA ? "Tomorrow · time to be announced"
+            : event.isAllDay ? "Tomorrow" : "Tomorrow at " + event.startDate.formatted(date: .omitted, time: .shortened)
+        content.body = when
+            + (event.venue.name.isEmpty ? "" : " · \(event.venue.name)")
+        content.sound = .default
+        content.threadIdentifier = "reminders"
+        content.userInfo = ["eventID": event.id]
+        let components = toronto.dateComponents(in: toronto.timeZone, from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(calendar: toronto, timeZone: toronto.timeZone,
+            year: components.year, month: components.month, day: components.day, hour: 18, minute: 0), repeats: false)
+        return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-eve", content: content, trigger: trigger))
     }
 
     /// Events not seen in any earlier refresh, hosted by a followed club. The first run only records what exists.

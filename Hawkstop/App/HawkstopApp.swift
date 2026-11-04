@@ -6,6 +6,7 @@ import HawkstopKit
 @main
 struct HawkstopApp: App {
     @AppStorage("appAppearance") private var appearance = AppAppearance.system.rawValue
+    @UIApplicationDelegateAdaptor(HawkstopAppDelegate.self) private var appDelegate
     @State private var store = EventStore()
     @State private var maps = VenueMapStore()
     @State private var usports = USportsStore()
@@ -34,6 +35,7 @@ struct HawkstopApp: App {
                 .environment(maps)
                 .environment(usports)
                 .tint(HawkstopColors.laurierGold)
+                .task { await store.startPushSync() }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Self.scheduleRefresh() }

@@ -113,6 +113,7 @@ struct EventDetailSheet: View {
         .background { EventDetailBackdrop(event: event) }
         .overlay(alignment: .top) { toolbar }
         .overlay(alignment: .bottom) { floatingRegistration }
+        .appToast(bottomPadding: 110)
         .alert(item: $notice) { item in
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("Got it")))
         }

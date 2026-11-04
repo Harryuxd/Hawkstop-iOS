@@ -23,6 +23,7 @@ final class EventStore {
     @ObservationIgnored private var isLoadingPages = false
     @ObservationIgnored private var isEnrichingUnion = false
     @ObservationIgnored private let notifications = EventNotifications()
+    private(set) var toast: AppToast?
     private(set) var contentError: String?
     private var directoryProfiles: [OrganizerProfile] = []
     private(set) var organizerProfiles: [String: RubricOrganizerPage] = [:]
@@ -195,7 +196,10 @@ final class EventStore {
         if general || union {
             let events = events, saved = savedEvents, followed = followedIDs
             Task {
-                await notifications.announceNewEvents(in: events, followedIDs: followed)
+                // Once the notifier has this device, it sends new-event pushes; local alerts would duplicate them.
+                if !PushRegistration.shared.isActive {
+                    await notifications.announceNewEvents(in: events, followedIDs: followed)
+                }
                 await notifications.scheduleReminders(for: saved)
             }
         }
@@ -387,7 +391,12 @@ final class EventStore {
         let saving = savedIDs.insert(event.id).inserted
         if !saving { savedIDs.remove(event.id) }
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+        toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
         updateReminders(askingPermission: saving)
+    }
+
+    func dismissToast(_ shown: AppToast) {
+        if toast == shown { toast = nil }
     }
 
     private func updateReminders(askingPermission: Bool = false) {
@@ -420,10 +429,16 @@ final class EventStore {
         let following = followedIDs.insert(organizer.id).inserted
         if !following { followedIDs.remove(organizer.id) }
         defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
+        PushRegistration.shared.update(follows: followedIDs)
         if following { Task { await notifications.requestPermission() } }
     }
 
     /// Background app refresh: reload the feeds so new events from followed clubs are announced.
+    func startPushSync() async {
+        PushRegistration.shared.update(follows: followedIDs)
+        await PushRegistration.shared.registerIfAllowed()
+    }
+
     func backgroundRefresh() async {
         await refresh(force: true)
     }

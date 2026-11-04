@@ -1,0 +1,244 @@
+/**
+ * Hawkstop new-event notifier.
+ *
+ * Every 15 minutes the cron reads Rubric's Laurier event search, finds events it has not seen before,
+ * looks up each new event's hosts (co-hosts only appear in the event detail), and sends an APNs push
+ * to every device that follows one of those hosts. Devices register their push token and followed
+ * organizer IDs through POST /v1/devices.
+ */
+
+export interface Env {
+  NOTIFY: KVNamespace;
+  APP_KEY: string;
+  APNS_KEY_P8?: string;
+  APNS_KEY_ID?: string;
+  APNS_TEAM_ID?: string;
+  APNS_TOPIC: string;
+}
+
+type Device = { token: string; environment: "sandbox" | "production"; follows: string[]; updatedAt: string };
+type NewEvent = { id: string; title: string; start: number; hosts: { id: string; name: string }[] };
+
+const RUBRIC = "https://api.hellorubric.com";
+const DETAIL = "https://appserver.getqpay.com:9090/AppServerSwapnil/event/details";
+const SEARCH_PAGE = "https://campus.hellorubric.com/search?type=events&country=CA&state=Ontario&universityid=280";
+const SEEN_KEY = "seen:rubric";
+const MAX_SEEN = 6000;
+const MAX_DETAILS_PER_RUN = 40;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/v1/health") {
+      const seen = await env.NOTIFY.get(SEEN_KEY);
+      return json({ ok: true, apns: apnsConfigured(env), tracked: seen ? JSON.parse(seen).length : 0 });
+    }
+    if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
+
+    if (url.pathname === "/v1/devices" && request.method === "POST") {
+      const body = (await request.json().catch(() => null)) as Partial<Device> | null;
+      const token = typeof body?.token === "string" ? body.token.toLowerCase() : "";
+      const environment = body?.environment === "production" ? "production" : "sandbox";
+      const follows = Array.isArray(body?.follows) ? body!.follows.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,80}$/.test(id)) : [];
+      if (!/^[0-9a-f]{64,200}$/.test(token) || follows.length > 1000) return json({ error: "invalid device" }, 400);
+      const device: Device = { token, environment, follows: [...new Set(follows)], updatedAt: new Date().toISOString() };
+      // Kept with no follows too, so the device can receive a test push; the cron skips it.
+      await env.NOTIFY.put(`device:${token}`, JSON.stringify(device));
+      return json({ ok: true, follows: device.follows.length });
+    }
+
+    // Sends one confirmation push to an already registered device.
+    if (url.pathname === "/v1/test" && request.method === "POST") {
+      const body = (await request.json().catch(() => null)) as { token?: string } | null;
+      const stored = body?.token ? await env.NOTIFY.get(`device:${body.token.toLowerCase()}`) : null;
+      if (!stored) return json({ error: "device not registered" }, 404);
+      if (!apnsConfigured(env)) return json({ error: "apns not configured" }, 503);
+      const status = await sendPush(env, await providerToken(env), JSON.parse(stored), {
+        title: "Hawkstop notifications are on", body: "You’ll hear about new events from clubs you follow.",
+      });
+      return json({ ok: status === 200, apnsStatus: status }, status === 200 ? 200 : 502);
+    }
+
+    const remove = url.pathname.match(/^\/v1\/devices\/([0-9a-f]{64,200})$/);
+    if (remove && request.method === "DELETE") {
+      await env.NOTIFY.delete(`device:${remove[1]}`);
+      return json({ ok: true });
+    }
+    return json({ error: "not found" }, 404);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(checkForNewEvents(env));
+  },
+};
+
+async function checkForNewEvents(env: Env): Promise<void> {
+  const rows = await searchAll();
+  const ids = rows.map((row) => row.id);
+  const stored = await env.NOTIFY.get(SEEN_KEY);
+  // The first run only records what already exists, so nobody gets a flood of old events.
+  if (!stored) {
+    await env.NOTIFY.put(SEEN_KEY, JSON.stringify(ids.slice(-MAX_SEEN)));
+    console.log(`seeded ${ids.length} events`);
+    return;
+  }
+  const seen = new Set<string>(JSON.parse(stored));
+  const fresh = rows.filter((row) => !seen.has(row.id)).slice(0, MAX_DETAILS_PER_RUN);
+  // Never forget IDs because one search came back short.
+  const merged = [...new Set([...seen, ...ids])].slice(-MAX_SEEN);
+  if (fresh.length === 0) {
+    if (merged.length !== seen.size) await env.NOTIFY.put(SEEN_KEY, JSON.stringify(merged));
+    return;
+  }
+
+  const events: NewEvent[] = [];
+  for (const row of fresh) {
+    const hosts = await hostsFor(row.id).catch(() => null);
+    events.push({ ...row, hosts: hosts && hosts.length > 0 ? hosts : [{ id: row.societyId, name: row.societyName }] });
+  }
+  await env.NOTIFY.put(SEEN_KEY, JSON.stringify(merged));
+  console.log(`new events: ${events.map((e) => e.title).join(" | ")}`);
+  if (!apnsConfigured(env)) {
+    console.log("APNs is not configured; skipping pushes");
+    return;
+  }
+
+  const jwt = await providerToken(env);
+  for (const device of await allDevices(env)) {
+    const follows = new Set(device.follows);
+    const matches = events.filter((event) => event.hosts.some((host) => follows.has(host.id)));
+    if (matches.length === 0) continue;
+    const alerts = matches.length > 3
+      ? [{ title: `${matches.length} new events from clubs you follow`, body: matches.slice(0, 3).map((e) => e.title).join(", ") }]
+      : matches.map((event) => ({ title: `New from ${hostSummary(event)}`, body: `${event.title} · ${torontoTime(event.start)}`, eventID: `rubric-${event.id}` }));
+    for (const alert of alerts) {
+      const status = await sendPush(env, jwt, device, alert);
+      if (status === 410 || status === 400) {
+        await env.NOTIFY.delete(`device:${device.token}`);
+        break;
+      }
+    }
+  }
+}
+
+// MARK: Rubric
+
+async function rubric(endpoint: string, details: Record<string, unknown>): Promise<any> {
+  const form = new URLSearchParams({
+    endpoint,
+    details: JSON.stringify({ ...details, device: "web_portal", version: 4, currentUrl: SEARCH_PAGE }),
+  });
+  const response = await fetch(RUBRIC, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "User-Agent": "Hawkstop-Notifier/1.0" },
+    body: form.toString().replace(/\+/g, "%20"),
+  });
+  if (!response.ok) throw new Error(`Rubric ${endpoint} ${response.status}`);
+  return response.json();
+}
+
+async function searchAll(): Promise<{ id: string; title: string; start: number; societyId: string; societyName: string }[]> {
+  const rows: any[] = [];
+  for (let offset = 0; offset < 1000; ) {
+    const page = await rubric("getUnifiedSearch", {
+      firstCall: offset === 0, sortType: "Date", desiredType: "events", limit: 100, offset, sortDirection: "ASC",
+      searchQuery: "", countryCode: "CA", state: "Ontario", selectedUniversityId: "280",
+    });
+    if (!page.success || page.selectedUniversityId !== "280") throw new Error("unexpected search response");
+    rows.push(...page.results);
+    offset += page.results.length;
+    if (page.results.length === 0 || offset >= page.totalItemCount) break;
+  }
+  return rows.flatMap((row) => {
+    const id = String(row.destination ?? "").match(/eid=(\d+)/)?.[1];
+    return id ? [{ id, title: String(row.title), start: Number(row.sortindex), societyId: `rubric-club-${row.societyid}`, societyName: String(row.societyname) }] : [];
+  });
+}
+
+async function hostsFor(eventID: string): Promise<{ id: string; name: string }[]> {
+  const detail = await rubric(DETAIL, { eventId: eventID });
+  const primary = detail?.eventDetails?.societyId;
+  const collaborators: any[] = detail?.collaboratorDetails ?? [];
+  return collaborators
+    .sort((a, b) => (a.societyId === primary ? -1 : b.societyId === primary ? 1 : 0))
+    .map((row) => ({ id: `rubric-club-${row.societyId}`, name: String(row.societyName) }));
+}
+
+function hostSummary(event: NewEvent): string {
+  const names = event.hosts.map((host) => host.name);
+  if (names.length <= 1) return names[0] ?? "a club you follow";
+  if (names.length === 2) return `${names[0]} & ${names[1]}`;
+  return `${names[0]} & ${names.length - 1} others`;
+}
+
+function torontoTime(seconds: number): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  }).format(new Date(seconds * 1000));
+}
+
+// MARK: APNs
+
+function apnsConfigured(env: Env): boolean {
+  return Boolean(env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID);
+}
+
+async function allDevices(env: Env): Promise<Device[]> {
+  const devices: Device[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.NOTIFY.list({ prefix: "device:", cursor });
+    for (const key of page.keys) {
+      const value = await env.NOTIFY.get(key.name);
+      if (value) devices.push(JSON.parse(value));
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return devices;
+}
+
+/** Apple rejects provider tokens refreshed more than every 20 minutes, so one is kept for 50. */
+async function providerToken(env: Env): Promise<string> {
+  const cached = await env.NOTIFY.get("apns:jwt", "json") as { token: string; issuedAt: number } | null;
+  const now = Math.floor(Date.now() / 1000);
+  if (cached && now - cached.issuedAt < 50 * 60) return cached.token;
+  const pem = env.APNS_KEY_P8!.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const header = base64url(JSON.stringify({ alg: "ES256", kid: env.APNS_KEY_ID }));
+  const claims = base64url(JSON.stringify({ iss: env.APNS_TEAM_ID, iat: now }));
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${header}.${claims}`));
+  const token = `${header}.${claims}.${base64url(new Uint8Array(signature))}`;
+  await env.NOTIFY.put("apns:jwt", JSON.stringify({ token, issuedAt: now }), { expirationTtl: 55 * 60 });
+  return token;
+}
+
+async function sendPush(env: Env, jwt: string, device: Device, alert: { title: string; body: string; eventID?: string }): Promise<number> {
+  const host = device.environment === "production" ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
+  const response = await fetch(`${host}/3/device/${device.token}`, {
+    method: "POST",
+    headers: {
+      authorization: `bearer ${jwt}`,
+      "apns-topic": env.APNS_TOPIC,
+      "apns-push-type": "alert",
+      "apns-priority": "10",
+    },
+    body: JSON.stringify({
+      aps: { alert: { title: alert.title, body: alert.body }, sound: "default", "thread-id": "new-events" },
+      ...(alert.eventID ? { eventID: alert.eventID } : {}),
+    }),
+  });
+  if (!response.ok) console.log(`APNs ${response.status} ${await response.text()}`);
+  return response.status;
+}
+
+function base64url(input: string | Uint8Array): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
