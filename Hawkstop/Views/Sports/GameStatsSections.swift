@@ -70,19 +70,142 @@ struct PlayerStatsSection: View {
         let teams = homeFirst ? [data.game.home, data.game.away] : [data.game.away, data.game.home]
         VStack(alignment: .leading, spacing: 14) {
             UnderlineTabs(titles: teams.map(\.name), selection: $team)
-            let tables = data.players(teams[team])
+            TeamBoxScore(data: data, team: teams[team], showsHeader: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One team's box score in the Apple Sports layout: logo and name, then Starters and Bench, each headed by
+/// the sport's key columns. "All stats" switches to every column U SPORTS published.
+struct TeamBoxScore: View {
+    let data: GameDetailData
+    let team: USportsTeamLine
+    var showsHeader = true
+    @State private var showsAll = false
+
+    var body: some View {
+        let tables = data.players(team)
+        VStack(alignment: .leading, spacing: 12) {
+            if showsHeader {
+                HStack(spacing: 8) {
+                    TeamLogo(asset: TeamLogoAsset.name(for: team.name), url: team.logoURL, size: 22)
+                    Text(team.name).font(.brand(.headline))
+                }
+                .frame(maxWidth: .infinity)
+            }
             if tables.isEmpty {
-                Text("No player stats were published for \(teams[team].name).")
+                Text("No player stats were published for \(team.name).")
                     .font(.brand(.subheadline)).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
             ForEach(tables) { table in
                 VStack(alignment: .leading, spacing: 8) {
                     if tables.count > 1 { Text(table.title).font(.brand(.subheadline, weight: .semibold)) }
-                    StatTableGrid(table: table)
+                    BoxScoreTable(table: table, sport: data.game.sport, showsAll: showsAll)
                 }
+            }
+            if tables.contains(where: { BoxScoreTable.keyColumns(for: $0, sport: data.game.sport).count < $0.columns.count }) {
+                Button(showsAll ? "Key stats" : "All stats") { withAnimation(.snappy) { showsAll.toggle() } }
+                    .font(.brand(.subheadline, weight: .semibold)).frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct BoxScoreTable: View {
+    let table: USportsTable
+    let sport: String
+    var showsAll = false
+
+    /// The handful of columns Apple Sports leads with, when this table has them.
+    static func keyColumns(for table: USportsTable, sport: String) -> [Int] {
+        let value = sport.lowercased()
+        let wanted: [String] = if value.contains("basketball") { ["MIN", "PTS", "REB", "AST", "STL", "BLK"] }
+            else if value.contains("hockey") { ["G", "A", "PTS", "+/-", "SOG", "PIM"] }
+            else if value.contains("soccer") { ["MIN", "G", "A", "SH", "SOG"] }
+            else if value.contains("volleyball") { ["K", "A", "SA", "DIG", "BS", "PTS"] }
+            else { [] }
+        let upper = table.columns.map { $0.uppercased() }
+        let picked = wanted.compactMap { upper.firstIndex(of: $0) }
+        return picked.count >= 3 ? picked : Array(table.columns.indices)
+    }
+
+    private struct Section: Identifiable {
+        let id: Int
+        let title: String
+        let rows: [USportsTable.Row]
+    }
+
+    private var sections: [Section] {
+        var result: [Section] = []
+        var title = "Players"
+        var rows: [USportsTable.Row] = []
+        func flush() { if !rows.isEmpty { result.append(Section(id: result.count, title: title, rows: rows)) }; rows = [] }
+        for row in table.rows {
+            if row.isGroup {
+                flush()
+                let label = row.label.lowercased()
+                title = label.contains("reserve") || label.contains("bench") || label.contains("sub") ? "Bench"
+                    : label.contains("starter") ? "Starters" : row.label.capitalized
+            } else if !Self.isTeamRow(row.label) {
+                rows.append(row)
+            }
+        }
+        flush()
+        return result
+    }
+
+    private static func isTeamRow(_ label: String) -> Bool {
+        let value = label.trimmingCharacters(in: .whitespaces).lowercased()
+        return value == "team" || value == "tm team" || value.hasSuffix(" team") && value.split(separator: " ").count == 2
+    }
+
+    /// "9 Joshua Loblaw" → "J. Loblaw"; "LOBLAW, Joshua" → "J. Loblaw".
+    static func shortName(_ label: String) -> String {
+        var name = label.trimmingCharacters(in: .whitespaces)
+        while let first = name.first, first.isNumber || first == "#" { name.removeFirst() }
+        name = name.trimmingCharacters(in: .whitespaces)
+        var parts: [String]
+        if name.contains(",") {
+            let pieces = name.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            parts = (pieces.count == 2 ? [pieces[1], pieces[0]] : pieces).flatMap { $0.split(separator: " ").map(String.init) }
+        } else {
+            parts = name.split(separator: " ").map(String.init)
+        }
+        parts = parts.map { $0.count > 1 && $0 == $0.uppercased() ? $0.capitalized : $0 }
+        guard parts.count > 1, let initial = parts[0].first else { return parts.first ?? name }
+        return "\(initial). " + parts.dropFirst().joined(separator: " ")
+    }
+
+    var body: some View {
+        let columns = showsAll ? Array(table.columns.indices) : Self.keyColumns(for: table, sport: sport)
+        let sections = sections
+        let grid = Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 10) {
+            ForEach(sections) { section in
+                if section.id > 0 { Divider().overlay(Color.primary.opacity(0.08)).padding(.vertical, 4) }
+                GridRow {
+                    Text(section.title).gridColumnAlignment(.leading)
+                    ForEach(columns, id: \.self) { column in Text(table.columns[column].uppercased()) }
+                }
+                .font(.brand(.subheadline)).foregroundStyle(.secondary)
+                ForEach(section.rows.indices, id: \.self) { index in
+                    let row = section.rows[index]
+                    GridRow {
+                        Text(Self.shortName(row.label)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(columns, id: \.self) { column in
+                            Text(column < row.values.count ? row.values[column] : "")
+                        }
+                    }
+                    .font(.brand(.subheadline)).monospacedDigit()
+                }
+            }
+        }
+        if showsAll || columns.count > 7 {
+            ScrollView(.horizontal, showsIndicators: false) { grid.padding(.vertical, 2) }
+        } else {
+            grid
+        }
     }
 }
 

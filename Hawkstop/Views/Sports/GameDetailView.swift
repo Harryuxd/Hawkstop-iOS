@@ -70,7 +70,9 @@ private struct ScoreboardGameDetail: View {
                     if !data.lines.isEmpty { card(data.score.isLive ? "Live" : "Line Score") { lineScore } }
                     if !data.stats.isEmpty { card("Team Stats") { teamStats }.id("stats") }
                     if !data.scoring.isEmpty { card("Scoring Summary") { scoring } }
-                    if data.hasPlayers { card("Player Stats") { PlayerStatsSection(data: data) } }
+                    if data.hasPlayers {
+                        ForEach([game.away, game.home], id: \.name) { team in bareCard { TeamBoxScore(data: data, team: team) } }
+                    }
                     if !data.plays.isEmpty { card("Play-by-Play") { PlayByPlaySection(data: data) } }
                     card("Previous Matches") { previous }
                     if let table = data.standings { card("\(table.conference) Table") { standings(table.rows) } }
@@ -211,10 +213,14 @@ private struct ScoreboardGameDetail: View {
     }
 
     private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 10) {
+        bareCard {
             Text(title).font(.brand(.headline)).foregroundStyle(.white).frame(maxWidth: .infinity)
             content()
         }
+    }
+
+    private func bareCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 10) { content() }
         .padding(16)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.08)))
