@@ -148,15 +148,44 @@ public struct SizedGlassButtonStyle: ButtonStyle {
     }
 }
 
-/// Neutral outlined follow control; the label and checkmark communicate membership state.
+/// Follow is a filled tint; Following keeps only the tinted outline. Gold by default, Students’ Union blue for its clubs.
 struct FollowButtonStyle: ButtonStyle {
     var selected: Bool
+    var tint: Color = HawkstopColors.laurierGold
+    private var fillText: Color { tint == HawkstopColors.laurierGold ? .black : .white }
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .foregroundStyle(HawkstopColors.textPrimary)
-            .overlay(Capsule().stroke(HawkstopColors.cardStroke, lineWidth: 1))
+            .foregroundStyle(selected ? HawkstopColors.textPrimary : fillText)
+            .background(selected ? Color.clear : tint, in: Capsule())
+            .overlay(Capsule().stroke(tint, lineWidth: 1.5))
             .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+    }
+}
+
+/// Follow control on the dark event detail: a quiet white wash in both states; the label carries the state.
+struct DetailFollowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .foregroundStyle(.white)
+            .background(.white.opacity(0.1), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.65 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+    }
+}
+
+/// Outlined link control, used for the branch's official calendar.
+struct OutlineButtonStyle: ButtonStyle {
+    var tint: Color = HawkstopColors.textPrimary
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .foregroundStyle(tint)
+            .overlay(Capsule().stroke(tint.opacity(0.6), lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.65 : 1)
     }
 }

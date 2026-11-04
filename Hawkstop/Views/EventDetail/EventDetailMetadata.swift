@@ -3,9 +3,10 @@ import HawkstopKit
 
 struct EventDetailMetadata: View {
     let event: CampusEvent
+    private var venue: CampusVenue { LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]) }
     var body: some View {
-        if event.venue.hasPhysicalLocation {
-            VenueMapPreview(venue: event.venue, height: 190)
+        if venue.hasPhysicalLocation {
+            VenueMapPreview(venue: venue, height: 190)
         } else {
             Text(event.buildingName).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
         }
@@ -18,6 +19,8 @@ struct EventDetailFacts: View {
     let event: CampusEvent
     private let eventTimeZone = TimeZone(identifier: "America/Toronto")!
 
+    private var venue: CampusVenue { LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .center, spacing: 14) {
@@ -29,25 +32,25 @@ struct EventDetailFacts: View {
                 }
             }.accessibilityElement(children: .combine)
 
-            Button { maps.openDirections(to: event.venue) } label: {
+            Button { maps.openDirections(to: venue) } label: {
                 HStack(alignment: .center, spacing: 14) {
                     factIcon("globe.americas.fill")
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(event.venue.streetAddress.isEmpty ? event.buildingName : event.venue.streetAddress)
+                        Text(venue.streetAddress.isEmpty ? event.buildingName : venue.name)
                             .font(.brand(.subheadline, weight: .semibold))
                             .lineLimit(1).truncationMode(.tail)
-                        Text("🇨🇦 \(event.venue.city)")
+                        Text(locationSubtitle)
                             .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
-                        if let room = event.roomNumber {
+                        if let room = event.roomNumber ?? LaurierPlaces.room(in: event.venue, hints: [event.buildingName]).map({ "Room \($0)" }) {
                             Text(room).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!event.venue.hasPhysicalLocation)
+            .disabled(!venue.hasPhysicalLocation)
             .foregroundStyle(.white)
-            .accessibilityLabel("\(event.venue.streetAddress), \(event.venue.city)")
+            .accessibilityLabel("\(venue.streetAddress), \(venue.city)")
             .accessibilityHint("Opens walking directions in Apple Maps")
         }
     }
@@ -64,6 +67,12 @@ struct EventDetailFacts: View {
         var style = style
         style.timeZone = eventTimeZone
         return date.formatted(style).brandSpacing
+    }
+
+    private var locationSubtitle: String {
+        let street = venue.streetAddress
+        if street.isEmpty || street.caseInsensitiveCompare(venue.name) == .orderedSame { return venue.city }
+        return "\(street), \(venue.city)"
     }
 
     private var timeLabel: String {
@@ -85,9 +94,13 @@ struct EventDetailFacts: View {
 struct EventTagList: View {
     let tags: [String]
     var body: some View {
-        TagFlowLayout(spacing: 8) {
-            ForEach(tags, id: \.self) { DetailTagChip(tag: $0) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(tags, id: \.self) { DetailTagChip(tag: $0).fixedSize() }
+            }
         }
+        .scrollClipDisabled()
+        .accessibilityLabel("Event tags")
     }
 }
 
@@ -96,7 +109,7 @@ private struct DetailTagChip: View {
     var body: some View {
         let category = EventCategory(rawValue: tag)
         HStack(spacing: 7) {
-            FAIcon(category?.faIcon ?? .icons, size: 13, color: category?.tint ?? HawkstopColors.violet).frame(width: 16)
+            FAIcon(category?.faIcon ?? .icons, size: 13, color: .white).frame(width: 16)
             Text(tag).font(.brand(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)

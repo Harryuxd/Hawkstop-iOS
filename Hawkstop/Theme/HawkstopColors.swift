@@ -14,6 +14,9 @@ public enum HawkstopColors {
     public static let skyBlue = Color(hex: 0x00A3E0)
     public static let olive = Color(hex: 0x8F993E)
 
+    /// Students’ Union brand blue, used for its follow controls and posterless events.
+    public static let studentsUnion = Color(hex: 0x25358D)
+
     // Mode-specific constants
     public static let backgroundDark = Color(hex: 0x0A0A0C)
     public static let backgroundLight = Color(hex: 0xFFFFFF)

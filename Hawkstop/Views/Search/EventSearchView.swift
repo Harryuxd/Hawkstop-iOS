@@ -10,9 +10,10 @@ struct EventSearchContent: View {
     private var organizers: [OrganizerProfile] {
         let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !terms.isEmpty, selectedCategory == nil else { return [] }
+        var titles: [String: [String]] = [:]
+        for event in store.events { for host in event.hosts { titles[host.id, default: []].append(event.title) } }
         return store.organizerDirectory.filter { profile in
-            [profile.organizer.name, profile.organizer.abbreviation, profile.organizer.campus, profile.overview ?? ""]
-                .contains { $0.localizedStandardContains(terms) }
+            EventBrowsing.organizerMatches(profile, query: terms, related: titles[profile.organizer.id] ?? [])
         }
     }
 

@@ -13,6 +13,7 @@ final class VenueMapStore {
     @ObservationIgnored private var resolvedAddresses: [String: MKMapItem] = [:]
 
     func load(_ venue: CampusVenue) async {
+        let venue = LaurierPlaces.resolve(venue)
         guard items[venue.id] == nil, !loading.contains(venue.id) else { return }
         loading.insert(venue.id)
         failures.remove(venue.id)
@@ -58,12 +59,14 @@ final class VenueMapStore {
     }
 
     func coordinate(for venue: CampusVenue) -> CLLocationCoordinate2D? {
+        let venue = LaurierPlaces.resolve(venue)
         guard let item = items[venue.id] else { return nil }
         if #available(iOS 26, *) { return item.location.coordinate }
         return item.placemark.coordinate
     }
 
     func openDirections(to venue: CampusVenue) {
+        let venue = LaurierPlaces.resolve(venue)
         if let item = items[venue.id], item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking]) {
             return
         }

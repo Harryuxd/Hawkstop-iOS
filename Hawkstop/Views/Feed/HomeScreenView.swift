@@ -17,7 +17,7 @@ public struct HomeScreenView: View {
         case .forYou: store.index.upcomingSections
         case .following:
             EventDaySection.group(store.index.upcoming.filter {
-                store.followedIDs.contains($0.organizer.id) || store.isFollowing($0.calendarBranch) || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
+                $0.hosts.contains { store.followedIDs.contains($0.id) } || store.isFollowing($0.calendarBranch) || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
             })
         case .saved: EventDaySection.group(store.savedEvents)
         }

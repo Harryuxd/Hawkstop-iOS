@@ -32,13 +32,13 @@ struct EventDetailSheet: View {
     @ScaledMetric(relativeTo: .headline) private var registrationHeight = 48
     @State private var notice: EventNotice?
     @State private var sharingEvent: CampusEvent?
-    @State private var showingOrganizerDetail = false
+    @State private var selectedHost: Organizer?
     @State private var event: CampusEvent
 
     init(event: CampusEvent) { _event = State(initialValue: event) }
 
     private var isSaved: Bool { store.savedIDs.contains(event.id) }
-    private var isFollowing: Bool { store.followedIDs.contains(event.organizer.id) }
+    private func committee(for host: EventHost) -> [OrganizerMember] { store.organizerProfiles[host.id]?.profile.members ?? [] }
 
     var body: some View {
         ScrollView {
@@ -101,7 +101,13 @@ struct EventDetailSheet: View {
             .padding(.top, sheet.topInset)
             .eventSheetScroll()
         }
-        .task(id: event.id) { event = await store.details(for: event) }
+        .task(id: event.id) {
+            event = await store.details(for: event)
+            for host in event.hosts {
+                guard !Task.isCancelled else { return }
+                await store.loadOrganizer(host.organizer)
+            }
+        }
         .coordinateSpace(name: "detail")
         .scrollIndicators(.hidden)
         .background { EventDetailBackdrop(event: event) }
@@ -111,10 +117,10 @@ struct EventDetailSheet: View {
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("Got it")))
         }
         .sheet(item: $sharingEvent) { EventShareSheet(event: $0) }
-        .sheet(isPresented: $showingOrganizerDetail) {
+        .sheet(item: $selectedHost) { host in
             NavigationStack {
-                CategoryClubDetailView(type: .club(event.organizer)) { _ in
-                    showingOrganizerDetail = false
+                CategoryClubDetailView(type: .club(host)) { _ in
+                    selectedHost = nil
                 }
             }
         }
@@ -172,23 +178,39 @@ struct EventDetailSheet: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var organizerCard: some View {
-        HStack(spacing: 10) {
+    @ViewBuilder private var organizerCard: some View {
+        if event.isCollaboration {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Hosted by").font(.brand(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(event.hosts) { host in hostRow(host) }
+            }
+        } else if let host = event.hosts.first {
+            hostRow(host)
+        }
+    }
+
+    private func hostRow(_ host: EventHost) -> some View {
+        let following = store.followedIDs.contains(host.id)
+        return HStack(spacing: 10) {
             Button {
-                showingOrganizerDetail = true
+                selectedHost = host.organizer
             } label: {
                 HStack(spacing: 8) {
                     Group {
-                        if event.source != nil {
+                        if event.isCollaboration {
+                            RemoteTeamLogo(url: host.logoURL, fallback: event.calendarBranch.asset)
+                        } else if event.source != nil {
                             EventOrganizerLogo(event: event)
                         } else {
-                            Text(event.organizer.abbreviation).font(.brand(.caption, weight: .bold))
+                            Text(host.organizer.abbreviation).font(.brand(.caption, weight: .bold))
                         }
-                    }.frame(width: 26, height: 26).clipShape(RoundedRectangle(cornerRadius: 7))
+                    }.frame(width: 26, height: 26).clipShape(Circle())
                     HStack(spacing: 4) {
-                    Text(event.organizer.name)
+                    Text(host.organizer.name)
                         .font(.brand(.subheadline, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
+                        .multilineTextAlignment(.leading)
                     FASymbol("chevron.right")
                         .font(.brand(.caption2))
                         .foregroundStyle(.white.opacity(0.4))
@@ -197,10 +219,10 @@ struct EventDetailSheet: View {
             }
             .buttonStyle(.plain)
 
-            Button { store.toggleFollow(event.organizer) } label: {
-                Text(isFollowing ? "Following" : "Follow").font(.brand(.caption, weight: .semibold)).frame(minHeight: 24)
-            }.buttonStyle(FollowButtonStyle(selected: isFollowing))
-                .accessibilityLabel("\(isFollowing ? "Unfollow" : "Follow") \(event.organizer.name)")
+            Button { store.toggleFollow(host.organizer) } label: {
+                Text(following ? "Following" : "Follow").font(.brand(.caption, weight: .semibold)).frame(minHeight: 24)
+            }.buttonStyle(DetailFollowButtonStyle())
+                .accessibilityLabel("\(following ? "Unfollow" : "Follow") \(host.organizer.name)")
         }
     }
 
@@ -231,16 +253,13 @@ struct EventDetailSheet: View {
             } else {
                 Text(event.description).font(.brand(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88)).textSelection(.enabled)
             }
-            Text("What to bring").font(.brand(.subheadline, weight: .bold)).foregroundStyle(.white)
-            Text("Check the original event listing for what to bring.")
-                .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
         }
     }
 
     private var contactSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Contact").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-            Text(event.organizer.name).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(.white)
+            Text(event.hostSummary).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(.white)
             Text(event.organizer.department).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
             Label(event.organizer.campus, symbol: "building.2").font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
             if let source = event.source, !source.contactEmail.isEmpty,
@@ -249,8 +268,16 @@ struct EventDetailSheet: View {
                     .font(.brand(.subheadline))
                     .tint(HawkstopColors.laurierGold)
             } else {
-                Text("See the original listing for organizer contact details.")
+                Text(event.hosts.allSatisfy({ committee(for: $0).isEmpty }) ? "See the original listing for organizer contact details." : "Reach out to a committee member below.")
                     .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
+            ForEach(event.hosts) { host in
+                let members = committee(for: host)
+                if !members.isEmpty {
+                    CommitteeList(members: members, title: event.isCollaboration ? "\(host.organizer.name) committee" : "Committee",
+                        primary: .white, secondary: .white.opacity(0.65), avatarFill: .white.opacity(0.1))
+                        .padding(.top, 6)
+                }
             }
         }
     }

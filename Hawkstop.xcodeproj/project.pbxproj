@@ -219,6 +219,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save an event poster when you choose Save Image from sharing options.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -240,6 +241,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save an event poster when you choose Save Image from sharing options.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

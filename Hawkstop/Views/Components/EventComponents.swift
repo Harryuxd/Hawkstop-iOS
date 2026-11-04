@@ -15,16 +15,12 @@ public struct EventPoster: View {
         ZStack {
             if let url = event.remotePosterURL {
                 GeometryReader { geometry in
-                    RemoteImage(url: url, maxPixelSize: maxPixelSize) { sourcePoster }
+                    RemoteImage(url: url, maxPixelSize: maxPixelSize) { PosterPlaceholder(event: event) }
                         .frame(width: geometry.size.width, height: geometry.size.height).clipped()
                 }
             } else if event.calendarBranch == .athletics && event.source != nil {
                 AthleticsMatchupPoster(event: event)
-            } else if event.remoteLogoURL != nil {
-                OrganizationPosterFallback(event: event)
-            } else if event.calendarBranch == .laurier && event.source != nil {
-                sourcePoster
-            } else if let source = event.source {
+            } else if let source = event.source, !source.posterAsset.hasPrefix("branch-") {
                 GeometryReader { geometry in
                     Image(source.posterAsset)
                         .resizable()
@@ -33,24 +29,34 @@ public struct EventPoster: View {
                         .clipped()
                 }
             } else {
-                HawkPosterFallback()
+                PosterPlaceholder(event: event)
             }
         }
         .clipped()
         .accessibilityLabel(event.title)
     }
+}
 
-    @ViewBuilder private var sourcePoster: some View {
-        if event.calendarBranch == .laurier {
-            GeometryReader { geometry in
-                Image("laurier-wordmark").resizable().scaledToFit()
-                    .padding(min(geometry.size.width, geometry.size.height) * 0.06)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-            }.background(.white)
-        } else if let source = event.source {
-            Image(source.posterAsset).resizable().scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(event.category.tint.opacity(0.18))
-        } else { HawkPosterFallback() }
+/// No poster: the Students’ Union logo for its events, otherwise the Laurier leaf on purple.
+struct PosterPlaceholder: View {
+    let event: CampusEvent
+    private var isStudentsUnion: Bool { event.calendarBranch == .studentsUnion || event.organizer.isStudentsUnion }
+    var body: some View {
+        GeometryReader { geometry in
+            let side = min(geometry.size.width, geometry.size.height)
+            Group {
+                if isStudentsUnion {
+                    Image("su-poster").resizable().scaledToFit().padding(side * 0.08)
+                } else {
+                    Image("laurier-leaf").renderingMode(.template).resizable().scaledToFit()
+                        .foregroundStyle(HawkstopColors.laurierGold)
+                        .padding(side * 0.24)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .background(isStudentsUnion ? HawkstopColors.studentsUnion : HawkstopColors.laurierPurple)
+        .accessibilityHidden(true)
     }
 }
 
@@ -156,11 +162,8 @@ public struct EventRow: View {
                 EventRowPoster(event: event).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 5) {
-                        if event.source != nil {
-                            EventOrganizerLogo(event: event).frame(width: 14, height: 14)
-                                .clipShape(RoundedRectangle(cornerRadius: 3))
-                        }
-                        Text(event.organizer.name).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
+                        if event.source != nil { HostLogos(event: event, size: 14) }
+                        Text(event.hostSummary).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
                         Spacer(minLength: 4)
                         if !event.priceLabel.isEmpty {
                             Text(event.priceLabel).font(.brand(.caption2, weight: .medium)).lineLimit(1)
@@ -301,19 +304,42 @@ struct AthleticsMatchupPoster: View {
     }
 }
 
+/// Organizer logos are always circles; a square club logo fills the circle.
 struct RemoteTeamLogo: View {
     let url: URL?
     let fallback: String
     var body: some View {
         Group {
             if let url {
-                RemoteImage(url: url, maxPixelSize: 160, contentMode: .fit) { fallbackImage }
+                RemoteImage(url: url, maxPixelSize: 160, contentMode: .fill) { fallbackImage }
             } else { fallbackImage }
-        }.background(.white, in: RoundedRectangle(cornerRadius: 5))
+        }
+        .background(.white, in: Circle())
+        .clipShape(Circle())
     }
     @ViewBuilder private var fallbackImage: some View {
         if fallback.isEmpty { FAIcon(.shield, size: 20, color: HawkstopColors.textSecondary) }
-        else { Image(fallback).resizable().scaledToFit() }
+        else { Image(fallback).resizable().scaledToFill() }
+    }
+}
+
+/// A collaboration's hosts as overlapping circles; a solo event shows its organizer's logo.
+struct HostLogos: View {
+    let event: CampusEvent
+    var size: CGFloat
+    var body: some View {
+        if event.isCollaboration {
+            HStack(spacing: -size * 0.35) {
+                ForEach(event.hosts.prefix(3)) { host in
+                    RemoteTeamLogo(url: host.logoURL, fallback: event.calendarBranch.asset)
+                        .frame(width: size, height: size)
+                        .overlay(Circle().strokeBorder(HawkstopColors.background, lineWidth: max(1, size * 0.08)))
+                }
+            }
+            .accessibilityHidden(true)
+        } else {
+            EventOrganizerLogo(event: event).frame(width: size, height: size).clipShape(Circle())
+        }
     }
 }
 
@@ -321,34 +347,12 @@ struct EventOrganizerLogo: View {
     let event: CampusEvent
     var body: some View {
         if event.calendarBranch == .athletics {
-            Image(TeamLogoAsset.laurier).resizable().scaledToFit().padding(2)
-                .background(.white, in: RoundedRectangle(cornerRadius: 5))
+            Image(TeamLogoAsset.laurier).resizable().scaledToFit().padding(3)
+                .background(.white, in: Circle()).clipShape(Circle())
         } else if event.calendarBranch == .laurier && event.remoteLogoURL == nil {
             LaurierLeafBadge()
         } else {
             RemoteTeamLogo(url: event.remoteLogoURL, fallback: event.source?.logoAsset ?? event.calendarBranch.asset)
-        }
-    }
-}
-
-/// No poster: rows fill the frame with the organizer's image; the detail hero keeps the logo with its name.
-struct OrganizationPosterFallback: View {
-    let event: CampusEvent
-    var body: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
-            if side <= 150 {
-                RemoteImage(url: event.remoteLogoURL, maxPixelSize: 300, contentMode: .fill) { HawkPosterFallback() }
-                    .frame(width: geometry.size.width, height: geometry.size.height).clipped()
-            } else {
-                VStack(spacing: 14) {
-                    EventOrganizerLogo(event: event).frame(width: side * 0.55, height: side * 0.55)
-                        .clipShape(RoundedRectangle(cornerRadius: side * 0.1))
-                    Text(event.organizer.name).font(.brand(.headline)).multilineTextAlignment(.center).foregroundStyle(.white)
-                    Text("Event poster unavailable").font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
-                }.padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(LinearGradient(colors: [event.category.tint.opacity(0.4), HawkstopColors.laurierPurple], startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
         }
     }
 }
@@ -372,33 +376,21 @@ struct LaurierLeafBadge: View {
     }
 }
 
-/// A campus calendar's mark on its white tile; Laurier's is the leaf badge.
+/// A campus calendar's mark in a white circle, or a rounded square tile in Discover; Laurier's is the leaf badge.
 struct CampusBranchMark: View {
     let branch: CampusBranch
     var size: CGFloat
+    var square = false
     var body: some View {
         if branch == .laurier {
             LaurierLeafBadge().frame(width: size, height: size)
+        } else if square {
+            Image(branch.asset).resizable().scaledToFill().frame(width: size, height: size)
+                .background(.white, in: RoundedRectangle(cornerRadius: size * 0.2))
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
         } else {
             Image(branch.asset).resizable().scaledToFill().frame(width: size, height: size)
-                .background(.white, in: RoundedRectangle(cornerRadius: size * 0.2)).clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+                .background(.white, in: Circle()).clipShape(Circle())
         }
-    }
-}
-
-/// Nothing to show: the Golden Hawk on Laurier purple, or a purple hawk on gold in dark mode.
-struct HawkPosterFallback: View {
-    @Environment(\.colorScheme) private var colorScheme
-    var body: some View {
-        let dark = colorScheme == .dark
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
-            Image(TeamLogoAsset.laurier).renderingMode(dark ? .template : .original).resizable().scaledToFit()
-                .foregroundStyle(HawkstopColors.laurierPurple)
-                .frame(width: side * 0.62, height: side * 0.62)
-                .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .background(dark ? HawkstopColors.laurierGold : HawkstopColors.laurierPurple)
-        .accessibilityHidden(true)
     }
 }

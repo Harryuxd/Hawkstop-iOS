@@ -1,4 +1,6 @@
 import SwiftUI
+import BackgroundTasks
+import UserNotifications
 import HawkstopKit
 
 @main
@@ -7,10 +9,20 @@ struct HawkstopApp: App {
     @State private var store = EventStore()
     @State private var maps = VenueMapStore()
     @State private var usports = USportsStore()
+    @Environment(\.scenePhase) private var scenePhase
+    nonisolated static let refreshTaskID = "ca.hawkstop.ios.refresh"
 
     init() {
         FontAwesomeFontRegistration.registerFonts()
         BrandFont.register()
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+    }
+
+    /// iOS decides the exact time; an hour is the earliest it may run.
+    nonisolated private static func scheduleRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
+        request.earliestBeginDate = .now.addingTimeInterval(3_600)
+        try? BGTaskScheduler.shared.submit(request)
     }
 
     var body: some Scene {
@@ -22,6 +34,13 @@ struct HawkstopApp: App {
                 .environment(maps)
                 .environment(usports)
                 .tint(HawkstopColors.laurierGold)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { Self.scheduleRefresh() }
+        }
+        .backgroundTask(.appRefresh(Self.refreshTaskID)) { [store] in
+            Self.scheduleRefresh()
+            await store.backgroundRefresh()
         }
     }
 }

@@ -1,207 +1,233 @@
 import SwiftUI
 import HawkstopKit
 
+/// One scrolling column of months, each with the stacked-logo day grid. Tapping a day lists its events.
 struct EventCalendarView: View {
     @Environment(EventStore.self) private var store
-    @State private var monthAnchor = EventCalendarMonth(containing: .now).start
-    @State private var monthIndex = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedDay = Calendar.current.startOfDay(for: .now)
-    @State private var plansOnly = false
-    @State private var branch: CampusBranch?
-    @State private var weekAnchor = EventCalendarWeek(containing: .now).start
-    @State private var weekIndex = 0
-    @State private var mode = CalendarMode.month
-    private enum CalendarMode: String, CaseIterable { case month = "Month", week = "Week" }
+    @State private var visibleMonth = EventCalendarMonth(containing: .now).start
+    @State private var todayRequest = 0
+    @State private var dayItem: CalendarDay?
+    @State private var pendingEvent: CampusEvent?
     let open: (CampusEvent) -> Void
-    init(initialBranch: CampusBranch? = nil, open: @escaping (CampusEvent) -> Void) {
-        _branch = State(initialValue: initialBranch)
-        self.open = open
-    }
-    private var calendar: Calendar { var result = Calendar.current; result.firstWeekday = 2; return result }
-    private var month: Date { calendar.date(byAdding: .month, value: monthIndex, to: monthAnchor)! }
-    private var week: Date { calendar.date(byAdding: .weekOfYear, value: weekIndex, to: weekAnchor)! }
-    private var scopeTitle: String { plansOnly ? "My plans" : branch?.title ?? "All campus events" }
-    private var scope: CalendarScope { CalendarScope(branch: branch, plansOnly: plansOnly) }
-    private var dayEvents: [CampusEvent] { store.calendarEvents(on: selectedDay, scope: scope) }
 
     var body: some View {
-        List {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Calendar").font(.brand(.largeTitle, weight: .bold)).accessibilityAddTraits(.isHeader)
-                    Menu {
-                        Button { branch = nil; plansOnly = false } label: { Label("All campus events", menuSymbol: !plansOnly && branch == nil ? "checkmark" : "calendar") }
-                        Button { branch = nil; plansOnly = true } label: { Label("My plans", menuSymbol: plansOnly ? "checkmark" : "bookmark") }
-                        Divider()
-                        ForEach(CampusBranch.allCases) { item in
-                            Button { branch = item; plansOnly = false } label: {
-                                Label(item.title, menuSymbol: branch == item ? "checkmark" : "calendar")
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text(scopeTitle).font(.brand(.subheadline, weight: .medium))
-                            FASymbol("chevron.down").font(.brand(.caption2, weight: .semibold))
-                        }.foregroundStyle(HawkstopColors.textSecondary).padding(.vertical, 6).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("Calendar type, " + scopeTitle)
-                }
-                Picker("Calendar view", selection: $mode) {
-                    ForEach(CalendarMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented)
-                HStack {
-                    Text(mode == .month ? month.formatted(.dateTime.month(.wide).year()) : weekTitle).font(.brand(.title3, weight: .bold))
-                    Spacer(minLength: 4)
-                    Button("Today", action: showToday).font(.brand(.caption)).hawkstopGlassButton()
-                    Button { movePage(-1) } label: { FASymbol("chevron.left").frame(width: 16, height: 24) }
-                        .hawkstopGlassButton(shape: .circle).accessibilityLabel(mode == .month ? "Previous month" : "Previous week")
-                    Button { movePage(1) } label: { FASymbol("chevron.right").frame(width: 16, height: 24) }
-                        .hawkstopGlassButton(shape: .circle).accessibilityLabel(mode == .month ? "Next month" : "Next week")
-                }
-                if mode == .month {
-                    TabView(selection: $monthIndex) {
-                        ForEach(-120...120, id: \.self) { index in
-                            let pageMonth = calendar.date(byAdding: .month, value: index, to: monthAnchor)!
-                            CalendarMonthPage(month: pageMonth, calendar: calendar, scope: scope, selectedDay: selectedDay) { selectedDay = $0 }.tag(index)
-                        }
-                    }.tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 440)
-                        .accessibilityIdentifier("calendar-month-pager")
-                } else {
-                    TabView(selection: $weekIndex) {
-                        ForEach(-520...520, id: \.self) { index in
-                            let pageWeek = calendar.date(byAdding: .weekOfYear, value: index, to: weekAnchor)!
-                            CalendarWeekPage(week: pageWeek, calendar: calendar, scope: scope, selectedDay: selectedDay) { selectedDay = $0 }.tag(index)
-                        }
-                    }.tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 100)
-                        .accessibilityIdentifier("calendar-week-pager")
-                }
-                if let branch {
-                    HStack(spacing: 12) {
-                        CampusBranchMark(branch: branch, size: 42)
-                        Link(destination: branch.website) {
-                            HStack { Text("Open official calendar"); FASymbol("arrow.up.right") }.font(.brand(.subheadline))
-                        }
-                    }
-                }
-                if let error = store.refreshError { Text(error).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary) }
-                Divider().overlay(HawkstopColors.divider)
-            }.padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            Section {
-                if store.isLoadingFirstFeed && dayEvents.isEmpty {
-                    EventListSkeleton(count: 3)
-                } else if dayEvents.isEmpty {
-                    AppEmptyState(title: "A Little Space in Your Day", message: plansOnly ? "Save an event or register with its organizer to add a plan." : "There are no events listed for this date.", icon: .calendar, compact: true)
-                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
-                } else {
-                    ForEach(dayEvents) { event in EventRow(event: event) { open(event) } }
-                }
-            } header: {
-                Text(selectedDay.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.brand(.headline)).textCase(nil)
+        Group {
+            if #available(iOS 18, *) {
+                InfiniteMonthList(visibleMonth: $visibleMonth, todayRequest: todayRequest, select: selectDay)
+            } else {
+                FixedMonthList(visibleMonth: $visibleMonth, todayRequest: todayRequest, select: selectDay)
             }
-        }.listStyle(.plain).scrollContentBackground(.hidden).background { CampusBackground() }
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) { CalendarWeekdayHeader() }
+        .background { CampusBackground() }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .refreshable { await store.refresh(for: selectedDay, force: true) }
-        .task(id: mode == .month ? month : week) { await store.refresh(for: mode == .month ? month : week) }
-        .sensoryFeedback(.selection, trigger: selectedDay)
-        .onChange(of: monthIndex) { _, _ in
-            if mode == .month && !calendar.isDate(selectedDay, equalTo: month, toGranularity: .month) { selectedDay = month }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Today") { todayRequest += 1 }.font(.brand(.subheadline, weight: .semibold))
+            }
         }
-        .onChange(of: weekIndex) { _, _ in
-            guard mode == .week else { return }
-            let offset = (calendar.component(.weekday, from: selectedDay) + 5) % 7
-            selectedDay = calendar.date(byAdding: .day, value: offset, to: week)!
-        }
-        .onChange(of: mode) { _, newMode in
-            if newMode == .month { monthAnchor = EventCalendarMonth(containing: selectedDay).start; monthIndex = 0 }
-            else { weekAnchor = EventCalendarWeek(containing: selectedDay).start; weekIndex = 0 }
+        .task(id: visibleMonth) { await store.refresh(for: visibleMonth) }
+        .sheet(item: $dayItem, onDismiss: {
+            guard let event = pendingEvent else { return }
+            pendingEvent = nil
+            open(event)
+        }) { day in
+            CalendarDaySheet(date: day.date) { event in
+                pendingEvent = event
+                dayItem = nil
+            }
         }
     }
 
-    private var weekTitle: String {
-        let end = calendar.date(byAdding: .day, value: 6, to: week)!
-        return week.formatted(.dateTime.month(.abbreviated).day()) + " – " + end.formatted(.dateTime.month(.abbreviated).day())
+    private func selectDay(_ date: Date) { dayItem = CalendarDay(date: date) }
+}
+
+@MainActor
+private enum CalendarMonths {
+    /// Fixed so inserting or removing months above can shift the offset by an exact amount.
+    static let height: CGFloat = 478
+    static var calendar: Calendar { var result = Calendar.current; result.firstWeekday = 2; return result }
+    static var current: Date { EventCalendarMonth(containing: .now, calendar: calendar).start }
+
+    static func month(offset: Int, from date: Date) -> Date {
+        EventCalendarMonth(containing: calendar.date(byAdding: .month, value: offset, to: date)!, calendar: calendar).start
     }
+
+    static func section(_ month: Date, select: @escaping (Date) -> Void) -> some View {
+        CalendarMonthSection(month: month, calendar: calendar, select: select).frame(height: height).id(month)
+    }
+}
+
+/// Months load ten at a time at either end; only a 30-month window is kept in memory.
+@available(iOS 18, *)
+private struct InfiniteMonthList: View {
+    @Binding var visibleMonth: Date
+    let todayRequest: Int
+    let select: (Date) -> Void
+    @State private var months: [Date] = []
+    @State private var scrollPosition = ScrollPosition(idType: Date.self)
+    @State private var isLoadingTop = false
+    @State private var isLoadingBottom = false
+    @State private var isResetting = false
+    private static let batch = 10
+    private static let windowLimit = 30
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(months, id: \.self) { CalendarMonths.section($0, select: select) }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollPosition($scrollPosition)
+        .onScrollGeometryChange(for: CalendarScrollInfo.self) {
+            CalendarScrollInfo(offsetY: $0.contentOffset.y + $0.contentInsets.top, contentHeight: $0.contentSize.height, containerHeight: $0.containerSize.height)
+        } action: { _, info in
+            updateVisibleMonth(info)
+            guard months.count >= Self.batch, !isResetting else { return }
+            let threshold: CGFloat = 100
+            if info.offsetY > info.contentHeight - info.containerHeight - threshold, !isLoadingBottom { loadFutureMonths(info) }
+            if info.offsetY < threshold, !isLoadingTop { loadPastMonths(info) }
+        }
+        .onAppear { if months.isEmpty { showToday() } }
+        .onChange(of: todayRequest) { _, _ in showToday() }
+    }
+
     private func showToday() {
-        selectedDay = calendar.startOfDay(for: .now)
-        monthAnchor = EventCalendarMonth(containing: selectedDay).start; monthIndex = 0
-        weekAnchor = EventCalendarWeek(containing: selectedDay).start; weekIndex = 0
+        isResetting = true
+        let current = CalendarMonths.current
+        months = (-5..<5).map { CalendarMonths.month(offset: $0, from: current) }
+        visibleMonth = current
+        scrollPosition.scrollTo(id: current, anchor: .top)
+        DispatchQueue.main.async { isResetting = false }
     }
-    private func movePage(_ offset: Int) {
-        let update = {
-            if mode == .month { monthIndex = min(120, max(-120, monthIndex + offset)) }
-            else { weekIndex = min(520, max(-520, weekIndex + offset)) }
+
+    private func updateVisibleMonth(_ info: CalendarScrollInfo) {
+        guard !months.isEmpty else { return }
+        let index = Int((info.offsetY + CalendarMonths.height / 2) / CalendarMonths.height)
+        let month = months[min(max(index, 0), months.count - 1)]
+        if month != visibleMonth { visibleMonth = month }
+    }
+
+    private func loadFutureMonths(_ info: CalendarScrollInfo) {
+        guard let last = months.last else { return }
+        isLoadingBottom = true
+        months.append(contentsOf: (1...Self.batch).map { CalendarMonths.month(offset: $0, from: last) })
+        if months.count > Self.windowLimit { shiftOffset(removingTop: true, info) }
+        DispatchQueue.main.async { isLoadingBottom = false }
+    }
+
+    private func loadPastMonths(_ info: CalendarScrollInfo) {
+        guard let first = months.first else { return }
+        isLoadingTop = true
+        months.insert(contentsOf: (1...Self.batch).reversed().map { CalendarMonths.month(offset: -$0, from: first) }, at: 0)
+        shiftOffset(removingTop: false, info)
+        DispatchQueue.main.async { isLoadingTop = false }
+    }
+
+    /// Keeps the same month under the finger after months are added above or dropped from either end.
+    private func shiftOffset(removingTop: Bool, _ info: CalendarScrollInfo) {
+        let adjustment = CalendarMonths.height * CGFloat(Self.batch)
+        if removingTop {
+            months.removeFirst(Self.batch)
+        } else if months.count > Self.windowLimit {
+            months.removeLast(Self.batch)
         }
-        if reduceMotion { update() } else { withAnimation(.easeInOut(duration: 0.25), update) }
-    }
-}
-
-struct CalendarScope: Equatable {
-    var branch: CampusBranch?
-    var plansOnly: Bool
-}
-
-extension EventStore {
-    func calendarEvents(on day: Date, scope: CalendarScope) -> [CampusEvent] {
-        index.events(on: day).filter { event in
-            (scope.branch == nil || event.calendarBranch == scope.branch)
-                && (!scope.plansOnly || savedIDs.contains(event.id) || registeredIDs.contains(event.id))
+        var transaction = Transaction()
+        transaction.scrollPositionUpdatePreservesVelocity = true
+        withTransaction(transaction) {
+            scrollPosition.scrollTo(y: info.offsetY + (removingTop ? -adjustment : adjustment))
         }
     }
 }
 
-/// Pages read their own days from the store index, so paging never diffs the whole catalog.
-private struct CalendarMonthPage: View {
+/// iOS 17 lacks scroll-offset control, so it scrolls a fixed two years either side of today.
+private struct FixedMonthList: View {
+    @Binding var visibleMonth: Date
+    let todayRequest: Int
+    let select: (Date) -> Void
+    private let months = (-24...24).map { CalendarMonths.month(offset: $0, from: CalendarMonths.current) }
+    @State private var scrolledMonth: Date?
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(months, id: \.self) { CalendarMonths.section($0, select: select) }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollPosition(id: $scrolledMonth, anchor: .top)
+        .onAppear { if scrolledMonth == nil { scrolledMonth = CalendarMonths.current } }
+        .onChange(of: todayRequest) { _, _ in scrolledMonth = CalendarMonths.current }
+        .onChange(of: scrolledMonth) { _, month in if let month { visibleMonth = month } }
+    }
+}
+
+private struct CalendarScrollInfo: Equatable {
+    var offsetY: CGFloat
+    var contentHeight: CGFloat
+    var containerHeight: CGFloat
+}
+
+private struct CalendarDay: Identifiable {
+    let date: Date
+    var id: Date { date }
+}
+
+/// Every month reserves six week rows so all sections share one height.
+private struct CalendarMonthSection: View {
     @Environment(EventStore.self) private var store
     let month: Date
     let calendar: Calendar
-    let scope: CalendarScope
-    let selectedDay: Date
     let select: (Date) -> Void
-    var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 6) {
-            CalendarWeekdayHeader()
-            let cells = EventCalendarMonth(containing: month, calendar: calendar).cells
-            ForEach(cells.indices, id: \.self) { index in
-                if let date = cells[index] {
-                    CalendarDayCell(date: date, matches: store.calendarEvents(on: date, scope: scope), selected: calendar.isDate(date, inSameDayAs: selectedDay), select: select)
-                } else { Color.clear.frame(height: 62).accessibilityHidden(true) }
-            }
-        }.frame(maxHeight: .infinity, alignment: .top)
-    }
-}
 
-private struct CalendarWeekPage: View {
-    @Environment(EventStore.self) private var store
-    let week: Date
-    let calendar: Calendar
-    let scope: CalendarScope
-    let selectedDay: Date
-    let select: (Date) -> Void
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 6) {
-            CalendarWeekdayHeader()
-            ForEach(EventCalendarWeek(containing: week, calendar: calendar).dates, id: \.self) { date in
-                CalendarDayCell(date: date, matches: store.calendarEvents(on: date, scope: scope), selected: calendar.isDate(date, inSameDayAs: selectedDay), select: select)
+        let cells = EventCalendarMonth(containing: month, calendar: calendar).cells
+        let weeks = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0 + 7, cells.count)]) }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(month.formatted(.dateTime.month(.wide).year()))
+                .font(.brand(.title3, weight: .bold))
+                .frame(height: 46, alignment: .bottom)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(weeks.indices, id: \.self) { row in
+                HStack(spacing: 5) {
+                    ForEach(weeks[row].indices, id: \.self) { column in
+                        if let date = weeks[row][column] {
+                            CalendarDayCell(date: date, matches: store.index.events(on: date), select: select)
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity).frame(height: 62).accessibilityHidden(true)
+                        }
+                    }
+                }
             }
-        }.frame(maxHeight: .infinity, alignment: .top)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
     }
 }
 
 private struct CalendarWeekdayHeader: View {
     var body: some View {
-        ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, name in
-            Text(name).font(.brand(.caption, weight: .bold)).foregroundStyle(HawkstopColors.textSecondary).frame(height: 26)
+        HStack(spacing: 5) {
+            ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, name in
+                Text(name).font(.brand(.caption, weight: .bold)).foregroundStyle(HawkstopColors.textSecondary).frame(maxWidth: .infinity)
+            }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) { Divider().overlay(HawkstopColors.divider) }
+        .accessibilityHidden(true)
     }
 }
 
 private struct CalendarDayCell: View {
     let date: Date
     let matches: [CampusEvent]
-    let selected: Bool
     let select: (Date) -> Void
     var body: some View {
+        let isToday = Calendar.current.isDateInToday(date)
         Button { select(date) } label: {
             VStack(spacing: 5) {
                 HStack(spacing: -10) {
@@ -213,13 +239,35 @@ private struct CalendarDayCell: View {
                 Text("\(Calendar.current.component(.day, from: date))").font(.brand(.caption, weight: .semibold))
             }
             .frame(maxWidth: .infinity).frame(height: 62)
-            .background(selected ? HawkstopColors.laurierGold : HawkstopColors.pillBackground, in: RoundedRectangle(cornerRadius: 13))
-            .foregroundStyle(selected ? .black : HawkstopColors.textPrimary)
-            .overlay(alignment: .topLeading) {
-                if Calendar.current.isDateInToday(date) { Circle().fill(HawkstopColors.laurierRed).frame(width: 5, height: 5).padding(6) }
-            }
+            .background(isToday ? HawkstopColors.laurierGold : HawkstopColors.pillBackground, in: RoundedRectangle(cornerRadius: 13))
+            .foregroundStyle(isToday ? .black : HawkstopColors.textPrimary)
         }.buttonStyle(.plain)
-            .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(matches.count) events")
-            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityLabel("\(isToday ? "Today, " : "")\(date.formatted(date: .complete, time: .omitted)), \(matches.count) events")
+    }
+}
+
+private struct CalendarDaySheet: View {
+    @Environment(EventStore.self) private var store
+    let date: Date
+    let open: (CampusEvent) -> Void
+    private var events: [CampusEvent] { store.index.events(on: date) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if store.isLoadingFirstFeed && events.isEmpty {
+                    EventListSkeleton(count: 3)
+                } else if events.isEmpty {
+                    AppEmptyState(title: "A Little Space in Your Day", message: "There are no events listed for this date.", icon: .calendar, compact: true)
+                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                } else {
+                    ForEach(events) { event in EventRow(event: event) { open(event) } }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
     }
 }

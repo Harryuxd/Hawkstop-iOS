@@ -6,6 +6,17 @@ public struct OrganizerLink: Identifiable, Hashable, Sendable, Codable {
     public let url: URL
 }
 
+/// A named contact from a society's published committee, such as its VP of Events.
+public struct OrganizerMember: Identifiable, Hashable, Sendable, Codable {
+    public let id: String
+    public let name: String
+    public let role: String
+
+    public init(id: String, name: String, role: String) {
+        self.id = id; self.name = name; self.role = role
+    }
+}
+
 public struct OrganizerProfile: Identifiable, Hashable, Sendable, Codable {
     public var id: String { organizer.id }
     public let organizer: Organizer
@@ -13,11 +24,24 @@ public struct OrganizerProfile: Identifiable, Hashable, Sendable, Codable {
     public let logoURL: URL?
     public let links: [OrganizerLink]
     public let sourceURL: URL
+    /// Optional so organizer caches written before committees were read still decode.
+    public let committee: [OrganizerMember]?
 
-    public init(organizer: Organizer, overview: String? = nil, logoURL: URL? = nil, links: [OrganizerLink] = [], sourceURL: URL) {
+    public init(organizer: Organizer, overview: String? = nil, logoURL: URL? = nil, links: [OrganizerLink] = [], sourceURL: URL, committee: [OrganizerMember]? = nil) {
         self.organizer = organizer; self.overview = overview; self.logoURL = logoURL
-        self.links = links; self.sourceURL = sourceURL
+        self.links = links; self.sourceURL = sourceURL; self.committee = committee
     }
+
+    public var members: [OrganizerMember] { committee ?? [] }
+
+    /// Students' Union listings call program and faculty groups associations; everything else is a club.
+    public var isAssociation: Bool { organizer.name.localizedCaseInsensitiveContains("association") }
+    public var isStudentsUnion: Bool { organizer.isStudentsUnion }
+}
+
+extension Organizer {
+    /// Societies listed on Rubric or in the Students’ Union club directory.
+    public var isStudentsUnion: Bool { id.hasPrefix("rubric-club-") || id.hasPrefix("su-directory-") }
 }
 
 public struct RubricOrganizerPage: Sendable, Codable {
@@ -74,7 +98,9 @@ public enum RubricOrganizersFeed {
               object["success"] as? Bool == true, identifier(object["societyid"]) == expectedID,
               let name = object["name"] as? String, !name.isEmpty,
               let sections = object["sections"] as? [[String: Any]] else { throw URLError(.cannotParseResponse) }
-        let profile = makeProfile(id: expectedID, name: name, values: object, fallbackCampus: organizer.campus)
+        let listed = makeProfile(id: expectedID, name: name, values: object, fallbackCampus: organizer.campus)
+        let profile = OrganizerProfile(organizer: listed.organizer, overview: listed.overview, logoURL: listed.logoURL,
+            links: listed.links, sourceURL: listed.sourceURL, committee: committee(sections))
         var seen = Set<String>()
         let cards = sections.filter { ($0["sectionname"] as? String)?.caseInsensitiveCompare("Events") == .orderedSame }
             .flatMap { $0["array"] as? [[String: Any]] ?? [] }
@@ -145,6 +171,20 @@ public enum RubricOrganizersFeed {
         return OrganizerProfile(organizer: organizer, overview: overview,
             logoURL: RubricEventsFeed.safeURL(values["logo_uploaded"] as? String ?? values["image"] as? String ?? ""),
             links: links, sourceURL: URL(string: "https://campus.hellorubric.com/?s=\(id)")!)
+    }
+
+    /// Committee cards keep Rubric's order; cards without a person's name are skipped.
+    private static func committee(_ sections: [[String: Any]]) -> [OrganizerMember] {
+        var seen = Set<String>()
+        return sections.filter { ($0["sectionname"] as? String)?.caseInsensitiveCompare("Committee") == .orderedSame }
+            .flatMap { $0["array"] as? [[String: Any]] ?? [] }
+            .compactMap { card in
+                let name = RubricEventsFeed.clean(card["title"] as? String ?? "")
+                guard !name.isEmpty, card["isempty"] == nil else { return nil }
+                let id = identifier(card["id"]) ?? name
+                guard seen.insert(id).inserted else { return nil }
+                return OrganizerMember(id: id, name: name, role: RubricEventsFeed.clean(card["subtitle"] as? String ?? ""))
+            }
     }
 
     private static func socialLinks(_ values: [String: Any]) -> [OrganizerLink] {

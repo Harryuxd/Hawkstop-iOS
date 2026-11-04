@@ -137,3 +137,52 @@ func rubricOrganizersLiveDirectoryAndPastDetails() async throws {
     #expect(detailed.description != RubricEventsFeed.placeholderDescription)
     print("Rubric organizers: \(rubric.count) live societies, \(directory.count) combined directory entries, \(page.events.count) published UXDSA events")
 }
+
+@Test func rubricOrganizerPageListsCommitteeContactsInOrder() throws {
+    let page = try RubricOrganizersFeed.parsePage(organizerFixture("society-13831.json"), organizer: uxdsaOrganizer, now: organizerReferenceDate)
+    #expect(page.profile.members.map(\.name) == ["Jayden Ko", "Luke Ruscica", "Eddie Bissell Simmons"])
+    #expect(page.profile.members.first { $0.name == "Luke Ruscica" }?.role == "VP of Events")
+    #expect(page.profile.isStudentsUnion)
+    #expect(page.profile.isAssociation)
+}
+
+@Test func organizerSearchFindsClubAcronymsAndHandles() throws {
+    let profiles = try RubricOrganizersFeed.parseDirectory(organizerFixture("societies-first-page.json"))
+    let uxdsa = try #require(profiles.first { $0.id == "rubric-club-13831" })
+    #expect(EventBrowsing.organizerMatches(uxdsa, query: "uxdsa"))
+    #expect(EventBrowsing.organizerMatches(uxdsa, query: "UXDSA"))
+    #expect(EventBrowsing.organizerMatches(uxdsa, query: "uxlaurier"))
+    #expect(EventBrowsing.organizerMatches(uxdsa, query: "user experience"))
+    #expect(!EventBrowsing.organizerMatches(uxdsa, query: "csa"))
+    #expect(EventBrowsing.acronyms(for: "Bachelor of Social Work Students' Association").contains("bswsa"))
+}
+
+@Test func rubricCollaborationKeepsListingHostFirstAndNamesEveryHost() throws {
+    // Listed from UXDSA's page, but LBSC owns the Rubric listing and UXDSA is the collaborator.
+    let search: [String: Any] = ["success": true, "selectedUniversityId": "280", "totalItemCount": 1, "results": [[
+        "sortindex": 1_793_822_400, "destination": "/?eid=85825", "title": "Sticker Design Challenge | UXDSA x LBSC",
+        "subtitle": "Sport/Competition", "societyid": 13831, "societyname": "User Experience Design Students Association (Brantford)", "info": "Free"
+    ]]]
+    let event = try #require(RubricEventsFeed.parse(searchData: JSONSerialization.data(withJSONObject: search),
+        detailsByID: ["85825": organizerFixture("event-85825.json")], now: organizerReferenceDate).first)
+    #expect(event.organizer.id == "rubric-club-16387")
+    #expect(event.organizer.name == "Laurier Brantford Sticker Club")
+    #expect(event.isCollaboration)
+    #expect(event.hosts.map(\.id) == ["rubric-club-16387", "rubric-club-13831"])
+    #expect(event.hosts.last?.organizer.name == "User Experience Design Students Association")
+    #expect(event.hosts.last?.logoURL != nil)
+    #expect(event.isHosted(by: "rubric-club-13831"))
+    #expect(event.hostSummary == "Laurier Brantford Sticker Club & User Experience Design Students Association")
+    #expect(event.category == .hobbies)
+}
+
+@Test func soloEventsHaveOneHostAndCompetitionsOnlyBecomeAthleticsForSport() {
+    #expect(RubricEventsFeed.categories(for: "Sport/Competition", text: "Intramural basketball tournament") == [.athletics])
+    #expect(RubricEventsFeed.categories(for: "Sport/Competition", text: "Sticker design challenge") == [.hobbies])
+    let event = CampusEvent(id: "solo", title: "Hack night", subtitle: "", description: "", category: .technology,
+        startDate: organizerReferenceDate, endDate: organizerReferenceDate,
+        venue: CampusVenue(id: "v", name: "LH", streetAddress: "", city: "Waterloo"), buildingName: "LH", roomNumber: nil,
+        organizer: uxdsaOrganizer, attendeeCount: 0, priceLabel: "", ticketURL: nil, tags: [], hawkPoints: 0)
+    #expect(event.hosts.map(\.id) == [event.organizer.id])
+    #expect(!event.isCollaboration)
+}

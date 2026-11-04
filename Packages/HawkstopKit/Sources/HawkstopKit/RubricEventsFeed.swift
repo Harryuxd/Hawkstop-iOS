@@ -63,7 +63,7 @@ public enum RubricEventsFeed {
         let item = SearchItem(sortindex: event.startDate.timeIntervalSince1970, image: event.remotePosterURL?.absoluteString,
             destination: "/?eid=\(id)", title: event.title, subtitle: event.tags.first ?? "Other", societyid: clubID,
             societyname: event.organizer.name + " (" + event.organizer.campus + ")", societylogo: event.remoteLogoURL?.absoluteString, info: event.priceLabel)
-        guard let result = makeEvent(item, detail: detail, now: .now, categoryOverride: event.categories) else { throw URLError(.cannotParseResponse) }
+        guard let result = makeEvent(item, detail: detail, now: .now, categoryOverride: event.tags.isEmpty ? event.categories : nil) else { throw URLError(.cannotParseResponse) }
         return result
     }
 
@@ -113,7 +113,11 @@ public enum RubricEventsFeed {
         formatter.timeZone = TimeZone(identifier: "America/Toronto")
         formatter.dateFormat = "EEE, d MMM yyyy h:mm a"
         let end = detail?.eventEndTime.flatMap(formatter.date(from:)).map { max(start, $0) } ?? start
-        let name = clean(detail?.eventOrganizer ?? item.societyname)
+        // Collaborations appear on every host's page; the listing's own society stays the primary host.
+        let societyID = detail?.societyId ?? item.societyid
+        let collaborators = envelope?.collaboratorDetails ?? []
+        let listedName = collaborators.first { $0.societyId == societyID }?.societyName
+        let name = clean(listedName ?? detail?.eventOrganizer ?? strippingCampus(item.societyname))
         let campus: String
         if item.societyname.localizedCaseInsensitiveContains("Brantford") { campus = "Brantford" }
         else if item.societyname.localizedCaseInsensitiveContains("Milton") { campus = "Milton" }
@@ -124,12 +128,13 @@ public enum RubricEventsFeed {
         let venue = CampusVenue(id: "rubric-venue-" + (detail?.eventLatitude ?? item.eventID ?? id) + "-" + (detail?.eventLongitude ?? ""),
             name: venueName, streetAddress: address, city: campus,
             latitude: detail?.eventLatitude.flatMap(Double.init), longitude: detail?.eventLongitude.flatMap(Double.init))
-        let organizer = Organizer(id: "rubric-club-\(item.societyid)", name: name,
+        let organizer = Organizer(id: "rubric-club-\(societyID)", name: name,
             abbreviation: ProfileIdentity.initials(for: name), department: "Laurier student organization", campus: campus)
-        let categories = categoryOverride ?? categories(for: item.subtitle)
+        let title = clean(detail?.eventName ?? item.title)
+        let categories = categoryOverride ?? categories(for: item.subtitle, text: title + " " + (detail?.eventDescription ?? ""))
         let url = safeURL(detail?.eventURL ?? "") ?? URL(string: "https://campus.hellorubric.com/?eid=\(id)")!
         let tag = clean(item.subtitle)
-        var event = CampusEvent(id: "rubric-" + id, title: clean(detail?.eventName ?? item.title), subtitle: name,
+        var event = CampusEvent(id: "rubric-" + id, title: title, subtitle: name,
             description: detail.map { clean($0.eventDescription ?? placeholderDescription) } ?? placeholderDescription,
             category: categories.first ?? .campus, startDate: start, endDate: end, venue: venue,
             buildingName: venueName, roomNumber: nil, organizer: organizer, attendeeCount: 0,
@@ -142,11 +147,32 @@ public enum RubricEventsFeed {
         let image = detail?.hasBannerImage == true ? detail?.bannerImageURL : item.image
         if let image, !image.contains("/assets/img/patterns/") { event.remotePosterURL = safeURL(image) }
         event.remoteLogoURL = safeURL(detail?.logoUrl ?? item.societylogo ?? "")
+        let hosts = collaborators.sorted { ($0.societyId == societyID ? 0 : 1) < ($1.societyId == societyID ? 0 : 1) }
+            .reduce(into: [EventHost]()) { hosts, row in
+                let hostID = "rubric-club-\(row.societyId)"
+                guard !hosts.contains(where: { $0.id == hostID }) else { return }
+                let hostName = row.societyId == societyID ? name : clean(row.societyName)
+                hosts.append(EventHost(organizer: row.societyId == societyID ? organizer : Organizer(id: hostID, name: hostName,
+                    abbreviation: ProfileIdentity.initials(for: hostName), department: "Laurier student organization", campus: campus),
+                    logoURL: safeURL(row.logoUploaded ?? "")))
+            }
+        if hosts.count > 1 { event.collaborators = hosts }
         return event
     }
 
-    private static func categories(for source: String) -> [EventCategory] {
-        switch source.lowercased() {
+    private static func strippingCampus(_ name: String) -> String {
+        name.replacingOccurrences(of: "\\s*\\((Brantford|Waterloo|Milton|Laurier)[^)]*\\)\\s*$", with: "", options: [.regularExpression, .caseInsensitive])
+    }
+
+    /// Rubric's "Sport/Competition" also covers design, case and pitch contests; only real sport reads as Athletics.
+    private static let sportPattern =
+        "\\b(sports?|athletic\\w*|tournament|league|intramural\\w*|basketball|soccer|volleyball|hockey|football|badminton|tennis|pickleball|cricket|dodgeball|curling|swim\\w*|run|5k|fitness|yoga|golf|bowling|climbing|ultimate frisbee)\\b"
+
+    static func categories(for source: String, text: String = "") -> [EventCategory] {
+        if source.lowercased() == "sport/competition" {
+            return text.range(of: sportPattern, options: [.regularExpression, .caseInsensitive]) != nil ? [.athletics] : [.hobbies]
+        }
+        return switch source.lowercased() {
         case "ball/dinner/gala", "party/bbq/social": [.social]
         case "class/workshop": [.workshops]
         case "industry/career": [.academic]
@@ -192,12 +218,19 @@ public enum RubricEventsFeed {
         let success: Bool
         let eventDetails: Details?
         let ticketStatus: String?
+        let collaboratorDetails: [Collaborator]?
+    }
+    private struct Collaborator: Decodable, Sendable {
+        let societyName: String
+        let societyId: Int
+        let logoUploaded: String?
     }
     private struct Details: Decodable, Sendable {
         let eventName: String?
         let eventEndTime, eventAddress, eventLatitude, eventLongitude: String?
         let eventOrganizer, eventURL, societyEmail, logoUrl: String?
         let draft, hasBannerImage: Bool?
+        let societyId: Int?
         let bannerImageURL, eventStatus, eventDescription: String?
     }
 }

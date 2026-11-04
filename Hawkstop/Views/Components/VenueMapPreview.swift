@@ -6,16 +6,17 @@ struct VenueMapPreview: View {
     @Environment(VenueMapStore.self) private var maps
     let venue: CampusVenue
     var height: CGFloat = 80
+    private var located: CampusVenue { LaurierPlaces.resolve(venue) }
     var body: some View {
         Group {
-            if let coordinate = maps.coordinate(for: venue) {
+            if let coordinate = maps.coordinate(for: located) {
                 Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 450, longitudinalMeters: 450)), interactionModes: []) {
-                    Marker(venue.name, coordinate: coordinate).tint(HawkstopColors.laurierGold)
+                    Marker(located.name, coordinate: coordinate).tint(HawkstopColors.laurierGold)
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
                 .allowsHitTesting(false)
-            } else if maps.failures.contains(venue.id) {
-                Button { Task { await maps.load(venue) } } label: {
+            } else if maps.failures.contains(located.id) {
+                Button { Task { await maps.load(located) } } label: {
                     Label("Retry map", symbol: "arrow.clockwise").font(.brand(.caption))
                 }.hawkstopGlassButton(tint: HawkstopColors.skyBlue)
             } else {
@@ -25,7 +26,7 @@ struct VenueMapPreview: View {
         .frame(maxWidth: .infinity).frame(height: height)
         .background(HawkstopColors.skyBlue.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .task(id: venue.id) { await maps.load(venue) }
-        .accessibilityLabel("Map of \(venue.name), \(venue.streetAddress)")
+        .task(id: located.id) { await maps.load(located) }
+        .accessibilityLabel("Map of \(located.name), \(located.streetAddress)")
     }
 }

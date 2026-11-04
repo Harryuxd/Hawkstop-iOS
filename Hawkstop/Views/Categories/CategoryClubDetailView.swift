@@ -17,7 +17,9 @@ public struct CategoryClubDetailView: View {
     @State private var selectedClub: Organizer?
     @State private var showingMap = false
     @State private var eventPeriod = OrganizerEventPeriod.upcoming
+    @State private var unionTab = UnionTab.events
     private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
+    private enum UnionTab: String, CaseIterable { case events = "Events", clubs = "Clubs", associations = "Associations" }
 
     public init(type: EntityDetailType, open: @escaping (CampusEvent) -> Void) {
         self.type = type; self.open = open
@@ -42,7 +44,7 @@ public struct CategoryClubDetailView: View {
             let matches: Bool
             switch type {
             case .category(let category): matches = event.categories.contains(category)
-            case .club(let club): matches = event.organizer.id == club.id
+            case .club(let club): matches = event.isHosted(by: club.id)
             case .branch(let branch): matches = event.calendarBranch == branch
             }
             if matches { merged[event.id] = event }
@@ -69,6 +71,18 @@ public struct CategoryClubDetailView: View {
     private var isCategory: Bool { if case .category = type { true } else { false } }
     private var followTitle: String { isCategory ? (following ? "Subscribed" : "Subscribe") : (following ? "Following" : "Follow") }
     private var followAction: String { isCategory ? (following ? "Unsubscribe from" : "Subscribe to") : (following ? "Unfollow" : "Follow") }
+    private var isUnion: Bool { branch == .studentsUnion }
+    private var followTint: Color {
+        if isUnion || club?.isStudentsUnion == true { return HawkstopColors.studentsUnion }
+        return HawkstopColors.laurierGold
+    }
+    /// Students’ Union societies for the Clubs and Associations tabs, narrowed by the search field.
+    private var unionOrganizers: [OrganizerProfile] {
+        store.organizerDirectory.filter { profile in
+            profile.isStudentsUnion && profile.isAssociation == (unionTab == .associations)
+                && (query.isEmpty || EventBrowsing.organizerMatches(profile, query: query))
+        }
+    }
     private var tint: Color {
         switch type { case .category(let category): category.tint; case .club, .branch: HawkstopColors.laurierPurple }
     }
@@ -92,16 +106,21 @@ public struct CategoryClubDetailView: View {
                     } label: {
                         Label(followTitle, symbol: following ? "checkmark" : "plus")
                             .font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 5)
-                    }.buttonStyle(FollowButtonStyle(selected: following))
+                    }.buttonStyle(FollowButtonStyle(selected: following, tint: followTint))
                         .accessibilityLabel("\(followAction) \(type.title)")
-                    if !isCategory, !allEvents.isEmpty {
+                    if club != nil, !allEvents.isEmpty {
                         Button { showingMap = true } label: {
                             HStack(spacing: 7) { FAIcon(.map, size: 15); Text("Map").font(.brand(.subheadline, weight: .semibold)) }
                                 .padding(.horizontal, 8).padding(.vertical, 5)
                         }.hawkstopGlassButton()
                     }
                 }
-                if !isCategory {
+                if isUnion {
+                    UnderlineTabs(titles: UnionTab.allCases.map(\.rawValue), selection: Binding(
+                        get: { UnionTab.allCases.firstIndex(of: unionTab) ?? 0 },
+                        set: { unionTab = UnionTab.allCases[$0] }
+                    ))
+                } else if !isCategory {
                     UnderlineTabs(titles: OrganizerEventPeriod.allCases.map(\.rawValue), selection: Binding(
                         get: { eventPeriod == .upcoming ? 0 : 1 },
                         set: { eventPeriod = $0 == 0 ? .upcoming : .past }
@@ -115,8 +134,8 @@ public struct CategoryClubDetailView: View {
                                 HStack(spacing: 12) {
                                     if event.source != nil {
                                         EventOrganizerLogo(event: event).frame(width: 40, height: 40)
-                                            .background(.white, in: RoundedRectangle(cornerRadius: 10))
-                                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                                            .background(.white, in: Circle())
+                                            .clipShape(Circle())
                                     }
                                     Text(event.organizer.name).font(.brand(.subheadline, weight: .medium))
                                         .foregroundStyle(HawkstopColors.textPrimary)
@@ -128,7 +147,9 @@ public struct CategoryClubDetailView: View {
                     }
                 }
             }.padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            if matchingEvents.isEmpty, loadingOrganizer {
+            if isUnion && unionTab != .events {
+                unionDirectory
+            } else if matchingEvents.isEmpty, loadingOrganizer {
                 EventListSkeleton(count: 3)
             } else if matchingEvents.isEmpty {
                 AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket)
@@ -141,7 +162,7 @@ public struct CategoryClubDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), open: open) }
         .navigationDestination(isPresented: $showingMap) { EntityEventMap(events: allEvents) }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search events")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt)
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.interactively)
         .sensoryFeedback(.selection, trigger: following)
@@ -166,10 +187,9 @@ public struct CategoryClubDetailView: View {
                 Text("Overview").font(.brand(.headline))
                 ExpandableOverviewText(text: branch.summary)
             }
-            Link(destination: branch.website) {
-                Label("Official calendar", systemImage: "arrow.up.right")
-                    .font(.brand(.caption, weight: .semibold))
-            }.hawkstopGlassButton()
+        }
+        if let members = organizerProfile?.members, !members.isEmpty {
+            CommitteeList(members: members)
         }
         if let profile = organizerProfile {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -210,6 +230,44 @@ public struct CategoryClubDetailView: View {
         }
     }
 
+    private var searchPrompt: String {
+        guard isUnion else { return "Search events" }
+        switch unionTab {
+        case .events: return "Search events"
+        case .clubs: return "Search clubs"
+        case .associations: return "Search associations"
+        }
+    }
+
+    @ViewBuilder private var unionDirectory: some View {
+        if unionOrganizers.isEmpty {
+            AppEmptyState(title: "Nothing Here, Yet",
+                message: query.isEmpty ? "Pull to refresh to load the Students’ Union directory." : "Try a different name or acronym, like UXDSA.",
+                icon: .users)
+                .listRowSeparator(.hidden).listRowBackground(Color.clear)
+        } else {
+            ForEach(unionOrganizers) { profile in
+                Button { selectedClub = profile.organizer } label: {
+                    HStack(spacing: 12) {
+                        OrganizerMark(profile: profile, event: store.events.first { $0.organizer.id == profile.organizer.id }, size: 44)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(profile.organizer.name).font(.brand(.subheadline, weight: .semibold))
+                                .foregroundStyle(HawkstopColors.textPrimary).multilineTextAlignment(.leading)
+                            if !profile.organizer.campus.isEmpty {
+                                Text(profile.organizer.campus).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                        FAIcon(.chevronRight, size: 11, color: HawkstopColors.textSecondary)
+                    }.padding(.vertical, 4).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(HawkstopColors.divider)
+            }
+        }
+    }
+
     private var emptyMessage: String {
         if !query.isEmpty { return "Try a different event, date, or location." }
         if branch == .residence || branch == .locus {
@@ -242,6 +300,14 @@ public struct CategoryClubDetailView: View {
                 Text("\(allEvents.count) \(allEvents.count == 1 ? "event" : "events")")
                 if let campus = organizerProfile?.organizer.campus ?? club?.campus, !campus.isEmpty { Text("·"); Text(campus) }
             }.font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+            if let branch {
+                Link(destination: branch.website) {
+                    Label("Official calendar", systemImage: "arrow.up.right")
+                        .font(.brand(.subheadline, weight: .semibold))
+                }
+                .buttonStyle(OutlineButtonStyle())
+                .accessibilityHint("Opens the \(branch.title) calendar website")
+            }
         }
     }
 }

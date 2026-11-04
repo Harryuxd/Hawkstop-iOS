@@ -21,6 +21,8 @@ final class EventStore {
     /// Laurier event pages by URL; the feed omits most posters and full write-ups.
     @ObservationIgnored private var laurierPages: [String: LaurierEventsFeed.PageDetails] = [:]
     @ObservationIgnored private var isLoadingPages = false
+    @ObservationIgnored private var isEnrichingUnion = false
+    @ObservationIgnored private let notifications = EventNotifications()
     private(set) var contentError: String?
     private var directoryProfiles: [OrganizerProfile] = []
     private(set) var organizerProfiles: [String: RubricOrganizerPage] = [:]
@@ -32,10 +34,12 @@ final class EventStore {
     var organizerDirectory: [OrganizerProfile] {
         var profiles = Dictionary(directoryProfiles.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
         for page in organizerProfiles.values { profiles[page.profile.id] = page.profile }
-        for event in events where profiles[event.organizer.id] == nil {
-            let source = RubricOrganizersFeed.societyID(event.organizer.id).flatMap { URL(string: "https://campus.hellorubric.com/?s=\($0)") }
-                ?? event.source?.url ?? event.ticketURL ?? RubricOrganizersFeed.officialDirectoryURL
-            profiles[event.organizer.id] = OrganizerProfile(organizer: event.organizer, logoURL: event.remoteLogoURL, sourceURL: source)
+        for event in events {
+            for host in event.hosts where profiles[host.id] == nil {
+                let source = RubricOrganizersFeed.societyID(host.id).flatMap { URL(string: "https://campus.hellorubric.com/?s=\($0)") }
+                    ?? event.source?.url ?? event.ticketURL ?? RubricOrganizersFeed.officialDirectoryURL
+                profiles[host.id] = OrganizerProfile(organizer: host.organizer, logoURL: host.logoURL, sourceURL: source)
+            }
         }
         return profiles.values.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
     }
@@ -163,8 +167,12 @@ final class EventStore {
                     remoteEvents += incoming.map(withPage)
                     generalRefreshedAt = .now
                 case .union(let incoming):
+                    // Keep earlier detail (hosts, write-up, end time) until the background pass refreshes it.
+                    let previous = Dictionary(remoteEvents.filter { $0.calendarBranch == .studentsUnion && Self.hasDetail($0) }.map { ($0.id, $0) },
+                        uniquingKeysWith: { _, latest in latest })
                     remoteEvents.removeAll { $0.calendarBranch == .studentsUnion }
-                    remoteEvents += incoming.map(restoreKnownTags)
+                    for event in incoming where Self.hasDetail(event) { detailedAt[event.id] = .now }
+                    remoteEvents += incoming.map { Self.hasDetail($0) ? restoreKnownTags($0) : previous[$0.id] ?? restoreKnownTags($0) }
                     unionRefreshedAt = .now
                     defaults.set(true, forKey: "hasLiveUnionFeed")
                 case .athletics(let month, let key, let incoming):
@@ -183,6 +191,14 @@ final class EventStore {
         }
         cache.write(remoteEvents, to: Self.cacheURL)
         if general { Task { await loadLaurierPages() } }
+        if union { Task { await loadUnionDetails() } }
+        if general || union {
+            let events = events, saved = savedEvents, followed = followedIDs
+            Task {
+                await notifications.announceNewEvents(in: events, followedIDs: followed)
+                await notifications.scheduleReminders(for: saved)
+            }
+        }
         return errors
     }
 
@@ -216,6 +232,49 @@ final class EventStore {
             }
         }
         applyLaurierPages()
+    }
+
+    private static func hasDetail(_ event: CampusEvent) -> Bool {
+        event.description != RubricEventsFeed.placeholderDescription
+    }
+
+    /// Rubric names co-hosts only in each event's detail, so every listed event is fetched after the feed is shown.
+    private func loadUnionDetails() async {
+        guard !isEnrichingUnion else { return }
+        isEnrichingUnion = true
+        defer { isEnrichingUnion = false }
+        var pending = remoteEvents.filter { event in
+            event.calendarBranch == .studentsUnion && event.id.hasPrefix("rubric-") && event.isUpcoming()
+                && detailedAt[event.id].map({ Date.now.timeIntervalSince($0) < 900 }) != true
+        }
+        .sorted { $0.startDate < $1.startDate }[...]
+        guard !pending.isEmpty else { return }
+        var batch: [CampusEvent] = []
+        await withTaskGroup(of: CampusEvent?.self) { group in
+            var running = 0
+            while running < 6, let event = pending.popFirst() {
+                group.addTask { try? await RubricEventsFeed.fetchDetails(for: event) }
+                running += 1
+            }
+            for await detailed in group {
+                if let detailed { batch.append(detailed) }
+                if let event = pending.popFirst() {
+                    group.addTask { try? await RubricEventsFeed.fetchDetails(for: event) }
+                }
+                if batch.count >= 24 { applyUnionDetails(batch); batch.removeAll() }
+            }
+        }
+        applyUnionDetails(batch)
+        cache.write(remoteEvents, to: Self.cacheURL)
+        await notifications.scheduleReminders(for: savedEvents)
+    }
+
+    private func applyUnionDetails(_ batch: [CampusEvent]) {
+        guard !batch.isEmpty else { return }
+        let detailed = Dictionary(batch.map { ($0.id, restoreKnownTags($0)) }, uniquingKeysWith: { _, latest in latest })
+        for id in detailed.keys { detailedAt[id] = .now }
+        remoteEvents = remoteEvents.map { detailed[$0.id] ?? $0 }
+        events = merged()
     }
 
     private func applyLaurierPages() {
@@ -325,8 +384,18 @@ final class EventStore {
         }
     }
     func toggleSave(_ event: CampusEvent) {
-        if !savedIDs.insert(event.id).inserted { savedIDs.remove(event.id) }
+        let saving = savedIDs.insert(event.id).inserted
+        if !saving { savedIDs.remove(event.id) }
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+        updateReminders(askingPermission: saving)
+    }
+
+    private func updateReminders(askingPermission: Bool = false) {
+        let saved = savedEvents
+        Task {
+            if askingPermission { await notifications.requestPermission() }
+            await notifications.scheduleReminders(for: saved)
+        }
     }
     func toggleFollow(_ category: EventCategory) {
         if !followedCategoryIDs.insert(category.id).inserted { followedCategoryIDs.remove(category.id) }
@@ -335,6 +404,7 @@ final class EventStore {
     func clearSavedEvents() {
         savedIDs.removeAll()
         defaults.set([], forKey: "savedEventIDs")
+        updateReminders()
     }
     func isFollowing(_ branch: CampusBranch) -> Bool {
         followedIDs.contains("campus-branch-" + branch.rawValue)
@@ -347,8 +417,15 @@ final class EventStore {
     }
 
     func toggleFollow(_ organizer: Organizer) {
-        if !followedIDs.insert(organizer.id).inserted { followedIDs.remove(organizer.id) }
+        let following = followedIDs.insert(organizer.id).inserted
+        if !following { followedIDs.remove(organizer.id) }
         defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
+        if following { Task { await notifications.requestPermission() } }
+    }
+
+    /// Background app refresh: reload the feeds so new events from followed clubs are announced.
+    func backgroundRefresh() async {
+        await refresh(force: true)
     }
 }
 

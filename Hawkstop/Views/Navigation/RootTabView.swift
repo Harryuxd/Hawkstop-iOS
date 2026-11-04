@@ -2,7 +2,7 @@ import SwiftUI
 import HawkstopKit
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case home = "Home", discover = "Discover", calendar = "Calendar", sports = "Sports", campus = "Campus"
+    case home = "Home", discover = "Discover", calendar = "Calendar", sports = "Sports", campus = "Campus", places = "Places"
     var id: Self { self }
 
     var faIcon: FontAwesomeIcon {
@@ -12,6 +12,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .calendar: .calendar
         case .sports: .personRunning
         case .campus: .map
+        case .places: .building
         }
     }
 }
@@ -88,6 +89,7 @@ struct RootTabView: View {
         case .calendar: EventCalendarView { selectedEvent = $0 }
         case .sports: SportsView { selectedEvent = $0 }
         case .campus: CampusMapView { selectedEvent = $0 }
+        case .places: CampusPlacesView()
         }
     }
 

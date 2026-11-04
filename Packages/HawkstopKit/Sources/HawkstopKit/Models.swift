@@ -55,6 +55,25 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public var additionalCategories: [EventCategory] = []
     public var calendarBranch: CampusBranch = .studentsUnion
     public var athletics: AthleticsFixture? = nil
+    /// Every host of a collaboration, primary host first. Optional so older caches still decode.
+    public var collaborators: [EventHost]? = nil
+
+    /// One entry per hosting organizer; a solo event is hosted by its organizer alone.
+    public var hosts: [EventHost] {
+        if let collaborators, collaborators.count > 1 { return collaborators }
+        return [EventHost(organizer: organizer, logoURL: remoteLogoURL)]
+    }
+    public var isCollaboration: Bool { hosts.count > 1 }
+    public func isHosted(by organizerID: String) -> Bool { hosts.contains { $0.id == organizerID } }
+    /// "A & B" for two hosts, "A & 2 others" beyond that.
+    public var hostSummary: String {
+        let names = hosts.map(\.organizer.name)
+        switch names.count {
+        case 0, 1: return organizer.name
+        case 2: return names[0] + " & " + names[1]
+        default: return names[0] + " & \(names.count - 1) others"
+        }
+    }
 
     /// Date-only and duration-free schedule entries stay discoverable for their event day.
     public func isUpcoming(at now: Date = .now) -> Bool {
@@ -85,6 +104,16 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
             guard !text.isEmpty, !["other", "others", "uncategorized"].contains(key), seen.insert(key).inserted else { return nil }
             return text
         }
+    }
+}
+
+/// One organizer of an event, with the logo its listing supplied.
+public struct EventHost: Identifiable, Hashable, Sendable, Codable {
+    public let organizer: Organizer
+    public let logoURL: URL?
+    public var id: String { organizer.id }
+    public init(organizer: Organizer, logoURL: URL?) {
+        self.organizer = organizer; self.logoURL = logoURL
     }
 }
 

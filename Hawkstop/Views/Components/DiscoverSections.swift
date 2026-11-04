@@ -131,7 +131,7 @@ struct CampusBranchSection: View {
             ForEach(CampusBranch.allCases) { branch in
                 NavigationLink { CategoryClubDetailView(type: .branch(branch), open: open) } label: {
                     HStack(spacing: 14) {
-                        CampusBranchMark(branch: branch, size: 66)
+                        CampusBranchMark(branch: branch, size: 66, square: true)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(branch.title).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary)
                             Text(branch.summary).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
