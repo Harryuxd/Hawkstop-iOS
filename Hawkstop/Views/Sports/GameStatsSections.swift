@@ -180,33 +180,60 @@ struct BoxScoreTable: View {
 
     var body: some View {
         let columns = showsAll ? Array(table.columns.indices) : Self.keyColumns(for: table, sport: sport)
-        let sections = sections
-        let grid = Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 9) {
+        if showsAll || columns.count > 7 {
+            ScrollView(.horizontal, showsIndicators: false) { grid(columns).padding(.vertical, 2) }
+        } else {
+            keyStats(columns)
+        }
+    }
+
+    /// Fixed-width number columns so names always get the remaining width and nothing pushes the card wider.
+    private func keyStats(_ columns: [Int]) -> some View {
+        VStack(spacing: 9) {
             ForEach(sections) { section in
                 if section.id > 0 { Divider().overlay(Color.primary.opacity(0.08)).padding(.vertical, 4) }
-                GridRow {
-                    Text(section.title).lineLimit(1).fixedSize().gridColumnAlignment(.leading)
-                    ForEach(columns, id: \.self) { column in Text(table.columns[column].uppercased()).lineLimit(1).fixedSize() }
+                HStack(spacing: 4) {
+                    Text(section.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(columns, id: \.self) { column in
+                        Text(table.columns[column].uppercased()).lineLimit(1).minimumScaleFactor(0.7).frame(width: 34, alignment: .trailing)
+                    }
                 }
                 .font(.brand(.caption)).foregroundStyle(.secondary)
                 ForEach(section.rows.indices, id: \.self) { index in
                     let row = section.rows[index]
-                    GridRow {
-                        Text(Self.shortName(row.label)).lineLimit(1).minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
+                    HStack(spacing: 4) {
+                        Text(Self.shortName(row.label)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(columns, id: \.self) { column in
-                            Text(column < row.values.count ? row.values[column] : "").lineLimit(1).fixedSize()
+                            Text(column < row.values.count ? row.values[column] : "").lineLimit(1).minimumScaleFactor(0.7)
+                                .frame(width: 34, alignment: .trailing)
                         }
                     }
                     .font(.brand(.footnote)).monospacedDigit()
                 }
             }
         }
-        if showsAll || columns.count > 7 {
-            ScrollView(.horizontal, showsIndicators: false) { grid.padding(.vertical, 2) }
-        } else {
-            grid
+    }
+
+    private func grid(_ columns: [Int]) -> some View {
+        Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 9) {
+            ForEach(sections) { section in
+                if section.id > 0 { Divider().overlay(Color.primary.opacity(0.08)).padding(.vertical, 4) }
+                GridRow {
+                    Text(section.title).gridColumnAlignment(.leading)
+                    ForEach(columns, id: \.self) { column in Text(table.columns[column].uppercased()) }
+                }
+                .font(.brand(.caption)).foregroundStyle(.secondary)
+                ForEach(section.rows.indices, id: \.self) { index in
+                    let row = section.rows[index]
+                    GridRow {
+                        Text(Self.shortName(row.label))
+                        ForEach(columns, id: \.self) { column in Text(column < row.values.count ? row.values[column] : "") }
+                    }
+                    .font(.brand(.footnote)).monospacedDigit()
+                }
+            }
         }
+        .lineLimit(1)
     }
 }
 
