@@ -265,12 +265,13 @@ private struct ScoreboardGameDetail: View {
         VStack(spacing: 14) {
             ForEach(data.stats) { stat in
                 VStack(spacing: 6) {
+                    let valueFont = Font.brand(stat.away.contains(":") || stat.home.contains(":") ? .subheadline : .title3, weight: .semibold)
                     HStack {
-                        Text(stat.away).font(.brand(.title3, weight: .semibold)).monospacedDigit()
+                        Text(stat.away).font(valueFont).monospacedDigit()
                         Spacer()
-                        Text(stat.label).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.85))
+                        Text(stat.label).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
-                        Text(stat.home).font(.brand(.title3, weight: .semibold)).monospacedDigit()
+                        Text(stat.home).font(valueFont).monospacedDigit()
                     }.foregroundStyle(.white)
                     if let share = GameDetailData.share(stat) {
                         GeometryReader { proxy in

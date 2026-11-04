@@ -181,23 +181,24 @@ struct BoxScoreTable: View {
     var body: some View {
         let columns = showsAll ? Array(table.columns.indices) : Self.keyColumns(for: table, sport: sport)
         let sections = sections
-        let grid = Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 10) {
+        let grid = Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 9) {
             ForEach(sections) { section in
                 if section.id > 0 { Divider().overlay(Color.primary.opacity(0.08)).padding(.vertical, 4) }
                 GridRow {
-                    Text(section.title).gridColumnAlignment(.leading)
-                    ForEach(columns, id: \.self) { column in Text(table.columns[column].uppercased()) }
+                    Text(section.title).lineLimit(1).fixedSize().gridColumnAlignment(.leading)
+                    ForEach(columns, id: \.self) { column in Text(table.columns[column].uppercased()).lineLimit(1).fixedSize() }
                 }
-                .font(.brand(.subheadline)).foregroundStyle(.secondary)
+                .font(.brand(.caption)).foregroundStyle(.secondary)
                 ForEach(section.rows.indices, id: \.self) { index in
                     let row = section.rows[index]
                     GridRow {
-                        Text(Self.shortName(row.label)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Self.shortName(row.label)).lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
                         ForEach(columns, id: \.self) { column in
-                            Text(column < row.values.count ? row.values[column] : "")
+                            Text(column < row.values.count ? row.values[column] : "").lineLimit(1).fixedSize()
                         }
                     }
-                    .font(.brand(.subheadline)).monospacedDigit()
+                    .font(.brand(.footnote)).monospacedDigit()
                 }
             }
         }
