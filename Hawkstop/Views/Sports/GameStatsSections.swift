@@ -325,6 +325,7 @@ struct SeasonStatsSection: View {
                         ForEach(item.table.columns.indices.filter { !["rk", "gp"].contains(item.table.columns[$0].lowercased()) }, id: \.self) { index in
                             VStack(spacing: 2) {
                                 Text(index < item.row.values.count ? item.row.values[index] : "-").font(.brand(.subheadline, weight: .semibold))
+                                    .lineLimit(1).minimumScaleFactor(0.7)
                                 Text(item.table.columns[index].uppercased()).font(.brand(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                             }
                             .monospacedDigit().frame(maxWidth: .infinity)

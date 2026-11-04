@@ -405,7 +405,7 @@ private struct PagingPhase: ViewModifier {
 
 // MARK: - TeamSplitBackground (`SportsBackground.BackgroundView` + `SportsUI.BackgroundGradient` WCAG guard)
 
-/// Away colour on the left, home colour on the right, over Apple Sports' `#2E3033` card base and 4-stop black gradient.
+/// Away colour on the left, home colour on the right, carried the full height of the card with a light darkening toward the bottom.
 struct TeamSplitBackground: View {
     let away: Color
     let home: Color
@@ -447,19 +447,14 @@ struct TeamSplitBackground: View {
             )
             .brightness(-0.06)
             .contrast(1.25)
-            .frame(height: 540)
-            // Apple Sports `BackgroundView.blackGradient` (`0x4894`): stops at 0.0 (1.0), 0.6 (0.5), 0.8 (0.15), 1.0 (0.0)
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(1.0), location: 0.0),
-                        .init(color: .black.opacity(0.5), location: 0.6),
-                        .init(color: .black.opacity(0.15), location: 0.8),
-                        .init(color: .clear, location: 1.0),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.0),
+                    .init(color: .black.opacity(0.2), location: 0.5),
+                    .init(color: .black.opacity(0.35), location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
             )
         }
         .ignoresSafeArea()
