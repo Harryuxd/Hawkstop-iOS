@@ -1,0 +1,161 @@
+import SwiftUI
+import HawkstopKit
+
+public struct CampusBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    public init() {}
+
+    public var body: some View {
+        ZStack(alignment: .topLeading) {
+            if colorScheme == .dark {
+                HawkstopColors.backgroundDark
+                RadialGradient(
+                    colors: [HawkstopColors.laurierPurple.opacity(0.35), .clear],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: 550
+                )
+            } else {
+                Color.white
+                RadialGradient(
+                    colors: [HawkstopColors.laurierPurple.opacity(0.06), .clear],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: 400
+                )
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+extension View {
+    public func glassCard(cornerRadius: CGFloat = 20) -> some View {
+        background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).stroke(HawkstopColors.cardStroke))
+    }
+}
+
+/// Native button styles own their interaction and glass rendering on iOS 26+.
+private struct HawkstopGlassButtonModifier: ViewModifier {
+    let tint: Color
+    let prominent: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            if prominent {
+                content.buttonStyle(.glassProminent).tint(tint)
+                    .foregroundStyle(tint == HawkstopColors.laurierGold ? Color.black : Color.white)
+            } else {
+                content.buttonStyle(.glass(.regular.tint(tint.opacity(colorScheme == .dark ? 0.16 : 0.08))))
+                    .tint(tint)
+            }
+        } else {
+            if prominent {
+                content.buttonStyle(.borderedProminent).tint(tint)
+                    .foregroundStyle(tint == HawkstopColors.laurierGold ? Color.black : Color.white)
+            } else {
+                content.buttonStyle(.bordered).tint(tint)
+            }
+        }
+    }
+}
+
+extension View {
+    public func hawkstopGlassButton(tint: Color = .primary, prominent: Bool = false, shape: ButtonBorderShape = .capsule) -> some View {
+        modifier(HawkstopGlassButtonModifier(tint: tint, prominent: prominent))
+            .buttonBorderShape(shape)
+    }
+
+    public func detailPanel() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .detailSurface(cornerRadius: 22)
+    }
+
+    /// The event-detail panel's translucent fill and hairline, for any shape size.
+    public func detailSurface(cornerRadius: CGFloat) -> some View {
+        background(
+            LinearGradient(
+                colors: [.white.opacity(0.08), .white.opacity(0.03)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: cornerRadius)
+        )
+        .overlay(RoundedRectangle(cornerRadius: cornerRadius).stroke(Color.white.opacity(0.12), lineWidth: 1))
+    }
+}
+
+public struct HawkstopGlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder var content: () -> Content
+    public init(spacing: CGFloat = 12, @ViewBuilder content: @escaping () -> Content) {
+        self.spacing = spacing
+        self.content = content
+    }
+    public var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: spacing) { content() }
+        } else {
+            content()
+        }
+    }
+}
+
+public struct SizedGlassButtonStyle: ButtonStyle {
+    let height: CGFloat
+    let cornerRadius: CGFloat
+    let tint: Color
+    var prominent = false
+    var neutral = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    public init(height: CGFloat, cornerRadius: CGFloat, tint: Color, prominent: Bool = false, neutral: Bool = false) {
+        self.height = height
+        self.cornerRadius = cornerRadius
+        self.tint = tint
+        self.prominent = prominent
+        self.neutral = neutral
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        surface(configuration.label.frame(height: height))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+    }
+
+    @ViewBuilder private func surface<Label: View>(_ label: Label) -> some View {
+        if #available(iOS 26, *) {
+            if neutral {
+                label.foregroundStyle(.white)
+                    .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            } else {
+                label.foregroundStyle(prominent ? Color.black : tint)
+                    .glassEffect(.regular.tint(tint.opacity(prominent ? 1 : 0.18)), in: .rect(cornerRadius: cornerRadius))
+            }
+        } else {
+            if neutral {
+                label.foregroundStyle(.white)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+            } else {
+                label.foregroundStyle(prominent ? Color.black : tint)
+                    .background(tint.opacity(prominent ? 1 : 0.16), in: RoundedRectangle(cornerRadius: cornerRadius))
+            }
+        }
+    }
+}
+
+/// Opaque membership state makes following/subscribing immediately recognizable.
+struct FollowButtonStyle: ButtonStyle {
+    var selected: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .foregroundStyle(selected ? Color.white : Color.black)
+            .background(selected ? Color(red: 0.08, green: 0.58, blue: 0.3) : HawkstopColors.laurierGold, in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+    }
+}

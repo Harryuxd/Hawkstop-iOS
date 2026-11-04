@@ -1,0 +1,307 @@
+import Foundation
+import Observation
+import HawkstopKit
+
+@MainActor @Observable
+final class EventStore {
+    private(set) var events: [CampusEvent] { didSet { index = EventIndex(events) } }
+    private(set) var index = EventIndex()
+    private(set) var isRefreshing = false
+    private(set) var isLoadingSeason = false
+    private(set) var refreshError: String?
+    private var refreshedMonths: [String: Date] = [:]
+    private var generalRefreshedAt: Date?
+    private var unionRefreshedAt: Date?
+    private var detailedAt: [String: Date] = [:]
+    private(set) var loadingDetailIDs: Set<String> = []
+    private var knownTags: [String: CampusEvent] = [:]
+    private var remoteEvents: [CampusEvent] = []
+    @ObservationIgnored private let bundled: [CampusEvent]
+    @ObservationIgnored private let cache = EventCacheWriter()
+    /// Laurier event pages by URL; the feed omits most posters and full write-ups.
+    @ObservationIgnored private var laurierPages: [String: LaurierEventsFeed.PageDetails] = [:]
+    @ObservationIgnored private var isLoadingPages = false
+    private(set) var contentError: String?
+    private(set) var savedIDs: Set<String>
+    private(set) var followedIDs: Set<String>
+    private(set) var followedCategoryIDs: Set<String>
+    private(set) var registeredIDs: Set<String>
+    private let defaults: UserDefaults
+
+    /// True until the first live import lands, so screens show skeletons rather than the bundled preview alone.
+    var isLoadingFirstFeed: Bool { isRefreshing && remoteEvents.isEmpty }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        #if DEBUG
+        if defaults.bool(forKey: "HawkstopResetCache") { try? FileManager.default.removeItem(at: Self.cacheURL) }
+        #endif
+        let bundled: [CampusEvent]
+        do {
+            bundled = try CurrentEventsStore.events()
+        } catch {
+            bundled = []
+            contentError = "Couldn’t load the event preview."
+        }
+        self.bundled = bundled
+        events = bundled
+        savedIDs = Set(defaults.stringArray(forKey: "savedEventIDs") ?? [])
+        followedIDs = Set(defaults.stringArray(forKey: "followedOrganizerIDs") ?? [])
+        followedCategoryIDs = Set(defaults.stringArray(forKey: "followedCategoryIDs") ?? [])
+        registeredIDs = Set(defaults.stringArray(forKey: "registeredEventIDs") ?? [])
+        knownTags = Dictionary(uniqueKeysWithValues: bundled.map { ($0.id, $0) })
+        if let data = try? Data(contentsOf: Self.cacheURL), let cached = try? JSONDecoder().decode([CampusEvent].self, from: data) {
+            remoteEvents = cached
+        }
+        if let data = try? Data(contentsOf: Self.pagesURL),
+           let pages = try? JSONDecoder().decode([String: LaurierEventsFeed.PageDetails].self, from: data) {
+            laurierPages = pages
+        }
+        events = merged()
+        index = EventIndex(events)
+    }
+
+    private static var cacheURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/remote-events.json")
+    }
+
+    private static var pagesURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/laurier-pages.json")
+    }
+
+    private static var torontoCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        return calendar
+    }
+
+    private enum SourceResult: Sendable {
+        case laurier([CampusEvent]), union([CampusEvent]), athletics(month: Date, key: String, [CampusEvent])
+        case failed(String)
+    }
+
+    /// Sources load in parallel and each one is shown as soon as it arrives; one unavailable source never clears another.
+    func refresh(for date: Date = .now, force: Bool = false) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let calendar = Self.torontoCalendar
+        let months = (-1..<3).map { calendar.date(byAdding: .month, value: $0, to: date)! }
+        let loadGeneral = force || generalRefreshedAt.map { Date.now.timeIntervalSince($0) > 900 } != false
+        let loadUnion = force || unionRefreshedAt.map { Date.now.timeIntervalSince($0) > 900 } != false
+        let errors = await load(general: loadGeneral, union: loadUnion, months: months, force: force)
+        refreshError = errors.isEmpty ? nil : "Couldn’t refresh " + errors.sorted().joined(separator: " and ") + ". Showing available events."
+    }
+
+    /// Completed games back to September give the Sports screen finals and season records.
+    func refreshAthleticsSeason(now: Date = .now) async {
+        guard !isLoadingSeason else { return }
+        isLoadingSeason = true
+        defer { isLoadingSeason = false }
+        let calendar = Self.torontoCalendar
+        let year = calendar.component(.year, from: now) - (calendar.component(.month, from: now) < 8 ? 1 : 0)
+        guard let seasonStart = calendar.date(from: DateComponents(year: year, month: 9, day: 1)) else { return }
+        var months: [Date] = []
+        var month = seasonStart
+        let end = calendar.date(byAdding: .month, value: 2, to: now)!
+        while month <= end { months.append(month); month = calendar.date(byAdding: .month, value: 1, to: month)! }
+        _ = await load(general: false, union: false, months: months, force: false)
+    }
+
+    private func load(general: Bool, union: Bool, months: [Date], force: Bool) async -> Set<String> {
+        let calendar = Self.torontoCalendar
+        let staleMonths = months.compactMap { month -> (Date, String)? in
+            let key = "\(calendar.component(.year, from: month))-\(calendar.component(.month, from: month))"
+            return force || refreshedMonths[key].map({ Date.now.timeIntervalSince($0) > 900 }) != false ? (month, key) : nil
+        }
+        var errors = Set<String>()
+        await withTaskGroup(of: SourceResult.self) { group in
+            if general {
+                group.addTask { (try? await SourceResult.laurier(LaurierEventsFeed.fetch())) ?? .failed("Laurier events") }
+            }
+            if union {
+                group.addTask { (try? await SourceResult.union(RubricEventsFeed.fetch())) ?? .failed("Students’ Union events") }
+            }
+            for (month, key) in staleMonths {
+                group.addTask { (try? await SourceResult.athletics(month: month, key: key, LaurierAthleticsFeed.fetch(month: month))) ?? .failed("Athletics") }
+            }
+            for await result in group {
+                switch result {
+                case .laurier(let incoming):
+                    remoteEvents.removeAll { $0.calendarBranch == .laurier }
+                    remoteEvents += incoming.map(withPage)
+                    generalRefreshedAt = .now
+                case .union(let incoming):
+                    remoteEvents.removeAll { $0.calendarBranch == .studentsUnion }
+                    remoteEvents += incoming.map(restoreKnownTags)
+                    unionRefreshedAt = .now
+                    defaults.set(true, forKey: "hasLiveUnionFeed")
+                case .athletics(let month, let key, let incoming):
+                    remoteEvents.removeAll { $0.calendarBranch == .athletics && calendar.isDate($0.startDate, equalTo: month, toGranularity: .month) }
+                    remoteEvents += incoming
+                    refreshedMonths[key] = .now
+                case .failed(let source):
+                    errors.insert(source)
+                    continue
+                }
+                events = merged()
+            }
+        }
+        cache.write(remoteEvents, to: Self.cacheURL)
+        if general { Task { await loadLaurierPages() } }
+        return errors
+    }
+
+    private func withPage(_ event: CampusEvent) -> CampusEvent {
+        guard event.calendarBranch == .laurier, let key = event.source?.url.absoluteString, let page = laurierPages[key] else { return event }
+        return LaurierEventsFeed.applying(page, to: event)
+    }
+
+    /// Fetches the pages of the nearest upcoming Laurier events, a few at a time, so posters show in lists.
+    private func loadLaurierPages(limit: Int = 80) async {
+        guard !isLoadingPages else { return }
+        isLoadingPages = true
+        defer { isLoadingPages = false }
+        var seen = Set<String>()
+        var pending = events.filter { $0.calendarBranch == .laurier && $0.isUpcoming() }
+            .compactMap(\.source?.url)
+            .filter { laurierPages[$0.absoluteString] == nil && seen.insert($0.absoluteString).inserted }
+            .prefix(limit)
+        guard !pending.isEmpty else { return }
+        await withTaskGroup(of: (String, LaurierEventsFeed.PageDetails?).self) { group in
+            var running = 0
+            while running < 4, let url = pending.popFirst() {
+                group.addTask { (url.absoluteString, try? await LaurierEventsFeed.fetchPage(url)) }
+                running += 1
+            }
+            for await (key, page) in group {
+                if let page { laurierPages[key] = page }
+                if let url = pending.popFirst() {
+                    group.addTask { (url.absoluteString, try? await LaurierEventsFeed.fetchPage(url)) }
+                }
+            }
+        }
+        applyLaurierPages()
+    }
+
+    private func applyLaurierPages() {
+        remoteEvents = remoteEvents.map(withPage)
+        events = merged()
+        cache.write(remoteEvents, to: Self.cacheURL)
+        if let data = try? JSONEncoder().encode(laurierPages) { try? data.write(to: Self.pagesURL, options: .atomic) }
+    }
+
+    /// Later imports win for a repeated ID; bundled records fill in only where no live source replaces them.
+    private func merged() -> [CampusEvent] {
+        var seen = Set<String>()
+        remoteEvents = remoteEvents.reversed().filter { seen.insert($0.id).inserted }.reversed()
+        return (fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents)
+            .sorted { $0.startDate < $1.startDate }
+    }
+
+    private func restoreKnownTags(_ incoming: CampusEvent) -> CampusEvent {
+        guard let original = knownTags[incoming.id] else { return incoming }
+        var event = incoming
+        if event.category == .campus && original.category != .campus { event.category = original.category }
+        event.additionalCategories = Array(Set(event.additionalCategories + original.categories).subtracting([event.category])).sorted { $0.id < $1.id }
+        event.tags += original.displayTags
+        return event
+    }
+
+    private func fallbackEvents(_ bundled: [CampusEvent], remote: [CampusEvent]) -> [CampusEvent] {
+        let hasLiveUnion = defaults.bool(forKey: "hasLiveUnionFeed") || remote.contains { $0.calendarBranch == .studentsUnion }
+        return bundled.filter { !hasLiveUnion || $0.calendarBranch != .studentsUnion || savedIDs.contains($0.id) || registeredIDs.contains($0.id) }
+    }
+
+    func details(for event: CampusEvent) async -> CampusEvent {
+        if event.calendarBranch == .laurier, let url = event.source?.url {
+            if laurierPages[url.absoluteString] == nil {
+                loadingDetailIDs.insert(event.id)
+                defer { loadingDetailIDs.remove(event.id) }
+                guard let page = try? await LaurierEventsFeed.fetchPage(url) else { return event }
+                laurierPages[url.absoluteString] = page
+                applyLaurierPages()
+            }
+            return events.first { $0.id == event.id } ?? withPage(event)
+        }
+        guard event.id.hasPrefix("rubric-"), detailedAt[event.id].map({ Date.now.timeIntervalSince($0) < 900 }) != true else {
+            return events.first { $0.id == event.id } ?? event
+        }
+        loadingDetailIDs.insert(event.id)
+        defer { loadingDetailIDs.remove(event.id) }
+        do {
+            let detailed = restoreKnownTags(try await RubricEventsFeed.fetchDetails(for: event))
+            remoteEvents.removeAll { $0.id == detailed.id }; remoteEvents.append(detailed)
+            if let index = events.firstIndex(where: { $0.id == detailed.id }) { events[index] = detailed }
+            detailedAt[detailed.id] = .now
+            cache.write(remoteEvents, to: Self.cacheURL)
+            return detailed
+        } catch { return event }
+    }
+
+    var savedEvents: [CampusEvent] { events.filter { savedIDs.contains($0.id) } }
+    var registeredEvents: [CampusEvent] { events.filter { registeredIDs.contains($0.id) } }
+
+    func isRegistered(for event: CampusEvent) -> Bool {
+        registeredIDs.contains(event.id)
+    }
+
+    func register(for event: CampusEvent) {
+        registeredIDs.insert(event.id)
+        defaults.set(Array(registeredIDs).sorted(), forKey: "registeredEventIDs")
+    }
+
+    func unregister(from event: CampusEvent) {
+        registeredIDs.remove(event.id)
+        defaults.set(Array(registeredIDs).sorted(), forKey: "registeredEventIDs")
+    }
+
+    func toggleRegister(_ event: CampusEvent) {
+        if registeredIDs.contains(event.id) {
+            unregister(from: event)
+        } else {
+            register(for: event)
+        }
+    }
+    func toggleSave(_ event: CampusEvent) {
+        if !savedIDs.insert(event.id).inserted { savedIDs.remove(event.id) }
+        defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+    }
+    func toggleFollow(_ category: EventCategory) {
+        if !followedCategoryIDs.insert(category.id).inserted { followedCategoryIDs.remove(category.id) }
+        defaults.set(Array(followedCategoryIDs).sorted(), forKey: "followedCategoryIDs")
+    }
+    func clearSavedEvents() {
+        savedIDs.removeAll()
+        defaults.set([], forKey: "savedEventIDs")
+    }
+    func toggleFollow(_ organizer: Organizer) {
+        if !followedIDs.insert(organizer.id).inserted { followedIDs.remove(organizer.id) }
+        defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
+    }
+}
+
+/// Encodes and writes the cache away from the main actor. Snapshots are versioned so an older one never overwrites a newer one.
+@MainActor private final class EventCacheWriter {
+    private var version = 0
+    private let disk = EventCacheDisk()
+
+    func write(_ events: [CampusEvent], to url: URL) {
+        version += 1
+        let version = version
+        Task { await disk.write(events, version: version, to: url) }
+    }
+}
+
+private actor EventCacheDisk {
+    private var written = 0
+
+    func write(_ events: [CampusEvent], version: Int, to url: URL) {
+        guard version > written, let data = try? JSONEncoder().encode(events) else { return }
+        written = version
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+}

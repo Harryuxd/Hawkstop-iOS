@@ -1,0 +1,158 @@
+import SwiftUI
+import HawkstopKit
+
+struct EventDetailMetadata: View {
+    let event: CampusEvent
+    var body: some View {
+        if event.venue.hasPhysicalLocation {
+            VenueMapPreview(venue: event.venue, height: 190)
+        } else {
+            Text(event.buildingName).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+        }
+    }
+}
+
+/// Compact date and location facts below the host, following the supplied reference.
+struct EventDetailFacts: View {
+    @Environment(VenueMapStore.self) private var maps
+    let event: CampusEvent
+    private let eventTimeZone = TimeZone(identifier: "America/Toronto")!
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 14) {
+                factIcon("calendar")
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(format(event.startDate, .dateTime.weekday(.wide).month(.abbreviated).day()))
+                        .font(.brand(.subheadline, weight: .semibold))
+                    Text(timeLabel).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                }
+            }.accessibilityElement(children: .combine)
+
+            Button { maps.openDirections(to: event.venue) } label: {
+                HStack(alignment: .center, spacing: 14) {
+                    factIcon("globe.americas.fill")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(event.venue.streetAddress.isEmpty ? event.buildingName : event.venue.streetAddress)
+                            .font(.brand(.subheadline, weight: .semibold))
+                            .lineLimit(1).truncationMode(.tail)
+                        Text("🇨🇦 \(event.venue.city)")
+                            .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                        if let room = event.roomNumber {
+                            Text(room).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!event.venue.hasPhysicalLocation)
+            .foregroundStyle(.white)
+            .accessibilityLabel("\(event.venue.streetAddress), \(event.venue.city)")
+            .accessibilityHint("Opens walking directions in Apple Maps")
+        }
+    }
+
+    private func factIcon(_ symbol: String) -> some View {
+        FASymbol(symbol)
+            .font(.brand(size: 27, weight: .regular))
+            .foregroundStyle(.white.opacity(0.42))
+            .frame(width: 32)
+            .accessibilityHidden(true)
+    }
+
+    private func format(_ date: Date, _ style: Date.FormatStyle) -> String {
+        var style = style
+        style.timeZone = eventTimeZone
+        return date.formatted(style).brandSpacing
+    }
+
+    private var timeLabel: String {
+        if event.isAllDay { return "All day" }
+        if event.isTimeTBA { return "Time TBA" }
+        let start = format(event.startDate, .dateTime.hour().minute())
+        let zone = eventTimeZone.abbreviation(for: event.startDate) ?? "ET"
+        guard event.endDate > event.startDate else { return "\(start) \(zone)" }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = eventTimeZone
+        let end = calendar.isDate(event.startDate, inSameDayAs: event.endDate)
+            ? format(event.endDate, .dateTime.hour().minute())
+            : format(event.endDate, .dateTime.month(.abbreviated).day().hour().minute())
+        return "\(start) – \(end) \(zone)"
+    }
+}
+
+/// Details wrap tags in the About panel's surface; list rows scroll compact chips horizontally.
+struct EventTagList: View {
+    let tags: [String]
+    var body: some View {
+        TagFlowLayout(spacing: 8) {
+            ForEach(tags, id: \.self) { DetailTagChip(tag: $0) }
+        }
+    }
+}
+
+private struct DetailTagChip: View {
+    let tag: String
+    var body: some View {
+        let category = EventCategory(rawValue: tag)
+        HStack(spacing: 7) {
+            FAIcon(category?.faIcon ?? .icons, size: 13, color: category?.tint ?? HawkstopColors.violet).frame(width: 16)
+            Text(tag).font(.brand(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .detailSurface(cornerRadius: 14)
+    }
+}
+
+struct EventTagRow: View {
+    let tags: [String]
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 5) {
+                ForEach(tags, id: \.self) { EventTagChip(tag: $0).fixedSize() }
+            }.padding(.vertical, 1)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel("Event tags")
+    }
+}
+
+private struct EventTagChip: View {
+    let tag: String
+    var body: some View {
+        if let category = EventCategory(rawValue: tag) {
+            OutlinedCategoryChip(category: category, compact: true)
+        } else {
+            HStack(spacing: 5) {
+                FAIcon(.icons, size: 11, color: HawkstopColors.violet)
+                Text(tag).font(.brand(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
+            }.padding(.horizontal, 8).padding(.vertical, 4)
+                .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))
+        }
+    }
+}
+
+struct TagFlowLayout: Layout {
+    var spacing: CGFloat = 5
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrangement(width: proposal.width ?? 330, subviews: subviews).size
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrangement(width: bounds.width, subviews: subviews)
+        for (index, point) in result.points.enumerated() {
+            subviews[index].place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: ProposedViewSize(subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))))
+        }
+    }
+    private func arrangement(width: CGFloat, subviews: Subviews) -> (size: CGSize, points: [CGPoint]) {
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
+        var points: [CGPoint] = []
+        for view in subviews {
+            let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if x > 0 && x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing; rowHeight = max(rowHeight, size.height)
+        }
+        return (CGSize(width: width, height: y + rowHeight), points)
+    }
+}

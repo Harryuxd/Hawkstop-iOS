@@ -1,0 +1,70 @@
+import SwiftUI
+
+/// Primary colour per bundled team mark, sampled from the logo and darkened so white text stays legible.
+enum TeamColor {
+    private static let colors: [String: UInt32] = [
+        "team-acadia": 0x991627,
+        "team-alberta": 0x125A32,
+        "team-algoma": 0x991E1E,
+        "team-bishops": 0x542484,
+        "team-brandon": 0x1A3E7A,
+        "team-brock": 0x991616,
+        "team-calgary": 0x991818,
+        "team-cape-breton": 0x0B3C24,
+        "team-carleton": 0x99161E,
+        "team-concordia": 0x84243C,
+        "team-dalhousie": 0x998B16,
+        "team-fraser-valley": 0x106C3E,
+        "team-guelph": 0x991828,
+        "team-lakehead": 0x166199,
+        "team-laurentian": 0x134084,
+        "team-laurier": 0x4B1B9C,
+        "team-laval": 0x991818,
+        "team-lethbridge": 0x233A99,
+        "team-macewan": 0x84243C,
+        "team-manitoba": 0x5A2A14,
+        "team-mcgill": 0x991625,
+        "team-mcmaster": 0x6C1027,
+        "team-memorial": 0x991A2D,
+        "team-moncton": 0x3C5384,
+        "team-montreal": 0x134084,
+        "team-mount-allison": 0x99162A,
+        "team-mount-royal": 0x0C3C54,
+        "team-new-brunswick": 0x992424,
+        "team-nipissing": 0x1A3C7A,
+        "team-ontario-tech": 0x103E6C,
+        "team-ottawa": 0x540C24,
+        "team-queens": 0x997116,
+        "team-regina": 0x0B3C24,
+        "team-rmc": 0x991616,
+        "team-saint-marys": 0x6C243C,
+        "team-saskatchewan": 0x106C3E,
+        "team-sfu": 0x991633,
+        "team-sherbrooke": 0x1D6B3A,
+        "team-st-thomas": 0x0C543C,
+        "team-stfx": 0x242454,
+        "team-thompson-rivers": 0x994216,
+        "team-tmu": 0x164299,
+        "team-toronto": 0x10276C,
+        "team-trent": 0x0C543C,
+        "team-trinity-western": 0x0C2454,
+        "team-ubc": 0x14347A,
+        "team-ubc-okanagan": 0x164E99,
+        "team-unbc": 0x1C5A36,
+        "team-upei": 0x548424,
+        "team-uqam": 0x164E99,
+        "team-uqtr": 0x138440,
+        "team-victoria": 0x164E99,
+        "team-waterloo": 0x997E16,
+        "team-western": 0x693A99,
+        "team-windsor": 0x1B4A8C,
+        "team-winnipeg": 0x991616,
+        "team-york": 0x991828,
+    ]
+
+    static let neutral = Color(hex: 0x3A4658)
+
+    static func color(for asset: String?) -> Color {
+        asset.flatMap { colors[$0] }.map { Color(hex: $0) } ?? neutral
+    }
+}

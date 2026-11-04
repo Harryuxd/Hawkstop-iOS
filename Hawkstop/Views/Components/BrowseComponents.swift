@@ -1,0 +1,92 @@
+import SwiftUI
+import HawkstopKit
+
+struct BrowseHeader: View {
+    let title: String
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title).font(.brand(size: 28, weight: .bold))
+            Spacer()
+        }.foregroundStyle(HawkstopColors.textPrimary).padding(.vertical, 8)
+    }
+}
+
+/// Day-grouped rows that reveal a week at a time; a skeleton footer loads the next batch as it scrolls in.
+struct DatedEventList: View {
+    let sections: [EventDaySection]
+    let open: (CampusEvent) -> Void
+    private static let batch = 7
+    @State private var visibleDays = DatedEventList.batch
+
+    init(sections: [EventDaySection], open: @escaping (CampusEvent) -> Void) {
+        self.sections = sections
+        self.open = open
+    }
+
+    init(events: [CampusEvent], open: @escaping (CampusEvent) -> Void) {
+        self.init(sections: EventDaySection.group(events), open: open)
+    }
+
+    var body: some View {
+        if sections.isEmpty {
+            AppEmptyState(title: "Nothing Here, Yet", message: "There are no events to show right now.", icon: .calendar)
+        } else {
+            ForEach(sections.prefix(visibleDays)) { section in
+                DatedEventSection(section: section, open: open)
+            }
+            if sections.count > visibleDays {
+                EventRowSkeleton()
+                    .onAppear { visibleDays += Self.batch }
+                    .accessibilityElement().accessibilityLabel("Loading more events")
+            }
+        }
+    }
+}
+
+private struct DatedEventSection: View {
+    let section: EventDaySection
+    let open: (CampusEvent) -> Void
+    var body: some View {
+        Section {
+            ForEach(section.events) { event in
+                EventRow(event: event) { open(event) }
+            }
+        } header: {
+            HStack(spacing: 8) {
+                Text(Calendar.current.isDateInToday(section.day) ? "Today" : section.day.formatted(.dateTime.weekday(.wide))).font(.brand(.subheadline, weight: .bold))
+                Text(section.day.formatted(.dateTime.month(.abbreviated).day())).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+            }.textCase(nil).padding(.vertical, 8)
+        }
+    }
+}
+
+struct ClubStrip: View {
+    @Environment(EventStore.self) private var store
+    let open: (CampusEvent) -> Void
+    private var clubs: [CampusEvent] { store.index.organizers }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Campus Clubs").font(.brand(.title3, weight: .bold))
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 16) {
+                    ForEach(clubs) { event in
+                        NavigationLink {
+                            CategoryClubDetailView(type: .club(event.organizer), open: open)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                if event.source != nil {
+                                    EventOrganizerLogo(event: event).frame(width: 64, height: 64)
+                                        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                                }
+                                Text(event.organizer.name).font(.brand(.caption, weight: .medium)).lineLimit(2)
+                                    .multilineTextAlignment(.leading).frame(width: 92, alignment: .leading)
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+

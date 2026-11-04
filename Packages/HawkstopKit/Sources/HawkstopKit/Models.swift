@@ -1,0 +1,149 @@
+import Foundation
+
+public enum EventCategory: String, CaseIterable, Identifiable, Sendable, Hashable, Codable {
+    case academic = "Academic & Career", arts = "Arts & Culture", athletics = "Athletics"
+    case social = "Social & Greek Life", workshops = "Workshops", hobbies = "Hobbies"
+    case campus = "Campus Life", music = "Music", technology = "Technology", wellness = "Wellness"
+    public var id: String { rawValue }
+    public var symbol: String {
+        switch self {
+        case .academic: "graduationcap.fill"
+        case .arts: "theatermasks.fill"
+        case .athletics: "sportscourt.fill"
+        case .social: "person.2.fill"
+        case .workshops: "hammer.fill"
+        case .hobbies: "gamecontroller.fill"
+        case .campus: "building.2.fill"
+        case .music: "music.note"
+        case .technology: "desktopcomputer"
+        case .wellness: "leaf.fill"
+        }
+    }
+}
+
+public struct Organizer: Identifiable, Hashable, Sendable, Codable {
+    public let id: String
+    public let name: String
+    public let abbreviation: String
+    public let department: String
+    public let campus: String
+}
+
+public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
+    public let id: String
+    public let title: String
+    public let subtitle: String
+    public let description: String
+    public var category: EventCategory
+    public let startDate: Date
+    public let endDate: Date
+    public let venue: CampusVenue
+    public let buildingName: String
+    public let roomNumber: String?
+    public let organizer: Organizer
+    public let attendeeCount: Int
+    public let priceLabel: String
+    public let ticketURL: URL?
+    public var tags: [String]
+    public let hawkPoints: Int
+    public var source: EventSource? = nil
+    public var isAllDay: Bool = false
+    public var isTimeTBA: Bool = false
+    public var remotePosterURL: URL? = nil
+    public var remoteLogoURL: URL? = nil
+    public var remoteOpponentLogoURL: URL? = nil
+    public var additionalCategories: [EventCategory] = []
+    public var calendarBranch: CampusBranch = .studentsUnion
+    public var athletics: AthleticsFixture? = nil
+
+    /// Date-only and duration-free schedule entries stay discoverable for their event day.
+    public func isUpcoming(at now: Date = .now) -> Bool {
+        if isAllDay || isTimeTBA || endDate == startDate {
+            return Self.torontoCalendar.startOfDay(for: startDate) >= Self.torontoCalendar.startOfDay(for: now)
+        }
+        return endDate >= now
+    }
+
+    private static let torontoCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        return calendar
+    }()
+
+    public var categories: [EventCategory] {
+        var seen = Set<EventCategory>()
+        return ([category] + additionalCategories).filter { seen.insert($0).inserted }
+    }
+
+    /// Useful labels only; source placeholders never become visible event tags.
+    public var displayTags: [String] {
+        var seen = Set<String>()
+        let labels = categories.map(\.rawValue) + tags
+        return labels.compactMap { value in
+            let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = text.lowercased()
+            guard !text.isEmpty, !["other", "others", "uncategorized"].contains(key), seen.insert(key).inserted else { return nil }
+            return text
+        }
+    }
+}
+
+/// A building destination; room names remain separate from the street address.
+public struct CampusVenue: Identifiable, Hashable, Sendable, Codable {
+    public let id: String
+    public let name: String
+    public let streetAddress: String
+    public let city: String
+    public var latitude: Double? = nil
+    public var longitude: Double? = nil
+    public var hasPhysicalLocation: Bool {
+        let value = streetAddress.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return !value.isEmpty && !value.contains("tba") && !value.contains("online") && !value.contains("zoom") && !value.contains("http") && !value.contains("virtual")
+    }
+    public var searchQuery: String { "\(streetAddress), \(city), Ontario, Canada" }
+}
+
+public enum LaurierVenues {
+    public static let grandRiverHall = CampusVenue(id: "grand-river-hall", name: "Grand River Hall", streetAddress: "171 Colborne Street", city: "Brantford")
+    public static let oneMarket = CampusVenue(id: "one-market", name: "One Market", streetAddress: "1 Market Street", city: "Brantford")
+    public static let hudsonPublic = CampusVenue(id: "hudson-public", name: "Hudson Public", streetAddress: "93 Dalhousie Street", city: "Brantford")
+}
+
+/// Scoreboard fields from the official athletics calendar. `result` exists only for published finals.
+public struct AthleticsFixture: Hashable, Sendable, Codable {
+    public enum Side: String, Hashable, Sendable, Codable { case home, away, neutral }
+    public enum Outcome: String, Hashable, Sendable, Codable { case win = "W", loss = "L", tie = "T" }
+    public struct Result: Hashable, Sendable, Codable {
+        public let outcome: Outcome
+        public let teamScore: String
+        public let opponentScore: String
+        public init(outcome: Outcome, teamScore: String, opponentScore: String) {
+            self.outcome = outcome; self.teamScore = teamScore; self.opponentScore = opponentScore
+        }
+    }
+    public let gameID: Int
+    public let sport: String
+    public let sportCode: String
+    public let opponent: String
+    public let side: Side
+    public let isConference: Bool
+    /// Meets and invitationals list an event name instead of a single opponent.
+    public let isMeet: Bool
+    public let result: Result?
+    /// Season phase or round from the athletics calendar ("OUA Semifinal", "Playoffs", "Exhibition"); nil for ordinary regular-season games.
+    public var stage: String?
+
+    public init(gameID: Int, sport: String, sportCode: String, opponent: String, side: Side, isConference: Bool, isMeet: Bool, result: Result?) {
+        self.gameID = gameID; self.sport = sport; self.sportCode = sportCode; self.opponent = opponent
+        self.side = side; self.isConference = isConference; self.isMeet = isMeet; self.result = result
+    }
+}
+
+public struct EventSource: Hashable, Sendable, Codable {
+    public let url: URL
+    public let posterAsset: String
+    public let logoAsset: String
+    public let registrationStatus: String
+    public let contactEmail: String
+    public let importedAt: String
+}

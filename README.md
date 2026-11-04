@@ -1,0 +1,44 @@
+# Hawkstop iOS
+
+Independent native iOS scaffold beside `Hawkstop flutter`. Open `Hawkstop.xcodeproj`, select the **Hawkstop** scheme, and run on an iPhone simulator. Requires Xcode 26+ with Swift 6; deployment target iOS 17. No CocoaPods or remote dependencies.
+
+## Structure
+
+- `Hawkstop/App`: SwiftUI lifecycle and root state ownership.
+- `Hawkstop/Theme`: Laurier palette, obsidian surfaces, glass and button styles.
+- `Hawkstop/Views`: Home, Discover/search, Calendar, Campus map, Settings/profile, tickets, event details and shared components.
+- `Hawkstop/Data`: Observation store with live feed refresh, offline event cache, device-local bookmarks, subscriptions and organizer follows.
+- `Packages/HawkstopKit`: local Swift package for Sendable models, public feed clients, recurrence parsing and fixtures.
+- `docs/migration-plan.md`: original migration brief, retained as reference.
+
+## Verify
+
+```sh
+xcodebuild -project Hawkstop.xcodeproj -scheme Hawkstop -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+cd Packages/HawkstopKit
+xcrun swift test
+```
+
+Select a development team and confirm the provisional `ca.hawkstop.ios` bundle ID before running on a physical device.
+
+## Scaffold scope
+
+Navigation uses Apple’s native Liquid Glass tab bar on iOS 26+, with the custom floating material bar retained on iOS 17–25. Both versions share tab selection, navigation and event sheets.
+
+iOS 26+ controls use shared native glass/glassProminent button styles with Laurier tints. Event details use a full-screen blurred poster background and the supplied Luma reference’s title/host/date hierarchy, neutral white Liquid Glass quick actions, full-width location map, About/FAQ/Contact panels, and a floating registration capsule. The hero preserves aspect fill and scroll blur, fading into the background with an alpha mask.
+
+The feed has category filters, an event detail sheet with scroll blur and stretch, organizer following, persistent bookmarks, category navigation and an interactive campus map. Artwork uses native gradients and SF Symbols. Reduced Motion is respected; controls have accessibility labels.
+
+The running app refreshes three public sources automatically: Laurier’s published events JSON, the Laurier Athletics all-team calendar, and Rubric university 280 search/details. Refresh runs when the app opens or becomes active, with a 15-minute in-session freshness interval and pull-to-refresh. Athletics initially loads the current and next two months; calendar paging requests the selected month and following two. Events are cached in Application Support for offline use, and one unavailable source does not clear the others. Bundled Rubric records are startup fallback until a successful live import; old saved records can remain accessible.
+
+Posters and organizer/team logos are separate remote fields. Uploaded source posters use aspect fill; missing posters use an organizer placeholder or athletics matchup with official Laurier/opponent marks. Rubric’s stock patterns are excluded. No actual poster is fabricated when a source supplies none. Rubric loads all listing pages, enriches the first 20 nearby events, and fetches further details on tap. The public endpoints have no guaranteed integration contract, so failures retain available cached data. Investigation records are in `docs/general-feed-investigation.md`, `docs/athletics-feed-investigation.md`, and `docs/rubric-feed-investigation.md`.
+
+Attendance and rewards are not fabricated for imported events. The floating source button opens the organizer’s event or ticket page. Share opens a poster preview sheet with Messages, WhatsApp, poster export, Copy URL and native More sharing options. Calendar sync and authentication are still unconnected; saved events and follows remain device-local.
+
+Next: add account authentication, confirmed registration, EventKit integrations and richer campus wayfinding. Add final brand artwork and an app icon before distribution.
+
+## Current UI navigation (November 3, 2026)
+
+Tabs are Home, Discover, Calendar, and Campus. Home contains For You, Following, and Saved feeds. Discover switches to search results and capsule filters while its native search field is active. Calendar pages horizontally in Month or Week mode and displays events or saved/registered plans for the selected day. A text-and-chevron contextual menu below its title selects a department calendar. Residence and LOCUS/FYLP have official links; their separate feeds are not imported yet.
+
+The profile avatar opens native grouped Settings with local profile editing, appearance, notification preferences, permissions, organizer support contacts, and app information. Category subscriptions and club/organization follows persist locally and populate Home’s Following feed. Notification delivery and account authentication are not connected yet.

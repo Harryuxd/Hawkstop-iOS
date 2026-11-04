@@ -1,0 +1,305 @@
+import SwiftUI
+import HawkstopKit
+
+private enum EventNotice: String, Identifiable {
+    case registration, points, calendar
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .registration: "You’re exploring a demo"
+        case .points: "Hawk Points"
+        case .calendar: "Calendar sync is coming"
+        }
+    }
+    var message: String {
+        switch self {
+        case .registration: "Registration will open here once live events are connected. No RSVP has been made."
+        case .points: "This demo event shows how Hawk Points will appear. Points aren’t being awarded yet."
+        case .calendar: "Calendar sync isn’t connected yet. Open the event’s original page for the organizer’s calendar options."
+        }
+    }
+}
+
+struct EventDetailSheet: View {
+    @Environment(EventStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(VenueMapStore.self) private var maps
+    @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 54
+    @ScaledMetric(relativeTo: .headline) private var registrationHeight = 48
+    @State private var notice: EventNotice?
+    @State private var sharingEvent: CampusEvent?
+    @State private var showingOrganizerDetail = false
+    @State private var event: CampusEvent
+
+    init(event: CampusEvent) { _event = State(initialValue: event) }
+
+    private var isSaved: Bool { store.savedIDs.contains(event.id) }
+    private var isFollowing: Bool { store.followedIDs.contains(event.organizer.id) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                GeometryReader { geometry in
+                    let offset = geometry.frame(in: .named("detail")).minY
+                    EventPoster(event: event, maxPixelSize: 1200)
+                        .frame(width: geometry.size.width, height: 370 + (reduceMotion ? 0 : max(offset, 0)))
+                        .blur(radius: reduceMotion ? 0 : min(max(-offset * 0.08, 0), 30))
+                        // Contain the blur before feathering so it cannot bleed below the fade.
+                        .clipped()
+                        .mask {
+                            VStack(spacing: 0) {
+                                Color.white
+                                LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 70)
+                            }
+                        }
+                        .offset(y: reduceMotion ? 0 : -max(offset, 0))
+                }.frame(height: 370)
+                VStack(alignment: .leading, spacing: 26) {
+                    eventHeading
+                    quickActions
+                    EventTagList(tags: event.displayTags)
+                    eventInformation
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Location").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                        EventDetailMetadata(event: event)
+                    }
+                    Label(sourceNotice, symbol: "info.circle")
+                        .font(.brand(.caption)).foregroundStyle(.white.opacity(0.65))
+                }.padding(.horizontal, 24).padding(.bottom, 110)
+            }
+        }
+        .task(id: event.id) { event = await store.details(for: event) }
+        .coordinateSpace(name: "detail")
+        .background { EventDetailBackdrop(event: event) }
+        .overlay(alignment: .top) { toolbar }
+        .overlay(alignment: .bottom) { floatingRegistration }
+        .alert(item: $notice) { item in
+            Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("Got it")))
+        }
+        .sheet(item: $sharingEvent) { EventShareSheet(event: $0) }
+        .sheet(isPresented: $showingOrganizerDetail) {
+            NavigationStack {
+                CategoryClubDetailView(type: .club(event.organizer)) { _ in
+                    showingOrganizerDetail = false
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+        .sensoryFeedback(.selection, trigger: isSaved)
+        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var toolbar: some View {
+        HawkstopGlassGroup {
+            HStack {
+                Button { dismiss() } label: {
+                    FASymbol("xmark").font(.brand(.headline)).frame(width: 28, height: 32)
+                }
+                .hawkstopGlassButton(shape: .circle)
+                .accessibilityLabel("Close event")
+                Spacer()
+                Button { sharingEvent = event } label: {
+                    Label("Share", symbol: "square.and.arrow.up").font(.brand(.subheadline, weight: .semibold)).frame(minHeight: 32)
+                }.hawkstopGlassButton()
+            }
+        }.padding(.horizontal, 20).padding(.top, 18)
+    }
+
+    private var quickActions: some View {
+        HawkstopGlassGroup {
+            HStack(spacing: 10) {
+                if event.hawkPoints > 0 {
+                    quickAction("Hawk Points", symbol: "sparkles") { notice = .points }
+                }
+                quickAction(isSaved ? "Saved" : "Save", symbol: isSaved ? "bookmark.fill" : "bookmark", selected: isSaved) { store.toggleSave(event) }
+                quickAction("Directions", symbol: "location.fill") { openDirections() }
+                quickAction("Add to Cal", symbol: "calendar.badge.plus") { notice = .calendar }
+            }.padding(.vertical, 6)
+        }
+    }
+
+    private func quickAction(_ title: String, symbol: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                if title == "Hawk Points" {
+                    HStack(spacing: 3) {
+                        Text("+\(event.hawkPoints)")
+                        FASymbol(symbol)
+                    }.font(.brand(.headline))
+                } else {
+                    FASymbol(symbol).font(.brand(.headline))
+                }
+                Text(title).font(.brand(.caption, weight: .semibold))
+            }.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: quickActionHeight, cornerRadius: 12, tint: .white, neutral: true))
+        .accessibilityLabel(title == "Hawk Points" ? "\(event.hawkPoints) Hawk Points, demo" : title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var organizerCard: some View {
+        HStack(spacing: 10) {
+            Button {
+                showingOrganizerDetail = true
+            } label: {
+                HStack(spacing: 8) {
+                    Group {
+                        if event.source != nil {
+                            EventOrganizerLogo(event: event)
+                        } else {
+                            Text(event.organizer.abbreviation).font(.brand(.caption, weight: .bold))
+                        }
+                    }.frame(width: 26, height: 26).clipShape(RoundedRectangle(cornerRadius: 7))
+                    HStack(spacing: 4) {
+                    Text(event.organizer.name)
+                        .font(.brand(.subheadline, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.85))
+                    FASymbol("chevron.right")
+                        .font(.brand(.caption2))
+                        .foregroundStyle(.white.opacity(0.4))
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+
+            Button { store.toggleFollow(event.organizer) } label: {
+                Text(isFollowing ? "Following" : "Follow").font(.brand(.caption, weight: .semibold)).frame(minHeight: 24)
+            }.buttonStyle(FollowButtonStyle(selected: isFollowing))
+                .accessibilityLabel("\(isFollowing ? "Unfollow" : "Follow") \(event.organizer.name)")
+        }
+    }
+
+    private var eventHeading: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(event.title).font(.brand(.largeTitle, weight: .semibold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+            organizerCard
+            EventDetailFacts(event: event).padding(.top, 8)
+            if event.attendeeCount > 0 { AvatarStack(count: event.attendeeCount) }
+        }
+    }
+
+    private var eventInformation: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            aboutSection
+            Divider().overlay(.white.opacity(0.12))
+            faqSection
+            Divider().overlay(.white.opacity(0.12))
+            contactSection
+        }.detailPanel()
+    }
+
+    private var aboutSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("About Event").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            if store.loadingDetailIDs.contains(event.id), event.description.isEmpty || event.description == RubricEventsFeed.placeholderDescription {
+                ParagraphSkeleton()
+            } else {
+                Text(event.description).font(.brand(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88)).textSelection(.enabled)
+            }
+            Text("What to bring").font(.brand(.subheadline, weight: .bold)).foregroundStyle(.white)
+            Text("Check the original event listing for what to bring.")
+                .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
+        }
+    }
+
+    private var faqSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("FAQ").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            DisclosureGroup("How do I register?") {
+                Text("Use the floating button to open the organizer’s original listing. Ticket availability is managed by the organizer there.")
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.top, 8)
+            }
+            DisclosureGroup("How much does it cost?") {
+                Text(event.priceLabel.isEmpty ? "Check the original listing for prices and any fees." : "The source listing shows \(event.priceLabel). Confirm the current price and any fees on the original listing.")
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.top, 8)
+            }
+            if event.hawkPoints > 0 {
+                Text("Hawk Points aren’t being issued in this preview.")
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+            if let source = event.source, !source.registrationStatus.isEmpty {
+                Text("Ticket status at import: \(source.registrationStatus). Open the original listing for the latest availability.")
+                    .foregroundStyle(.white.opacity(0.65))
+            }
+        }
+        .font(.brand(.subheadline))
+        .tint(HawkstopColors.laurierGold)
+        .foregroundStyle(.white)
+    }
+
+    private var contactSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Contact").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text(event.organizer.name).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(.white)
+            Text(event.organizer.department).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            Label(event.organizer.campus, symbol: "building.2").font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            if let source = event.source, !source.contactEmail.isEmpty,
+               let url = URL(string: "mailto:\(source.contactEmail)") {
+                Link(source.contactEmail, destination: url)
+                    .font(.brand(.subheadline))
+                    .tint(HawkstopColors.laurierGold)
+            } else {
+                Text("See the original listing for organizer contact details.")
+                    .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
+        }
+    }
+
+    private var sourceNotice: String {
+        guard let source = event.source else { return "Demo event" }
+        return "Source: \(event.calendarBranch.title) · Updated \(source.importedAt). Check the original listing for updates."
+    }
+    private var registrationButtonTitle: String {
+        if event.calendarBranch != .studentsUnion { return "View event" }
+
+        let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        if lower.isEmpty || lower.contains("free") || lower == "$0" || lower == "$0.00" {
+            return "Register for free"
+        }
+        if trimmed.starts(with: "$") {
+            return "Register \(trimmed)"
+        } else if Double(trimmed) != nil {
+            return "Register $\(trimmed)"
+        } else {
+            return "Register \(trimmed)"
+        }
+    }
+
+    private var floatingRegistration: some View {
+        Button {
+            store.register(for: event)
+            if let url = event.ticketURL ?? event.source?.url { openURL(url) } else { notice = .registration }
+        } label: {
+            HStack(spacing: 10) {
+                FAIcon(.ticket, size: 16)
+                Text(registrationButtonTitle)
+                FASymbol("arrow.up.right")
+                    .font(.brand(.footnote, weight: .semibold))
+            }
+            .font(.brand(.subheadline, weight: .bold))
+            .padding(.horizontal, 24)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))
+        .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
+        .padding(.horizontal, 24).padding(.bottom, 18)
+        .accessibilityHint("Opens the organizer’s original listing and current ticket availability")
+    }
+
+    private func openDirections() {
+        maps.openDirections(to: event.venue)
+    }
+}
+
+#Preview {
+    EventDetailSheet(event: MockEventsStore.events()[0])
+        .environment(EventStore()).environment(VenueMapStore()).preferredColorScheme(.dark)
+}
