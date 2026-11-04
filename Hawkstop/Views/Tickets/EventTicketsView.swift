@@ -26,11 +26,10 @@ struct EventTicketsView: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    Picker("Ticket period", selection: $period) {
-                        ForEach(TicketPeriod.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 220)
+                    UnderlineTabs(titles: TicketPeriod.allCases.map(\.rawValue), selection: Binding(
+                        get: { period == .upcoming ? 0 : 1 },
+                        set: { period = $0 == 0 ? .upcoming : .past }
+                    ))
                     .padding(.top, 16)
 
                     if preview {
@@ -86,7 +85,7 @@ struct EventTicketsView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: period)
-        .sheet(item: $selectedEvent) { EventDetailSheet(event: $0) }
+        .eventDetailSheet(item: $selectedEvent)
     }
 }
 

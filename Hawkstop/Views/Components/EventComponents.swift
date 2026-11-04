@@ -184,7 +184,10 @@ public struct EventRow: View {
             }.frame(maxWidth: .infinity, minHeight: 95, alignment: .topLeading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+        .listRowSeparator(.visible, edges: .bottom)
+        .listRowSeparatorTint(HawkstopColors.divider)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 10, leading: horizontalInset, bottom: 10, trailing: horizontalInset))
 
     }
@@ -377,7 +380,7 @@ struct CampusBranchMark: View {
         if branch == .laurier {
             LaurierLeafBadge().frame(width: size, height: size)
         } else {
-            Image(branch.asset).resizable().scaledToFit().frame(width: size, height: size)
+            Image(branch.asset).resizable().scaledToFill().frame(width: size, height: size)
                 .background(.white, in: RoundedRectangle(cornerRadius: size * 0.2)).clipShape(RoundedRectangle(cornerRadius: size * 0.2))
         }
     }

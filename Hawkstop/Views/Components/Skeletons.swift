@@ -84,11 +84,18 @@ struct DiscoverGridSkeleton: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 24) {
                 ForEach(0..<2, id: \.self) { _ in
-                    VStack(spacing: 24) { ForEach(0..<3, id: \.self) { _ in EventRowSkeleton(horizontalInset: 0) } }.frame(width: 330)
+                    VStack(spacing: 12) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            VStack(spacing: 10) {
+                                EventRowSkeleton(horizontalInset: 0)
+                                Divider().overlay(HawkstopColors.divider)
+                            }
+                        }
+                    }.frame(width: 330)
                 }
             }.padding(.vertical, 4)
         }
-        .scrollDisabled(true).frame(height: 480)
+        .scrollDisabled(true).frame(height: 440)
         .accessibilityElement().accessibilityLabel("Loading events")
     }
 }

@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "discountsuccess": true,
+  "eventDetails": {
+    "eventName": "UX Co-Op Information Sesion",
+    "eventTime": "Wed, 21 Oct 2026 6:00 PM",
+    "eventEndTime": "Wed, 21 Oct 2026 8:00 PM",
+    "eventAddress": "L1 Lounge, 1 Market Street, Brantford, ON, Canada",
+    "eventLatitude": "43.13914",
+    "eventLongitude": "-80.2623",
+    "country": "CA",
+    "eventOrganizer": "User Experience Design Students Association",
+    "eventOrganizerUserId": 2425617,
+    "eventURL": "https://campus.hellorubric.com/?eid=85355",
+    "societyId": 13831,
+    "societyEmail": "contactuxdsa@gmail.com",
+    "societyFacebook": "",
+    "societyHasLogo": true,
+    "draft": false,
+    "logoUrl": "https://resources.hellorubric.com/uploaded_assets/8665e73a-bd8f-44be-a3dd-bf8f05f55d28.png",
+    "hasBannerImage": false,
+    "eventStatus": "Offline",
+    "maxPerOrder": 10,
+    "maxTickets": 10000,
+    "seating": "0",
+    "seatsPerTable": 0,
+    "maxTables": 0,
+    "seatingType": "table",
+    "backgroundColor": "#6c3a5d",
+    "eventDescription": "Join past and present co-op students as they share their expreinces tips and strategies to ensure your co-op application goes smoothly!<p></p>",
+    "eventSaleStart": "2026-09-30 14:00:00.0",
+    "eventSaleEnd": "2026-10-22 09:00:00.0",
+    "preventMultipleOrders": false,
+    "preventMarketplaceListings": false,
+    "pending_union_approval": false,
+    "eventId": 85355
+  },
+  "ticketStatus": "Offline",
+  "collaboratorDetails": [
+    {
+      "societyName": "User Experience Design Students Association",
+      "societyId": 13831,
+      "logoUploaded": "https://resources.hellorubric.com/uploaded_assets/8665e73a-bd8f-44be-a3dd-bf8f05f55d28.png",
+      "domain": "https://campus.hellorubric.com/?s=13831"
+    }
+  ],
+  "metaDataFormResponseNotes": []
+}

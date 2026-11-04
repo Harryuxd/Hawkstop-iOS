@@ -10,6 +10,7 @@ final class VenueMapStore {
     private(set) var loading: Set<String> = []
     private(set) var failures: Set<String> = []
     var launchFailed = false
+    @ObservationIgnored private var resolvedAddresses: [String: MKMapItem] = [:]
 
     func load(_ venue: CampusVenue) async {
         guard items[venue.id] == nil, !loading.contains(venue.id) else { return }
@@ -28,6 +29,11 @@ final class VenueMapStore {
             items[venue.id] = item
             return
         }
+        let addressKey = venue.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let cached = resolvedAddresses[addressKey] {
+            items[venue.id] = cached
+            return
+        }
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = venue.searchQuery
         request.resultTypes = .address
@@ -44,6 +50,7 @@ final class VenueMapStore {
                 return
             }
             item.name = venue.name
+            resolvedAddresses[addressKey] = item
             items[venue.id] = item
         } catch {
             if !Task.isCancelled { failures.insert(venue.id) }

@@ -1,0 +1,2456 @@
+{
+  "sourceURL": "https://www.yourstudentsunion.ca/club-listings",
+  "retrievedAtUTC": "2026-11-04T04:42:32.620574+00:00",
+  "sourceSHA256": "d28eabcddf0a94763f2fb210a0a5517ff995f2c6cf2246d0ac83bdff249dad24",
+  "method": "Ordinary HTTPS fetch and HTMLParser static HTML extraction, not REA Evidence",
+  "groups": [
+    {
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "count": 12,
+      "linkedCount": 12
+    },
+    {
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "count": 10,
+      "linkedCount": 7
+    },
+    {
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "count": 76,
+      "linkedCount": 74
+    },
+    {
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "count": 108,
+      "linkedCount": 103
+    }
+  ],
+  "clubs": [
+    {
+      "name": "Bachelor of Social Work Students' Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Bachelor of Social Work Students' Association",
+          "url": "https://www.instagram.com/wlu_bswsa/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Brantford Education Society",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Brantford Education Society",
+          "url": "https://www.instagram.com/edsoc.brantford/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Brantford Moot Club",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Brantford Moot Club",
+          "url": "https://www.instagram.com/brantfordmootcourt/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Business Technology Management Students' Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Business Technology Management Students' Association",
+          "url": "https://www.instagram.com/laurierbtmsa/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Criminology Students' Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Criminology Students' Association",
+          "url": "https://www.instagram.com/csawlu/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Faculty of Liberal Arts Student Society",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Faculty of Liberal Arts  Student Society",
+          "url": "https://www.instagram.com/laurier_flass/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "History Students Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "History Students Association",
+          "url": "https://www.instagram.com/hsabrantford/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Human and Social Sciences Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Human and Social Sciences Association",
+          "url": "https://www.instagram.com/wlu.hassa/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Laurier Brantford Mock Trial Club",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Brantford Mock Trial Club",
+          "url": "https://www.instagram.com/lbmocktrialclub/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Law & Society Students Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Law & Society Students Association",
+          "url": "https://www.instagram.com/lssabrantford/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "User Experience Design Students Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "User Experience Design Students Association",
+          "url": "https://www.instagram.com/uxlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Youth and Children Studies Association",
+      "campus": "Brantford",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Youth and Children Studies Association",
+          "url": "https://www.instagram.com/laurieryca/"
+        }
+      ],
+      "sourceElement": "comp-mk46lqyp"
+    },
+    {
+      "name": "Interculture Students' Associations of Brantford (ISAB)",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Laurier Brantford Cheese Enthusiasts",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Brantford Cheese Enthusiasts",
+          "url": "https://www.instagram.com/lb_cheese/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Laurier Brantford Punjabi Association",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Brantford Punjabi Association",
+          "url": "https://www.instagram.com/lbpa.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Laurier Brantford Theatre Club",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Brantford Theatre Club",
+          "url": "https://www.instagram.com/laurierbrantfordtheatre/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Laurier Students for Literacy",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Middle Eastern Student Association",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Middle Eastern Student Association",
+          "url": "https://www.instagram.com/mesa.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Pakistani Student Association (PSA)",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Pakistani Student Association (PSA)",
+          "url": "https://www.instagram.com/psawlu/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "Power to Change",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Power to Change",
+          "url": "https://www.instagram.com/p2cbrantford/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "United Nations Club (LBUNC)",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "World University Service of Canada (WUSC) (Brantford)",
+      "campus": "Brantford",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "World University Service of Canada (WUSC) (Brantford)",
+          "url": "https://www.instagram.com/laurierbrantfordwusc/"
+        }
+      ],
+      "sourceElement": "comp-mk46i5me"
+    },
+    {
+      "name": "ACE Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "ACE Laurier",
+          "url": "https://www.instagram.com/ace.laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Allied Health Professionals Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Allied Health Professionals Society",
+          "url": "https://www.instagram.com/ahps_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Alumni Mentorship Program (AMP)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Alumni Mentorship Program (AMP)",
+          "url": "https://www.instagram.com/amplaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Alzheimer's Society Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Alzheimer's Society Laurier",
+          "url": "https://www.instagram.com/laurieralzheimerssociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Anthropology Students' Association",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Anthropology Students' Association",
+          "url": "https://www.instagram.com/wlu_ansa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Arts Undergraduate Society (AUS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "​Arts Undergraduate Society (AUS)",
+          "url": "https://www.instagram.com/auslaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Asian Students in Business (ASIB)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Asian Students in Business (ASIB)",
+          "url": "https://www.instagram.com/asiblaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Association of Political Science Students (APSS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Association of Political Science Students (APSS)",
+          "url": "https://www.instagram.com/wluapss/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Bioethics Initiative",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Bioethics Initiative",
+          "url": "https://www.instagram.com/wlu.bioethics/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Black Students of Lazaridis (BSOL)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Black Students of Lazaridis (BSOL)",
+          "url": "https://www.instagram.com/bsolazaridis/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Communications Student Association (CSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Communications Student Association (CSA)",
+          "url": "https://www.instagram.com/wlucsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Education Student Society (WEDSOC)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "English Student Association (ESA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "English Student Association (ESA)",
+          "url": "https://www.instagram.com/esalaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Faculty of Music Students' Association (FOMSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Faculty of Music Students' Association (FOMSA)",
+          "url": "https://www.instagram.com/wlufomsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Faculty of Science Students' Association - FOSSA",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Faculty of Science Students' Association - FOSSA",
+          "url": "https://www.instagram.com/wlu_fossa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Filmmakers of Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Filmmakers of Laurier",
+          "url": "https://www.instagram.com/filmmakersoflaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Geography and Environmental Studies Students' Association (GESSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Geography and Environmental Studies Students' Association (GESSA)",
+          "url": "https://www.instagram.com/lauriergessa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Global Studies Student Association (GSSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Global Studies Student Association (GSSA)",
+          "url": "https://www.instagram.com/wlu_gssa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Health Sciences Students' Association (HSSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Health Sciences Students' Association (HSSA)",
+          "url": "https://www.instagram.com/wiu_hsgsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "History Students' Association (HSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "History Students' Association (HSA)",
+          "url": "https://www.instagram.com/wluhsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "HOSA Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "HOSA Laurier",
+          "url": "https://www.instagram.com/wluhosa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Human Resources Laurier (HRL)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Human Resources Laurier (HRL)",
+          "url": "https://www.instagram.com/hrlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "International Education Studies Students Association (IESSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "International Education Studies Students Association (IESSA)",
+          "url": "https://www.instagram.com/ieslaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Acapella Association (LAA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Acapella Association (LAA)",
+          "url": "https://www.instagram.com/noteworthywlu_/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Accounting Association (LAA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Accounting Association (LAA)",
+          "url": "https://www.instagram.com/wluaccounting/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Autism Awareness Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Autism Awareness Society",
+          "url": "https://www.instagram.com/wluautismsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Biology Association",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Biology Association",
+          "url": "https://www.instagram.com/laurierbiologyassociation/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Biotechnology Organization",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Biotechnology Organization",
+          "url": "https://www.instagram.com/biotechwlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Brass Ensemble",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Brass Ensemble",
+          "url": "https://www.instagram.com/laurierbrassensemble/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Business & Economics Review",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Business & Economics Review",
+          "url": "https://www.instagram.com/laurierbusinessreview/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Case Team (LCT) (JDCC)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Case Team (LCT) (JDCC)",
+          "url": "https://www.instagram.com/lauriercaseteam/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Chemistry Association",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Chemistry Association",
+          "url": "https://www.instagram.com/lca_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Computing Society (LCS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Computing Society (LCS)",
+          "url": "https://www.instagram.com/laurier.cs/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Consulting Club (LCC)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Consulting Club (LCC)",
+          "url": "https://www.instagram.com/laurierconsultingclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Economics Club (LEC)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Economics Club (LEC)",
+          "url": "https://www.instagram.com/lauriereconclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Innovation Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Innovation Society",
+          "url": "https://www.instagram.com/laurierinnovationsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Insurance and Risk Association (LIRA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Insurance and Risk Association (LIRA)",
+          "url": "https://www.instagram.com/laurierinsurance/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Investment and Finance Association (LIFA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Investment and Finance Association (LIFA)",
+          "url": "https://www.instagram.com/lifawlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Marketing Association (LMA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Marketing Association (LMA)",
+          "url": "https://www.instagram.com/lauriermarketing/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Moot Court",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Moot Court",
+          "url": "https://www.instagram.com/lauriermoot/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Natural Health Society (LNHS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Natural Health Society (LNHS)",
+          "url": "https://www.instagram.com/wlunaturalhealth/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Philosophy Club",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Philosophy Club",
+          "url": "https://www.instagram.com/wluphilosophyclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Pre-Law Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Pre-Law Society",
+          "url": "https://www.instagram.com/laurierprelawsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Private Capital Club (LPC)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Private Capital Club (LPC)",
+          "url": "https://www.instagram.com/laurierprivatecapital/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Psychology Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Psychology Society",
+          "url": "https://www.instagram.com/laurierpsychologysociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Sales Association (LSA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Sales Association (LSA)",
+          "url": "https://www.instagram.com/lauriersales/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Space Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Space Society",
+          "url": "https://www.instagram.com/laurier_spacesociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier STEM Publishing Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier STEM Publishing Society",
+          "url": "https://www.instagram.com/laurierstempublishingsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Supply Chain Association (LSCA)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Supply Chain Association (LSCA)",
+          "url": "https://www.instagram.com/lauriersupplychain/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Women in Computer Science (LWiCS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Women in Computer Science (LWiCS)",
+          "url": "https://www.instagram.com/laurierwics/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Laurier Women Investment Society (LWIS)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Women Investment Society (LWIS)",
+          "url": "https://www.instagram.com/lwis_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Lazaridis Students' Society (LazSoc)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Lazaridis Students' Society (LazSoc)",
+          "url": "https://www.instagram.com/lazsoc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Medieval Students' Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Medieval Students' Society",
+          "url": "https://www.instagram.com/wlumedievalstudentssociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Mock Trial Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Mock Trial Laurier",
+          "url": "https://www.instagram.com/mocktriallaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Orchestral Winds Laurier (OWL)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Orchestral Winds Laurier (OWL)",
+          "url": "https://www.instagram.com/o.w.laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Pre-Dental Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Pre-Dental Society",
+          "url": "https://www.instagram.com/predentalsociety.laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Real Estate Laurier (REL)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Real Estate Laurier (REL)",
+          "url": "https://www.instagram.com/realestatewlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Religion & Culture Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Society for Undergraduate Research and Outreach (SURO)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Society for Undergraduate Research and Outreach (SURO)",
+          "url": "https://www.instagram.com/surolaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Sports Management Laurier (SML)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Sports Management Laurier (SML)",
+          "url": "https://www.instagram.com/smlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Startup Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Startup Laurier",
+          "url": "https://www.instagram.com/startuplaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Students' Association of Music Educators (SAME)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Students' Association of Music Educators (SAME)",
+          "url": "https://www.instagram.com/same_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Sussex Association at Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Sussex Association at Laurier",
+          "url": "https://www.instagram.com/sussex_laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Sustainability in Business Laurier (SIB)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Sustainability in Business Laurier (SIB)",
+          "url": "https://www.instagram.com/siblaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "The Advertising Project (TAP)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "The Advertising Project (TAP)",
+          "url": "https://www.instagram.com/taplaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "We Heart Hawks",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "We Heart Hawks",
+          "url": "https://www.instagram.com/wehearthawks/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Archaeology Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Archaeology Society",
+          "url": "https://www.instagram.com/wluarchaeologysociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Derma",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Derma",
+          "url": "https://www.instagram.com/wluderma/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Film Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Film Society",
+          "url": "https://www.instagram.com/wlufilmsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Piano Forum",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Piano Forum",
+          "url": "https://www.instagram.com/wlupianoforum/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Pre-Medical Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Pre-Medical Society",
+          "url": "https://www.instagram.com/wlupremedsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Pre-Optometry Society",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Pre-Optometry Society",
+          "url": "https://www.instagram.com/wlupreoptometry/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "WLU Pre-Pharmacy Club",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Pre-Pharmacy Club",
+          "url": "https://www.instagram.com/wluprepharmacy/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Women in Law Laurier",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Women in Law Laurier",
+          "url": "https://www.instagram.com/womeninlawlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Women in Leadership Laurier (WILL)",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Women in Leadership Laurier (WILL)",
+          "url": "https://www.instagram.com/willaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Xlerate Lazaridis",
+      "campus": "Waterloo",
+      "group": "Faculty Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Xlerate Lazaridis",
+          "url": "https://www.instagram.com/xleratelazaridis/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtz3x"
+    },
+    {
+      "name": "Anatolia Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Anatolia Laurier",
+          "url": "https://www.instagram.com/anatolia.wlu/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Armenian Student Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Armenian Student Association",
+          "url": "https://www.instagram.com/laurier_asa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Association of Indian Students (AIS)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Association of Indian Students",
+          "url": "https://www.instagram.com/aislaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Bangladeshi Students Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Bangladeshi Students Association",
+          "url": "https://www.instagram.com/laurier.bsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Best Buddies Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Best Buddies Laurier",
+          "url": "https://www.instagram.com/bestbuddieslaurier_/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Beyond Belief",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Beyond Belief",
+          "url": "https://www.instagram.com/wlu_beyondbelief/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Bhakti Yoga and Mindfulness Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Bhakti Yoga and Mindfulness Club",
+          "url": "https://www.instagram.com/wlu_byc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Black Students in Science (BSIS)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Black Students in Science",
+          "url": "https://www.instagram.com/wlu_bsis/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "BollyFusion",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "BollyFusion",
+          "url": "https://www.instagram.com/bollyfusion_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Business Design Laurier (BDL)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Business Design Laurier (BDL)",
+          "url": "https://www.instagram.com/businessdesignlaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Business Entertainment Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Business Entertainment Laurier",
+          "url": "https://www.instagram.com/belaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "CaseHacks",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "CaseHacks",
+          "url": "https://www.instagram.com/casehacks/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Chinese Student Association (WLUCSA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Chinese Student Association",
+          "url": "https://www.instagram.com/wlu.csa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "CultureXchange",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "CultureXchange",
+          "url": "https://www.instagram.com/culturexchangewlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "E-commerce Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "E-commerce Laurier",
+          "url": "https://www.instagram.com/ecommercelaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "ESG Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "ESG Laurier",
+          "url": "https://www.instagram.com/esglaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Eye Care Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Eye Care Laurier",
+          "url": "https://www.instagram.com/eyecarelaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "For The Girls",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "For The Girls",
+          "url": "https://www.instagram.com/laurier_ftg/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Get Swabbed At Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Get Swabbed At Laurier",
+          "url": "https://www.instagram.com/getswabbedwlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "GlamourGals Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "GlamourGals Laurier",
+          "url": "https://www.instagram.com/glamourgalslaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Golden Cross Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Golden Cross Laurier",
+          "url": "https://www.instagram.com/goldencrosslaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Golden Hawk Gaming (Multi Campus)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Golden Hawk Gaming (Multi Campus)",
+          "url": "https://www.instagram.com/goldenhawkgaming/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Golden Minds",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Golden Minds",
+          "url": "https://www.instagram.com/goldenmindswlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Golden Nesr",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Golden Nesr",
+          "url": "https://www.instagram.com/wlu_goldennesr/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Gujarati GoldenHawks",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Gujarati GoldenHawks",
+          "url": "https://www.instagram.com/wlu.ggh/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Healthy Hawks",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Healthy Hawks",
+          "url": "https://www.instagram.com/healthyhawkslaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Hellenic Students' Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Hellenic Students' Association",
+          "url": "https://www.instagram.com/laurier_hsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "HopeSpring Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "HopeSpring Laurier",
+          "url": "https://www.instagram.com/hopespringlaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Indigenous Students' Association (ISA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Indigenous Students' Association",
+          "url": "https://www.instagram.com/laurierisa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "International Students Overcoming War (ISOW)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "International Students Overcoming War (ISOW)",
+          "url": "https://www.instagram.com/isowlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Iranian Students Association Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Iranian Students Association Laurier",
+          "url": "https://www.instagram.com/isa.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Kitchener-Waterloo Pet Aid",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Kitchener-Waterloo Pet Aid",
+          "url": "https://www.instagram.com/kwpetaidclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laadliyan",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laadliyan",
+          "url": "https://www.instagram.com/laurierlaadliyan/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Against Childhood Cancer",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Against Childhood Cancer",
+          "url": "https://www.instagram.com/lacc_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Analytics Society (LAS)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Analytics Society (LAS)",
+          "url": "https://www.instagram.com/laurier_analytics/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Animal Rescue",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Animal Rescue",
+          "url": "https://www.instagram.com/laurieranimalrescue/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Asset Management Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Asset Management Association",
+          "url": "https://www.instagram.com/lama.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier's Association of Caribbean Students (The Islands)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier's Association of Caribbean Students",
+          "url": "https://www.instagram.com/theislandslacs/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Automotive Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Automotive Society",
+          "url": "https://www.instagram.com/laurier.auto/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Book Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Consulting for Change",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Consulting for Change",
+          "url": "https://www.instagram.com/laurier_cfc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Croatian Student Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Croatian Student Association",
+          "url": "https://www.instagram.com/wlucroatiaaclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Debate Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Debate Society",
+          "url": "https://www.instagram.com/laurierdebatesociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Drink Delight",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Drink Delight",
+          "url": "https://www.instagram.com/laurierdrinkdelight/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Fashion Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Fashion Society",
+          "url": "https://www.instagram.com/laurierfashionsociety/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Filipino Students' Association (LFSA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Filipino Students' Association (LFSA)",
+          "url": "https://www.instagram.com/laurierfsa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Football Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Football Club",
+          "url": "https://www.instagram.com/laurier_football_club/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Genetic Awareness Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Genetic Awareness Society",
+          "url": "https://www.instagram.com/laurier.genetics/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Google Developers",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Google Developers",
+          "url": "https://www.instagram.com/laurier_gdg/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Homeless Care Initiative (LHCI)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Homeless Care Initiative (LHCI)",
+          "url": "https://www.instagram.com/laurierhci/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Italian Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Italian Club",
+          "url": "https://www.instagram.com/wluitalianclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Latinos",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Latinos",
+          "url": "https://www.instagram.com/laurierlatinos/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Mauritian Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Mauritian Society",
+          "url": "https://www.instagram.com/lauriermauritiansoc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Musical Theatre (LMT)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Musical Theatre (LMT)",
+          "url": "https://www.instagram.com/lauriermusicaltheatre/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Origami Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Origami Club",
+          "url": "https://www.instagram.com/wluorigamiclub/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Outdoors Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Outdoors Club",
+          "url": "https://www.instagram.com/laurierfishing/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Poker Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Poker Club",
+          "url": "https://www.instagram.com/laurierpoker/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Pride Society (LPS)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Pride Society (LPS)",
+          "url": "https://www.instagram.com/laurierpride/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Professional Development Club (LPDC)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Professional Development Club (LPDC)",
+          "url": "https://www.instagram.com/lpdc.wlu/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Sikh Advocacy Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Sikh Advocacy Association",
+          "url": "https://www.instagram.com/lauriersikhadvocacy/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Social Justice Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Social Justice Club",
+          "url": "https://www.instagram.com/lauriersjc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Spanish Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Spanish Club",
+          "url": "https://www.instagram.com/laurierspanishclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Students For Learning (LSFL)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Students For Learning",
+          "url": "https://www.instagram.com/lsfl.waterloo/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Supporting SickKids",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Supporting SickKids",
+          "url": "https://www.instagram.com/lauriersupportingsickkids/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier University Tamil Student Association (LUTSA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier University Tamil Student Association (LUTSA)",
+          "url": "https://www.instagram.com/lutsagram/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Vietnamese Students Association (LVSA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Vietnamese Students Association (LVSA)",
+          "url": "https://www.instagram.com/laurier.vsa/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Wealth Management Association (LWMA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Wealth Management Association (LWMA)",
+          "url": "https://www.instagram.com/lwma_laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Women's Health Advocacy Association (LWHAA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Women's Health Advocacy Association (LWHAA)",
+          "url": "https://www.instagram.com/laurier.whaa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Women in Mathematics",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Women in Mathematics",
+          "url": "https://www.instagram.com/laurierwim/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Laurier Youth Wellness Collective",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Laurier Youth Wellness Collective",
+          "url": "https://www.instagram.com/wluyouthwellness/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Leaders of Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Leaders of Laurier",
+          "url": "https://www.instagram.com/leadersoflaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Medlife Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Medlife Laurier",
+          "url": "https://www.instagram.com/medlife_laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "MedSci Undergraduate Research Association (MURA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "MedSci Undergraduate Research Association",
+          "url": "https://www.instagram.com/muralaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Middle Eastern Students' Association (MESA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Middle Eastern Students' Association (MESA)",
+          "url": "https://www.instagram.com/mesa.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Minds Matter Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Minds Matter Laurier",
+          "url": "https://www.instagram.com/mindsmatterlaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Model United Nations",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Model United Nations",
+          "url": "https://www.instagram.com/wlu_modelun/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Nigerian Students Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Nigerian Students Association",
+          "url": "https://www.instagram.com/nsa.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Physics Students' Initiative",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Physics Students' Initiative",
+          "url": "https://www.instagram.com/psi.laurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Polish Students' Association",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Polish Students' Association",
+          "url": "https://www.instagram.com/polishstudentsassociation.wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Power to Change - Laurier (P2C)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Power to Change - Laurier (P2C)",
+          "url": "https://www.instagram.com/p2claurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Project Sunshine Canada",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Project Sunshine Canada",
+          "url": "https://www.instagram.com/pslaurierchapter/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Purpose",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Purpose",
+          "url": "https://www.instagram.com/purpose.wlu/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Relay for Life Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Relay for Life Laurier",
+          "url": "https://www.instagram.com/wlurelayforlife/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Sakura Anime Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Save the Mothers: WLU Chapter",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Save the Mothers: WLU Chapter",
+          "url": "https://www.instagram.com/savethemothers_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Serenity Space",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Serenity Space",
+          "url": "https://www.instagram.com/serenityspacewlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Service Business Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Service Business Laurier",
+          "url": "https://www.instagram.com/servicebusinesslaurier/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Sew Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Sew Laurier",
+          "url": "https://www.instagram.com/sew_laurier_waterloo/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Sir Wilfrid Laurier French Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Sir Wilfrid Laurier French Club",
+          "url": "https://www.instagram.com/wlufrclub/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Strong Spine Society",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Strong Spine Society",
+          "url": "https://www.instagram.com/strongspinesociety_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Taiwanese Association Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Taiwanese Association Laurier",
+          "url": "https://www.instagram.com/talwlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Tamid Consulting",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "The Citizens Foundation - Laurier Chapter (TCF)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "The Hidden Opponent",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "The Hidden Opponent",
+          "url": "https://www.instagram.com/tho_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "The Ink Collective",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "The Ink Collective",
+          "url": "https://www.instagram.com/theinkcollectivewlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "UNICEF Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "UNICEF Laurier",
+          "url": "https://www.instagram.com/laurier4unicef/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "UX Laurier",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "UX Laurier",
+          "url": "https://www.instagram.com/uxlaurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Wilfrid Laurier Palestinan Justice Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Wilfrid Laurier Palestinan Justice Club",
+          "url": "https://www.instagram.com/wlupjc/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Wilfrid Laurier Speech Language Pathology Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Wilfrid Laurier Speech Language Pathology Club",
+          "url": "https://www.instagram.com/wluslp/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Wilfrid Laurier's Taste of Asia (TOA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Wilfrid Laurier's Taste of Asia (TOA)",
+          "url": "https://www.instagram.com/wlutoa/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Art Showcase",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Art Showcase",
+          "url": "https://www.instagram.com/laurierartshowcase/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Chess Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Chess Club",
+          "url": "https://www.instagram.com/wluchess/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Formula One Club",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Formula One Club",
+          "url": "https://www.instagram.com/wlu_formula1/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Global Brigades",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Global Brigades",
+          "url": "https://www.instagram.com/wluglobalbrigades/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Historical Medicine",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "WLU Rotaract",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "WLU Rotaract",
+          "url": "https://www.instagram.com/wlu_rotaract/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "Women Leading Politics Association (WLPA)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "Women Leading Politics Association",
+          "url": "https://www.instagram.com/wlpa.laurier/?hl=en"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    },
+    {
+      "name": "World University Service of Canada (WUSC)",
+      "campus": "Waterloo",
+      "group": "Students' Union-Based Clubs",
+      "socialLinks": [
+        {
+          "label": "World University Service of Canada (WUSC)",
+          "url": "https://www.instagram.com/wusc_wlu/"
+        }
+      ],
+      "sourceElement": "comp-mk5wtmou"
+    }
+  ]
+}

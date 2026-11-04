@@ -22,6 +22,23 @@ final class EventStore {
     @ObservationIgnored private var laurierPages: [String: LaurierEventsFeed.PageDetails] = [:]
     @ObservationIgnored private var isLoadingPages = false
     private(set) var contentError: String?
+    private var directoryProfiles: [OrganizerProfile] = []
+    private(set) var organizerProfiles: [String: RubricOrganizerPage] = [:]
+    private(set) var loadingOrganizerIDs: Set<String> = []
+    private(set) var organizerErrors: [String: String] = [:]
+    @ObservationIgnored private let organizerCache = OrganizerCacheWriter()
+
+    /// The directory includes organizers with no upcoming events. Profiles and event-derived fallbacks share stable IDs.
+    var organizerDirectory: [OrganizerProfile] {
+        var profiles = Dictionary(directoryProfiles.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
+        for page in organizerProfiles.values { profiles[page.profile.id] = page.profile }
+        for event in events where profiles[event.organizer.id] == nil {
+            let source = RubricOrganizersFeed.societyID(event.organizer.id).flatMap { URL(string: "https://campus.hellorubric.com/?s=\($0)") }
+                ?? event.source?.url ?? event.ticketURL ?? RubricOrganizersFeed.officialDirectoryURL
+            profiles[event.organizer.id] = OrganizerProfile(organizer: event.organizer, logoURL: event.remoteLogoURL, sourceURL: source)
+        }
+        return profiles.values.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
+    }
     private(set) var savedIDs: Set<String>
     private(set) var followedIDs: Set<String>
     private(set) var followedCategoryIDs: Set<String>
@@ -57,6 +74,11 @@ final class EventStore {
            let pages = try? JSONDecoder().decode([String: LaurierEventsFeed.PageDetails].self, from: data) {
             laurierPages = pages
         }
+        directoryProfiles = RubricOrganizersFeed.officialDirectory()
+        if let data = try? Data(contentsOf: Self.organizersURL), let snapshot = try? JSONDecoder().decode(OrganizerCacheSnapshot.self, from: data) {
+            directoryProfiles = snapshot.directory
+            organizerProfiles = snapshot.pages
+        }
         events = merged()
         index = EventIndex(events)
     }
@@ -64,6 +86,11 @@ final class EventStore {
     private static var cacheURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Hawkstop/remote-events.json")
+    }
+
+    private static var organizersURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/organizers.json")
     }
 
     private static var pagesURL: URL {
@@ -79,6 +106,7 @@ final class EventStore {
 
     private enum SourceResult: Sendable {
         case laurier([CampusEvent]), union([CampusEvent]), athletics(month: Date, key: String, [CampusEvent])
+        case organizers([OrganizerProfile])
         case failed(String)
     }
 
@@ -123,6 +151,7 @@ final class EventStore {
             }
             if union {
                 group.addTask { (try? await SourceResult.union(RubricEventsFeed.fetch())) ?? .failed("Students’ Union events") }
+                group.addTask { (try? await SourceResult.organizers(RubricOrganizersFeed.fetchDirectory())) ?? .failed("campus organizers") }
             }
             for (month, key) in staleMonths {
                 group.addTask { (try? await SourceResult.athletics(month: month, key: key, LaurierAthleticsFeed.fetch(month: month))) ?? .failed("Athletics") }
@@ -142,6 +171,9 @@ final class EventStore {
                     remoteEvents.removeAll { $0.calendarBranch == .athletics && calendar.isDate($0.startDate, equalTo: month, toGranularity: .month) }
                     remoteEvents += incoming
                     refreshedMonths[key] = .now
+                case .organizers(let incoming):
+                    directoryProfiles = incoming
+                    saveOrganizers()
                 case .failed(let source):
                     errors.insert(source)
                     continue
@@ -215,6 +247,26 @@ final class EventStore {
         return bundled.filter { !hasLiveUnion || $0.calendarBranch != .studentsUnion || savedIDs.contains($0.id) || registeredIDs.contains($0.id) }
     }
 
+    func loadOrganizer(_ organizer: Organizer, force: Bool = false) async {
+        guard RubricOrganizersFeed.societyID(organizer.id) != nil,
+              !loadingOrganizerIDs.contains(organizer.id),
+              force || organizerProfiles[organizer.id].map({ Date.now.timeIntervalSince($0.fetchedAt) >= 900 }) != false else { return }
+        loadingOrganizerIDs.insert(organizer.id)
+        organizerErrors[organizer.id] = nil
+        defer { loadingOrganizerIDs.remove(organizer.id) }
+        do {
+            let page = try await RubricOrganizersFeed.fetchPage(for: organizer)
+            organizerProfiles[organizer.id] = page
+            saveOrganizers()
+        } catch {
+            if !Task.isCancelled { organizerErrors[organizer.id] = "Couldn’t refresh this organizer. Showing available information." }
+        }
+    }
+
+    private func saveOrganizers() {
+        organizerCache.write(OrganizerCacheSnapshot(directory: directoryProfiles, pages: organizerProfiles), to: Self.organizersURL)
+    }
+
     func details(for event: CampusEvent) async -> CampusEvent {
         if event.calendarBranch == .laurier, let url = event.source?.url {
             if laurierPages[url.absoluteString] == nil {
@@ -227,14 +279,21 @@ final class EventStore {
             return events.first { $0.id == event.id } ?? withPage(event)
         }
         guard event.id.hasPrefix("rubric-"), detailedAt[event.id].map({ Date.now.timeIntervalSince($0) < 900 }) != true else {
-            return events.first { $0.id == event.id } ?? event
+            return events.first { $0.id == event.id } ?? organizerProfiles[event.organizer.id]?.events.first { $0.id == event.id } ?? event
         }
         loadingDetailIDs.insert(event.id)
         defer { loadingDetailIDs.remove(event.id) }
         do {
             let detailed = restoreKnownTags(try await RubricEventsFeed.fetchDetails(for: event))
-            remoteEvents.removeAll { $0.id == detailed.id }; remoteEvents.append(detailed)
-            if let index = events.firstIndex(where: { $0.id == detailed.id }) { events[index] = detailed }
+            if let index = events.firstIndex(where: { $0.id == detailed.id }) {
+                remoteEvents.removeAll { $0.id == detailed.id }; remoteEvents.append(detailed)
+                events[index] = detailed
+            }
+            if let page = organizerProfiles[event.organizer.id] {
+                organizerProfiles[event.organizer.id] = RubricOrganizerPage(profile: page.profile,
+                    events: page.events.map { $0.id == detailed.id ? detailed : $0 }, fetchedAt: page.fetchedAt)
+                saveOrganizers()
+            }
             detailedAt[detailed.id] = .now
             cache.write(remoteEvents, to: Self.cacheURL)
             return detailed
@@ -277,6 +336,16 @@ final class EventStore {
         savedIDs.removeAll()
         defaults.set([], forKey: "savedEventIDs")
     }
+    func isFollowing(_ branch: CampusBranch) -> Bool {
+        followedIDs.contains("campus-branch-" + branch.rawValue)
+    }
+
+    func toggleFollow(_ branch: CampusBranch) {
+        let id = "campus-branch-" + branch.rawValue
+        if !followedIDs.insert(id).inserted { followedIDs.remove(id) }
+        defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
+    }
+
     func toggleFollow(_ organizer: Organizer) {
         if !followedIDs.insert(organizer.id).inserted { followedIDs.remove(organizer.id) }
         defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
@@ -300,6 +369,33 @@ private actor EventCacheDisk {
 
     func write(_ events: [CampusEvent], version: Int, to url: URL) {
         guard version > written, let data = try? JSONEncoder().encode(events) else { return }
+        written = version
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+}
+
+
+private struct OrganizerCacheSnapshot: Sendable, Codable {
+    let directory: [OrganizerProfile]
+    let pages: [String: RubricOrganizerPage]
+}
+
+@MainActor private final class OrganizerCacheWriter {
+    private var version = 0
+    private let disk = OrganizerCacheDisk()
+
+    func write(_ snapshot: OrganizerCacheSnapshot, to url: URL) {
+        version += 1
+        let version = version
+        Task { await disk.write(snapshot, version: version, to: url) }
+    }
+}
+
+private actor OrganizerCacheDisk {
+    private var written = 0
+    func write(_ snapshot: OrganizerCacheSnapshot, version: Int, to url: URL) {
+        guard version > written, let data = try? JSONEncoder().encode(snapshot) else { return }
         written = version
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)

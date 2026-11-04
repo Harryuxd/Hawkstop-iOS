@@ -25,7 +25,7 @@ Select a development team and confirm the provisional `ca.hawkstop.ios` bundle I
 
 Navigation uses Apple’s native Liquid Glass tab bar on iOS 26+, with the custom floating material bar retained on iOS 17–25. Both versions share tab selection, navigation and event sheets.
 
-iOS 26+ controls use shared native glass/glassProminent button styles with Laurier tints. Event details use a full-screen blurred poster background and the supplied Luma reference’s title/host/date hierarchy, neutral white Liquid Glass quick actions, full-width location map, About/FAQ/Contact panels, and a floating registration capsule. The hero preserves aspect fill and scroll blur, fading into the background with an alpha mask.
+iOS 26+ controls use shared native glass/glassProminent button styles with Laurier tints. Event details use a full-screen blurred poster background and the supplied Luma reference’s title/host/date hierarchy, neutral white Liquid Glass quick actions, full-width location map, About/Contact panels, and a floating registration capsule. The hero preserves aspect fill and scroll blur, blending into the background at both edges with gradient-masked transparent blur bands and an outer alpha fade.
 
 The feed has category filters, an event detail sheet with scroll blur and stretch, organizer following, persistent bookmarks, category navigation and an interactive campus map. Artwork uses native gradients and SF Symbols. Reduced Motion is respected; controls have accessibility labels.
 
@@ -35,6 +35,8 @@ Posters and organizer/team logos are separate remote fields. Uploaded source pos
 
 Attendance and rewards are not fabricated for imported events. The floating source button opens the organizer’s event or ticket page. Share opens a poster preview sheet with Messages, WhatsApp, poster export, Copy URL and native More sharing options. Calendar sync and authentication are still unconnected; saved events and follows remain device-local.
 
+Campus Organizers uses the independent Rubric society directory plus an official Students’ Union club snapshot, including organizers without upcoming events. Organizer pages load overview text, published social/contact links and Upcoming/Past event history on demand, cached separately from the main event feed. See `docs/rubric-organizer-investigation.md` for source contracts and coverage limits.
+
 Next: add account authentication, confirmed registration, EventKit integrations and richer campus wayfinding. Add final brand artwork and an app icon before distribution.
 
 ## Current UI navigation (November 3, 2026)
@@ -42,3 +44,7 @@ Next: add account authentication, confirmed registration, EventKit integrations 
 Tabs are Home, Discover, Calendar, and Campus. Home contains For You, Following, and Saved feeds. Discover switches to search results and capsule filters while its native search field is active. Calendar pages horizontally in Month or Week mode and displays events or saved/registered plans for the selected day. A text-and-chevron contextual menu below its title selects a department calendar. Residence and LOCUS/FYLP have official links; their separate feeds are not imported yet.
 
 The profile avatar opens native grouped Settings with local profile editing, appearance, notification preferences, permissions, organizer support contacts, and app information. Category subscriptions and club/organization follows persist locally and populate Home’s Following feed. Notification delivery and account authentication are not connected yet.
+
+Discover campus branches open shared event detail pages with an overview, official calendar link, outline Follow control and Upcoming/Past underline tabs. Branch follows persist using reserved `campus-branch-{rawValue}` IDs and include that branch’s upcoming events in Home’s Following feed. Organizer and branch overview text starts at four lines and expands or collapses when tapped.
+
+Event details present as a full-screen cover with the supplied Full-Screen-Sheet example’s distance/velocity pull-down behavior. At the scroll top, the event follows a downward drag and either snaps back or dismisses; scrolling within the event remains independent. During a pull, the fixed-size event surface scales down into a rounded card over a stationary, dimmed presenting page. Its canvas and corner radius stay constant, and a continuous resistance curve keeps the bottom edge visible without changing crop height. The card returns to full size on a cancelled pull; the presenting page is never transformed. Share and organizer panels remain native nested sheets. The implementation supports iOS 17+, respects Reduce Motion, and keeps Close and VoiceOver escape actions.

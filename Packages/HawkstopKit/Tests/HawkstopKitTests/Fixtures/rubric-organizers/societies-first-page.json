@@ -1,0 +1,1003 @@
+{
+  "success": true,
+  "selectedUniversityId": "280",
+  "totalItemCount": 237,
+  "results": [
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/be4fd08d-5f62-4591-a40f-cbe16f5dab55.png",
+      "isUnionItem": true,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=11418",
+      "societyid": "11418",
+      "title": "Wilfrid Laurier University Students' Union"
+    },
+    {
+      "image": "https://campus.hellorubric.com/assets/images/society_default_img.jpg",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13857",
+      "societyid": "13857",
+      "title": "Law & Society Students Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/bb6bea8d-66d8-4dc0-83bd-160dce4facd6.png",
+      "discordurl": "https://discord.com/invite/lauriercs",
+      "instagramurl": "https://www.instagram.com/laurier.cs",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13790",
+      "societyid": "13790",
+      "title": "Laurier Computing Society (LCS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/05932695-f707-4705-9523-d0ac48706c04.png",
+      "instagramurl": "https://www.instagram.com/laurierstempublishingsociety/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13795",
+      "societyid": "13795",
+      "title": "Laurier STEM Publishing Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/e8823af3-1d3c-4dce-ba55-e293561d27ad.png",
+      "instagramurl": "https://www.instagram.com/siblaurier/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13823",
+      "societyid": "13823",
+      "title": "Sustainability in Business Laurier (SIB) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/db5edeee-80db-4f79-a2ff-70a8e79ae95b.png",
+      "instagramurl": "https://www.instagram.com/laurierprelawsociety/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13766",
+      "societyid": "13766",
+      "title": "Laurier Pre-Law Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/3593d885-7246-4c57-b1d3-2090e6b81b11.png",
+      "instagramurl": "https://www.instagram.com/wluderma/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13800",
+      "societyid": "13800",
+      "title": "WLUDerma (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/103b40eb-3eaf-4816-bdb2-def52c2d182a.png",
+      "instagramurl": "https://www.instagram.com/mocktriallaurier?igsh=cDNvanppcjFwdXB3",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13769",
+      "societyid": "13769",
+      "title": "Mock Trial Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/072c1ce4-aab5-485b-8770-79fc603372e8.png",
+      "instagramurl": "https://instagram.com/laurierprivatecapital",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13817",
+      "societyid": "13817",
+      "title": "Laurier Private Capital Club (LPC) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/f82818c9-70fa-4190-8ad3-9f162940383e.png",
+      "facebookurl": "https://www.facebook.com/fossalaurier/",
+      "instagramurl": "https://www.instagram.com/wlu_fossa?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13779",
+      "societyid": "13779",
+      "title": "Faculty of Science Students' Association - FOSSA (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/7b73904d-f13d-45b0-821a-8b11c7120968.png",
+      "instagramurl": "https://www.instagram.com/wlunaturalhealth?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13792",
+      "societyid": "13792",
+      "title": "Laurier Natural Health Society (LNHS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/babfe43b-48e9-4854-9c37-8a1f4f1cd51f.png",
+      "instagramurl": "https://www.instagram.com/biotechwlu?igsh=azJ5cWlrbm4zbWh4",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13788",
+      "societyid": "13788",
+      "title": "Laurier Biotechnology Organization (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/a2ca252e-eb76-49f8-a77c-749bd2980e28.png",
+      "instagramurl": "https://www.instagram.com/startuplaurier/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13850",
+      "societyid": "13850",
+      "title": "Startup Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0863ff31-6e19-4f21-b6e4-1b270e376df2.png",
+      "instagramurl": "https://instagram.com/laurieryca",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13830",
+      "societyid": "13830",
+      "title": "Youth and Children Studies Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/167fd8c3-5038-4040-81d6-2fe1b685675c.png",
+      "discordurl": "https://discord.gg/fszgGS7vs5",
+      "instagramurl": "https://www.instagram.com/laurierwics/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13796",
+      "societyid": "13796",
+      "title": "Laurier Women in Computer Science (LWiCS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/1a157fb5-7afa-4287-9695-20827058ef39.png",
+      "instagramurl": "https://www.instagram.com/o.w.laurier?igsh=MWQ2aXFrc3B6dHFxaQ==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13778",
+      "societyid": "13778",
+      "title": "Orchestral Winds Laurier (OWL) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/957e7fb0-a5a8-49ba-87eb-5da75413befc.png",
+      "instagramurl": "https://www.instagram.com/csawlu/?igsh=end6aWdxcGtpc3dr&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13833",
+      "societyid": "13833",
+      "title": "Criminology Students' Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/cce8c087-07ac-4c01-be76-0dcb50a84c50.png",
+      "instagramurl": "https://www.instagram.com/womeninlawlaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13774",
+      "societyid": "13774",
+      "title": "Women in Law Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/a0613b11-43db-4502-9035-b489cf902f10.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13826",
+      "societyid": "13826",
+      "title": "Xlerate Lazaridis (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/05924035-0019-41d9-bfaf-f377209eacf0.png",
+      "facebookurl": "https://www.facebook.com/LBLSFL",
+      "instagramurl": "http://instagram.com/LSFLBrantford",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13752",
+      "societyid": "13752",
+      "title": "Laurier Students for Literacy"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/5b817e7e-3a92-4fe5-98e6-b2a9e3e74923.png",
+      "instagramurl": "https://www.instagram.com/lauriermarketing/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13816",
+      "societyid": "13816",
+      "title": "Laurier Marketing Association (LMA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/98a16eb4-2f29-4858-80f1-9e08fd37a916.png",
+      "discordurl": "https://discord.gg/CR8EGadE",
+      "instagramurl": "https://www.instagram.com/wlupianoforum/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13844",
+      "societyid": "13844",
+      "title": "WLU Piano Forum (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/7fbba522-76e1-42b2-ac22-87781922b04f.png",
+      "instagramurl": "https://www.instagram.com/laurierhssa/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13784",
+      "societyid": "13784",
+      "title": "Health Sciences Students' Association (HSSA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ffc8296d-b320-4909-a08b-1855184f0c30.png",
+      "instagramurl": "https://www.instagram.com/wluhosa?igsh=MTVzOThqY3c5eGd6&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13845",
+      "societyid": "13845",
+      "title": "HOSA Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/999db447-f4f5-4978-8acc-4c1ed7c21285.png",
+      "instagramurl": "https://www.instagram.com/wlufomsa?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13775",
+      "societyid": "13775",
+      "title": "Faculty of Music Students' Association (FOMSA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b4ffbbfb-35d8-4578-98f2-696f32842a62.png",
+      "instagramurl": "https://www.instagram.com/lauriermoot/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13764",
+      "societyid": "13764",
+      "title": "Laurier Moot Court (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/756b5068-a172-4a68-9bcb-b6e2d1f13438.png",
+      "instagramurl": "https://www.instagram.com/edsoc.brantford/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13827",
+      "societyid": "13827",
+      "title": "Brantford Education Society"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ae0403c4-f2fe-48eb-bd91-2b5f16ddf841.png",
+      "instagramurl": "https://www.instagram.com/same_wlu?igsh=NjdjbHpmdXZkbHFq&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13777",
+      "societyid": "13777",
+      "title": "Students' Association of Music Educators (SAME) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/367c84b5-c20b-4b19-8fb9-73eb892494b0.png",
+      "instagramurl": "https://www.instagram.com/willaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13825",
+      "societyid": "13825",
+      "title": "Women in Leadership Laurier (WILL) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0e8502df-5001-4339-a039-1ce1e3810b10.png",
+      "instagramurl": "https://www.instagram.com/hrlaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13808",
+      "societyid": "13808",
+      "title": "Human Resources Laurier (HRL) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/f86fa7df-ee46-4bab-ba9c-ad08198eaae3.png",
+      "instagramurl": "https://www.instagram.com/laurierinsurance/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13814",
+      "societyid": "13814",
+      "title": "Laurier Insurance and Risk Association (LIRA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/e56c73fa-7c04-407d-9cd1-69a8ef81608f.png",
+      "instagramurl": "https://www.instagram.com/realestatewlu?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13821",
+      "societyid": "13821",
+      "title": "Real Estate Laurier"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/f56a63d9-ddd2-4286-9cf8-5bfb7bba6371.png",
+      "instagramurl": "https://www.instagram.com/wlu.bioethics/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13782",
+      "societyid": "13782",
+      "title": "WLU Bioethics Initiative"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/55f47807-09a4-4875-aeaf-99e1d2690f43.png",
+      "instagramurl": "https://www.instagram.com/laurierconsultingclub?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13812",
+      "societyid": "13812",
+      "title": "Laurier Consulting Club (LCC) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b2bd0cde-0bff-46fd-978c-b6b0d962c175.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13709",
+      "societyid": "13709",
+      "title": "Medlife Laurier"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/36cc2bf0-3ca3-4906-baac-bd1a233b8615.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13726",
+      "societyid": "13726",
+      "title": "Laurier Homeless Care Initiative (LHCI) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/dd9b7ab4-2b91-4ed7-bd1a-e1cd6e899b71.png",
+      "instagramurl": "https://www.instagram.com/laurierbusinessreview/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13849",
+      "societyid": "13849",
+      "title": "Laurier Business & Economics Review (LBER) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/7dfd6654-d901-4cfc-90d4-8437d72bf45e.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13815",
+      "societyid": "13815",
+      "title": "Laurier Investment and Finance Association (LIFA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/544ac8e8-7a62-46ab-b4e6-7c964950e088.png",
+      "instagramurl": "https://instagram.com/laurierbiologyassociation",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13787",
+      "societyid": "13787",
+      "title": "Laurier Biology Association (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/4d865cc2-07bb-4170-9374-d4d3b1ffe8d7.png",
+      "instagramurl": "https://www.instagram.com/lauriereconclub?igsh=bHl4eW52a3N0aXNm&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13813",
+      "societyid": "13813",
+      "title": "Laurier Economics Club (LEC) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/c014187e-f544-450e-a57f-65b9c8f4965d.png",
+      "instagramurl": "https://www.instagram.com/wlupreoptometry?igsh=c3hveTRrenc4NWV4",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13848",
+      "societyid": "13848",
+      "title": "WLU Pre-Optometry Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b6d2c6fb-0937-4c5b-9329-7d148b5a2a58.png",
+      "instagramurl": "https://www.instagram.com/lauriersupplychain?igsh=eXpsejZlcnRobndt&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13819",
+      "societyid": "13819",
+      "title": "Laurier Supply Chain Association (LSCA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0f6253cb-ca36-4911-b148-125eb80857a1.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13697",
+      "societyid": "13697",
+      "title": "Laurier Analytics Society (LAS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/1d8032a9-141f-4b67-aa4f-f5d417596dd2.png",
+      "instagramurl": "https://www.instagram.com/lazsoc/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13803",
+      "societyid": "13803",
+      "title": "Lazaridis Students' Society (LazSoc) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/57994453-574a-4141-831a-c9f1528e14d5.png",
+      "discordurl": "https://discord.gg/aggUptKPwD",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13740",
+      "societyid": "13740",
+      "title": "Laurier Pride Society"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/e31fb550-a179-4b1b-ba9d-5a60371ee19c.png",
+      "instagramurl": "https://www.instagram.com/ahps_wlu/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13780",
+      "societyid": "13780",
+      "title": "Allied Health Professionals Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/24df22d7-06c9-4447-8d0e-8a077fd1fac0.png",
+      "instagramurl": "https://www.instagram.com/laurierdebatesociety/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13700",
+      "societyid": "13700",
+      "title": "Laurier Debate Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/eb74eb24-9791-42f8-ba26-f77c2e73e024.png",
+      "instagramurl": "https://instagram.com/lb_cheese",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13753",
+      "societyid": "13753",
+      "title": "Laurier Brantford Cheese Enthusiasts"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/cfa82518-4842-4607-a6eb-ac1e5d917989.png",
+      "discordurl": "https://discord.gg/Nzn32uh5Af",
+      "instagramurl": "https://www.instagram.com/laurierdrinkdelight/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13648",
+      "societyid": "13648",
+      "title": "Laurier Drink Delight (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/6f125c28-ac7e-4ded-a08a-18ff8979a3eb.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13666",
+      "societyid": "13666",
+      "title": "Laurier Wealth Management Association (LWMA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/dfe6d0b8-6ea0-44bf-a3e9-e6fad2bcecd9.png",
+      "instagramurl": "https://www.instagram.com/amplaurier/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13805",
+      "societyid": "13805",
+      "title": "Alumni Mentorship Program"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/c1c9bd14-99a5-40d8-a44d-8de514595e20.png",
+      "instagramurl": "https://www.instagram.com/wluapss/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13755",
+      "societyid": "13755",
+      "title": "Association of Political Science Students (APSS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/33b24de1-f315-43cc-b3c7-389468f84368.png",
+      "instagramurl": "https://www.instagram.com/esawlu/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13757",
+      "societyid": "13757",
+      "title": "English Student Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/a2d1322f-2f47-4198-90b6-f4c0e6aea772.png",
+      "instagramurl": "https://www.instagram.com/taplaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13824",
+      "societyid": "13824",
+      "title": "The Advertising Project (TAP) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/bacb4227-dd5e-4356-beb9-9e4345ef731d.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13749",
+      "societyid": "13749",
+      "title": "Laurier Brantford Punjabi Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ee15df30-05a9-45a8-9ccb-d3f9b4fc4794.png",
+      "instagramurl": "https://www.instagram.com/pslaurierchapter?igsh=MTJrdjFnY3JhOXN4YQ%3D%3D&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13723",
+      "societyid": "13723",
+      "title": "Project Sunshine Canada (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/baf91241-ffcb-4253-ac5e-c79445a037e5.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14540",
+      "societyid": "14540",
+      "title": "Laurier Autism Awareness Society"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/350c6a48-c0c0-4329-8834-39124361c941.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13717",
+      "societyid": "13717",
+      "title": "The Citizens Foundation - Laurier Chapter (TCF) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/476e1050-f93a-440a-8946-df60b5f7fbb6.png",
+      "instagramurl": "https://www.instagram.com/filmmakersoflaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13758",
+      "societyid": "13758",
+      "title": "Filmmakers of Laurier"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/372cefb3-46bc-406d-8e7f-741938f5a51e.png",
+      "instagramurl": "https://www.instagram.com/esglaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13738",
+      "societyid": "13738",
+      "title": "ESG Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/38315da7-4c78-4192-9776-dcfe3ded35b6.png",
+      "instagramurl": "https://www.instagram.com/makeawishlaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13694",
+      "societyid": "13694",
+      "title": "Make-A-Wish Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/2da20e98-5435-4845-a360-961411faf241.png",
+      "instagramurl": "https://www.instagram.com/tho.wlu/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14482",
+      "societyid": "14482",
+      "title": "The Hidden Opponent"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/52015ff2-1117-4a63-a4cd-1763fc663db4.png",
+      "discordurl": "https://discord.gg/Ku6sGS48Df",
+      "instagramurl": "https://www.instagram.com/laurieranimalrescue?igsh=MXQ5NTkzNWVzaGUzaA==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13727",
+      "societyid": "13727",
+      "title": "Laurier Animal Rescue (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/9a4d0f75-0ce0-4ff6-803e-31a0cef4f2a1.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13623",
+      "societyid": "13623",
+      "title": "GlamourGals Laurier"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/2fa6cea8-1f2b-4afc-8d37-4d62dafc44d4.png",
+      "instagramurl": "https://www.instagram.com/brantfordmootcourt/?hl=en ",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13858",
+      "societyid": "13858",
+      "title": "Brantford Moot Club"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/f1e8f144-241d-4f13-9a19-3755419fc976.png",
+      "facebookurl": "https://www.facebook.com/wilfrid.laurier.csa/",
+      "instagramurl": "https://www.instagram.com/wlu.csa/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13614",
+      "societyid": "13614",
+      "title": "Chinese Student Association (WLUCSA)(Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/d2ed2129-e69b-4350-9191-f64c3743cb79.png",
+      "instagramurl": "https://www.instagram.com/laurieralzheimerssociety?igsh=dnVjM3d3cGw1NzUz",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13781",
+      "societyid": "13781",
+      "title": "Alzheimer's Society Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/37f61cd0-cd64-4c85-91ea-759a55065ac0.png",
+      "instagramurl": "https://www.instagram.com/aislaurier",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13699",
+      "societyid": "13699",
+      "title": "Association of Indian Students (AIS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ca5a86d4-4db2-4409-94d4-a8789d69431c.png",
+      "instagramurl": "https://www.instagram.com/wluprepharmacy/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13802",
+      "societyid": "13802",
+      "title": "WLU Pre-Pharmacy Club (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/6a304636-5dc8-4d18-b916-f84b7e05881a.png",
+      "instagramurl": "https://www.instagram.com/ieslaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13762",
+      "societyid": "13762",
+      "title": "International Education Studies Students Association (IESSA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/26ec7a47-4229-4f18-a00f-5f463c1828c0.png",
+      "instagramurl": "https://www.instagram.com/lauriermusicaltheatre/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13707",
+      "societyid": "13707",
+      "title": "Laurier Musical Theatre (LMT) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0990d4fc-e7a1-489f-9711-996cef57c654.png",
+      "instagramurl": "https://www.instagram.com/belaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13618",
+      "societyid": "13618",
+      "title": "Business Entertainment Laurier"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/fd10efec-6f09-4d75-bc38-ed1143673685.png",
+      "instagramurl": "https://www.instagram.com/laurierbrantfordtheatre/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13751",
+      "societyid": "13751",
+      "title": "Laurier Brantford Theatre Club"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/cdd08cd6-e178-4cdc-8290-016d526ca320.png",
+      "instagramurl": "https://www.instagram.com/asiblaurier/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13806",
+      "societyid": "13806",
+      "title": "Asian Students in Business (ASIB) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/841d33bf-0328-4b98-a344-acf0d4a10f55.png",
+      "instagramurl": "https://www.instagram.com/bsolazaridis/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13807",
+      "societyid": "13807",
+      "title": "Black Students of Lazaridis (BSOL) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/924f78ea-79af-41e5-b0fe-c5331234cc6e.png",
+      "instagramurl": "https://www.instagram.com/wluarchaeologysociety",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13772",
+      "societyid": "13772",
+      "title": "WLU Archaeology Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b072e5c9-1327-47f3-8904-92872df1ddc6.png",
+      "instagramurl": "https://www.instagram.com/laurierfsa?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13698",
+      "societyid": "13698",
+      "title": "Laurier Filipino Students' Association (LFSA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b0983207-0705-419f-beb7-05808ccecd2c.png",
+      "instagramurl": "https://www.instagram.com/laurier4unicef?igsh=MTU0a3J3dHo5NmlleQ==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13711",
+      "societyid": "13711",
+      "title": "UNICEF Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b6b61a7d-ae2e-4721-b581-9e89cf0bac12.png",
+      "instagramurl": "https://www.instagram.com/laurierbrantfordwusc/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14496",
+      "societyid": "14496",
+      "title": "World University Service of Canada (WUSC) (Brantford)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/e190ae06-054a-4e98-bea2-67c479659568.png",
+      "instagramurl": "https://www.instagram.com/isablaurierb?igsh=aTh4dmR6ZThqdTF5&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14497",
+      "societyid": "14497",
+      "title": "Intercultural Students Association of Brantford"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/19eb46b8-200a-437c-b4f8-5bc2e49cc107.png",
+      "instagramurl": "https://www.instagram.com/wlu_gssa?igsh=Yjg3ejF0d3l6YnQ5&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13759",
+      "societyid": "13759",
+      "title": "Global Studies Student Association (GSSA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0fd7614c-e212-46d0-b3ef-f0ce58b57fee.png",
+      "facebookurl": "https://www.facebook.com/profile.php?id=61569556395735",
+      "instagramurl": "https://instagram.com/laurier.bsa",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13650",
+      "societyid": "13650",
+      "title": "Bangladeshi Students Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/6ea0bc0c-c908-45e8-8711-0b64ccd0abee.png",
+      "instagramurl": "https://www.instagram.com/anatolia.wlu/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13719",
+      "societyid": "13719",
+      "title": "Anatolia Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/9016b213-a272-4aa5-96a2-a28cb45f42be.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14489",
+      "societyid": "14489",
+      "title": "Beyond Belief"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/84cc0d4a-2ec2-4cca-90d5-937caf054705.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13695",
+      "societyid": "13695",
+      "title": "Middle Eastern Students' Association (MESA) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/112d33a1-1913-400a-ac6e-85df0749aa86.png",
+      "discordurl": "https://discord.gg/sjJv2JapHy",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13710",
+      "societyid": "13710",
+      "title": "CaseHacks Waterloo"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/b4086d40-84eb-48f1-b477-6b576513f31f.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13754",
+      "societyid": "13754",
+      "title": "Arts Undergraduate Society (AUS) (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/9a826a18-c313-484a-b294-f64230882aa2.png",
+      "instagramurl": "https://www.instagram.com/wlufilmsociety/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13773",
+      "societyid": "13773",
+      "title": "WLU Film Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ad8dfae3-0634-4a90-b4c9-37acf734ed1a.png",
+      "discordurl": "https://discord.gg/zg8ZzCJgXK",
+      "instagramurl": "https://www.instagram.com/wluorigamiclub/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13745",
+      "societyid": "13745",
+      "title": "Laurier Origami Club"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/8c8c1564-b343-4ade-b697-8ef5db983e1e.png",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13832",
+      "societyid": "13832",
+      "title": "Human and Social Sciences Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/2327c8a7-f530-4420-bc1c-9ceeef998213.png",
+      "instagramurl": "https://www.instagram.com/wehearthawks/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13798",
+      "societyid": "13798",
+      "title": "We Heart Hawks (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/fa080f79-ad39-49d2-ba57-08d6accad32a.png",
+      "instagramurl": "https://www.instagram.com/lbmocktrialclub?igsh=MXQ4Nm12ZzJ1c29rbA%3D%3D&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13836",
+      "societyid": "13836",
+      "title": "Laurier Brantford Mock Trial Club"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/c8d802f1-eab8-412f-b7ab-addaaf92cd36.png",
+      "instagramurl": "https://www.instagram.com/laurier_ftg/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13611",
+      "societyid": "13611",
+      "title": "For The Girls"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/8665e73a-bd8f-44be-a3dd-bf8f05f55d28.png",
+      "discordurl": "https://discord.gg/v2TGFhrNgZ",
+      "instagramurl": "https://www.instagram.com/uxlaurier/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13831",
+      "societyid": "13831",
+      "title": "User Experience Design Students Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/0f794fd1-411c-4269-ae3c-9eb32c4b943f.png",
+      "discordurl": "https://discord.gg/39DwHq9Ptw",
+      "instagramurl": "https://www.instagram.com/goldenhawkgaming?igsh=MTE4N2htMGpsaWd5Zg==",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13744",
+      "societyid": "13744",
+      "title": "Golden Hawk Gaming (Multi-Campus)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/e5593031-f05c-40d6-be40-9bd787cf61e2.png",
+      "instagramurl": "https://www.instagram.com/laurierbtmsa/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13838",
+      "societyid": "13838",
+      "title": "Business Technology Management Students' Association"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/ca2ade5d-0c18-493b-a170-7379dbad8baa.png",
+      "instagramurl": "https://www.instagram.com/laurier_football_club/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14485",
+      "societyid": "14485",
+      "title": "Laurier Football Club"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/68f69081-e2c8-4c67-81b7-8c9bb55da178.png",
+      "instagramurl": "https://www.instagram.com/laurierinnovationsociety/",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13791",
+      "societyid": "13791",
+      "title": "Laurier Innovation Society (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/fad4a5b6-70c6-4f1f-b418-e3fc3e596353.png",
+      "instagramurl": "https://www.instagram.com/predentalsociety.laurier/?hl=en",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=13797",
+      "societyid": "13797",
+      "title": "Pre-Dental Society Laurier (Waterloo)"
+    },
+    {
+      "image": "https://resources.hellorubric.com/uploaded_assets/fc2e57b2-ccdb-496e-b358-a7eef44e4dd3.png",
+      "instagramurl": "https://www.instagram.com/laurier_ansa?igsh=MXVjY2MzNmRkd3hxNg%3D%3D&utm_source=qr",
+      "isUnionItem": false,
+      "societyAvgRating": 0,
+      "subtitle": "Wilfrid Laurier University",
+      "destination": "/?s=14498",
+      "societyid": "14498",
+      "title": "Anthropology Students' Association"
+    }
+  ]
+}

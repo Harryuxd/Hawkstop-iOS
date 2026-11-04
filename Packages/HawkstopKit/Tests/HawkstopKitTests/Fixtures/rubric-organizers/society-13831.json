@@ -1,0 +1,188 @@
+{
+  "societyemail": "contactuxdsa",
+  "linkedinurl": "https://www.linkedin.com/company/98777628/admin/feed/posts/",
+  "society_created_date": "2025",
+  "description": "The UXDSA is a collection of UXD students who host formal workshops and informal socials for students to connect with industry professionals and other students in the program.",
+  "showRatingsReviews": false,
+  "allowExternalBioLinks": true,
+  "sections": [
+    {
+      "sortindex": -1793822400,
+      "array": [
+        {
+          "sortindex": 1,
+          "formatteddate": "Wed, 4 Nov 2026, 3.00 PM",
+          "eventsortindex": 0,
+          "eventid": 85825,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_2.png",
+          "month": "Nov",
+          "subtitle": "Online Event",
+          "destination": "https://campus.hellorubric.com/?eid=85825&fromsite=true",
+          "title": "Sticker Design Challenge | UXDSA x LBSC",
+          "day": "4",
+          "upcoming": 1,
+          "info": "Free"
+        },
+        {
+          "sortindex": 2,
+          "formatteddate": "Wed, 21 Oct 2026, 6.00 PM",
+          "eventsortindex": 10001,
+          "eventid": 85355,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_18.png",
+          "month": "Oct",
+          "subtitle": "L1 Lounge, 1 Market Street, Brantford, ON, Canada",
+          "destination": "https://campus.hellorubric.com/?eid=85355&fromsite=true",
+          "title": "UX Co-Op Information Sesion",
+          "day": "21",
+          "upcoming": 0,
+          "info": "Free"
+        },
+        {
+          "sortindex": 3,
+          "formatteddate": "Wed, 16 Sep 2026, 2.30 PM",
+          "eventsortindex": 10002,
+          "eventid": 76327,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_8.png",
+          "month": "Sep",
+          "subtitle": "80 Dalhousie Street, Brantford, ON, Canada",
+          "destination": "https://campus.hellorubric.com/?eid=76327&fromsite=true",
+          "title": "Sept-16 The Works Mixer",
+          "day": "16",
+          "upcoming": 0,
+          "info": "Free"
+        },
+        {
+          "sortindex": 4,
+          "formatteddate": "Fri, 27 Mar 2026, 3.00 PM",
+          "eventsortindex": 10003,
+          "eventid": 55315,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_2.png",
+          "month": "Mar",
+          "subtitle": "Brantford, ON, Canada",
+          "destination": "https://campus.hellorubric.com/?eid=55315&fromsite=true",
+          "title": "End of Year Scavenger Hunt",
+          "day": "27",
+          "upcoming": 0,
+          "info": "Free"
+        },
+        {
+          "sortindex": 5,
+          "formatteddate": "Fri, 27 Feb 2026, 3.00 PM",
+          "eventsortindex": 10004,
+          "eventid": 49428,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_1.png",
+          "month": "Feb",
+          "subtitle": "Online Event",
+          "destination": "https://campus.hellorubric.com/?eid=49428&fromsite=true",
+          "title": "Kick the Door Open with Your Portfolio",
+          "day": "27",
+          "upcoming": 0,
+          "info": "Free"
+        },
+        {
+          "sortindex": 6,
+          "formatteddate": "Wed, 25 Feb 2026, 5.00 PM",
+          "eventsortindex": 10005,
+          "eventid": 50525,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_18.png",
+          "month": "Feb",
+          "subtitle": "1 Market St, Brantford, ON, Canada",
+          "destination": "https://campus.hellorubric.com/?eid=50525&fromsite=true",
+          "title": "UX Trivia Night",
+          "day": "25",
+          "upcoming": 0,
+          "info": "Free"
+        },
+        {
+          "sortindex": 7,
+          "formatteddate": "Mon, 2 Feb 2026, 12.00 PM",
+          "eventsortindex": 10006,
+          "eventid": 48448,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_11.png",
+          "month": "Feb",
+          "subtitle": "Online Event",
+          "destination": "https://campus.hellorubric.com/?eid=48448&fromsite=true",
+          "title": "Valentine's Day Card Competition",
+          "day": "2",
+          "upcoming": 0,
+          "info": "Free"
+        }
+      ],
+      "sectionname": "Events"
+    },
+    {
+      "sortindex": -1000000,
+      "array": [],
+      "sectionname": "Merchandise"
+    },
+    {
+      "sortindex": -1791299070,
+      "array": [
+        {
+          "sortindex": 1791299070,
+          "image": "https://resources.getqpay.com/images/655aa6655e753_.png",
+          "subtitle": "Expires 30/04/2027",
+          "destination": "https://campus.hellorubric.com/?s=13831&mid=25130",
+          "description": "General Member",
+          "typeid": 25130,
+          "title": "General Membership",
+          "info": "Free"
+        }
+      ],
+      "sectionname": "Memberships"
+    },
+    {
+      "sortindex": -1000000,
+      "array": [
+        {
+          "sortindex": 1780019532,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_14.png",
+          "subtitle": "President",
+          "id": "45175",
+          "title": "Jayden Ko",
+          "iscircle": true
+        },
+        {
+          "sortindex": 1780019533,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_16.png",
+          "subtitle": "VP of Events",
+          "id": "45177",
+          "title": "Luke Ruscica",
+          "iscircle": true
+        },
+        {
+          "sortindex": 1780019533,
+          "image": "https://portal.getqpay.com/assets/img/patterns/pattern_15.png",
+          "subtitle": "VP of Finance",
+          "id": "45176",
+          "title": "Eddie Bissell Simmons",
+          "iscircle": true
+        }
+      ],
+      "sectionname": "Committee"
+    },
+    {
+      "sortindex": -1000000,
+      "array": [],
+      "lazyload": true,
+      "hascontent": false,
+      "sectionname": "News"
+    },
+    {
+      "sortindex": -1000000,
+      "array": [],
+      "sectionname": "Reviews"
+    }
+  ],
+  "discordurl": "https://discord.gg/v2TGFhrNgZ",
+  "uniname": "Wilfrid Laurier University",
+  "unilogo": "https://resources.getqpay.com/images/university_logos/280.jpg",
+  "logo_uploaded": "https://resources.hellorubric.com/uploaded_assets/8665e73a-bd8f-44be-a3dd-bf8f05f55d28.png",
+  "instagramurl": "https://www.instagram.com/uxlaurier/",
+  "society_banner_image": "https://resources.getqpay.com/images/655aa6655e753_.png",
+  "success": true,
+  "societyid": 13831,
+  "name": "User Experience Design Students Association",
+  "club_type": "Faculty Club (FLASS)",
+  "emaildomain": "gmail.com"
+}

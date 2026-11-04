@@ -9,13 +9,15 @@ struct DiscoverEventGrid: View {
             AppEmptyState(title: "Nothing Here, Yet", message: "More campus events will appear here.", icon: .calendar)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHGrid(rows: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), alignment: .top, spacing: 24) {
+                LazyHGrid(rows: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), alignment: .top, spacing: 24) {
                     ForEach(events) { event in
-                        EventRow(event: event, horizontalInset: 0, swipeActionsEnabled: false) { open(event) }
-                            .frame(width: 330, alignment: .topLeading)
+                        VStack(spacing: 10) {
+                            EventRow(event: event, horizontalInset: 0, swipeActionsEnabled: false) { open(event) }
+                            Divider().overlay(HawkstopColors.divider)
+                        }.frame(width: 330, alignment: .topLeading)
                     }
                 }.padding(.vertical, 4)
-            }.frame(height: 480)
+            }.frame(height: 440)
         }
     }
 }
@@ -127,7 +129,7 @@ struct CampusBranchSection: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Campus branches").font(.brand(.title3, weight: .bold))
             ForEach(CampusBranch.allCases) { branch in
-                NavigationLink { EventCalendarView(initialBranch: branch, open: open) } label: {
+                NavigationLink { CategoryClubDetailView(type: .branch(branch), open: open) } label: {
                     HStack(spacing: 14) {
                         CampusBranchMark(branch: branch, size: 66)
                         VStack(alignment: .leading, spacing: 5) {

@@ -148,14 +148,15 @@ public struct SizedGlassButtonStyle: ButtonStyle {
     }
 }
 
-/// Opaque membership state makes following/subscribing immediately recognizable.
+/// Neutral outlined follow control; the label and checkmark communicate membership state.
 struct FollowButtonStyle: ButtonStyle {
     var selected: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .foregroundStyle(selected ? Color.white : Color.black)
-            .background(selected ? Color(red: 0.08, green: 0.58, blue: 0.3) : HawkstopColors.laurierGold, in: Capsule())
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .overlay(Capsule().stroke(HawkstopColors.cardStroke, lineWidth: 1))
+            .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
 }

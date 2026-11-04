@@ -78,10 +78,10 @@ public enum RubricEventsFeed {
         }.sorted { $0.startDate < $1.startDate }
     }
 
-    private static func request(_ method: String, details: [String: Any], session: URLSession) async throws -> Data {
+    static func request(_ method: String, details: [String: Any], session: URLSession, currentURL: URL = searchURL) async throws -> Data {
         var details = details
         details["device"] = "web_portal"; details["version"] = 4
-        details["currentUrl"] = searchURL.absoluteString
+        details["currentUrl"] = currentURL.absoluteString
         let json = String(decoding: try JSONSerialization.data(withJSONObject: details), as: UTF8.self)
         var components = URLComponents()
         components.queryItems = [URLQueryItem(name: "endpoint", value: method), URLQueryItem(name: "details", value: json)]
@@ -157,11 +157,11 @@ public enum RubricEventsFeed {
         default: [.campus]
         }
     }
-    private static func safeURL(_ text: String) -> URL? {
+    static func safeURL(_ text: String) -> URL? {
         guard let url = URL(string: text), ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { return nil }
         return url
     }
-    private static func clean(_ text: String) -> String {
+    static func clean(_ text: String) -> String {
         var result = text.replacingOccurrences(of: "(?i)<br\\s*/?>|</p>|</div>|</li>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
         for (entity, value) in [("&nbsp;", " "), ("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&rsquo;", "’"), ("&ndash;", "–"), ("&mdash;", "—")] { result = result.replacingOccurrences(of: entity, with: value) }

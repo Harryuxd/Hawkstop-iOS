@@ -17,6 +17,13 @@ public struct DiscoverView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 28) {
                         VStack(alignment: .leading, spacing: 14) {
+                            Text("Browse by Category").font(.brand(.title3, weight: .bold))
+                            CategoryBrowseChips(campus: "All", open: open)
+                        }
+                        CampusPhotoSection(open: open)
+                        CampusBranchSection(open: open)
+                        ClubStrip(open: open)
+                        VStack(alignment: .leading, spacing: 14) {
                             Text("Upcoming Events").font(.brand(.title3, weight: .bold))
                             if store.isLoadingFirstFeed {
                                 DiscoverGridSkeleton()
@@ -24,13 +31,6 @@ public struct DiscoverView: View {
                                 DiscoverEventGrid(events: Array(store.index.upcoming.prefix(9)), open: open)
                             }
                         }
-                        VStack(alignment: .leading, spacing: 14) {
-                            Text("Browse by Category").font(.brand(.title3, weight: .bold))
-                            CategoryBrowseChips(campus: "All", open: open)
-                        }
-                        CampusPhotoSection(open: open)
-                        CampusBranchSection(open: open)
-                        ClubStrip(open: open)
                     }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28)
                 }
             }

@@ -7,6 +7,14 @@ struct EventSearchContent: View {
     @Binding var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
     private var events: [CampusEvent] { EventBrowsing.search(store.events, query: query, category: selectedCategory) }
+    private var organizers: [OrganizerProfile] {
+        let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !terms.isEmpty, selectedCategory == nil else { return [] }
+        return store.organizerDirectory.filter { profile in
+            [profile.organizer.name, profile.organizer.abbreviation, profile.organizer.campus, profile.overview ?? ""]
+                .contains { $0.localizedStandardContains(terms) }
+        }
+    }
 
     var body: some View {
         List {
@@ -22,10 +30,29 @@ struct EventSearchContent: View {
                     }
                 }.padding(.vertical, 6)
             }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+            if !organizers.isEmpty {
+                Section("Campus Organizers") {
+                    ForEach(organizers, id: \.organizer.id) { profile in
+                        NavigationLink {
+                            CategoryClubDetailView(type: .club(profile.organizer), open: open)
+                        } label: {
+                            HStack(spacing: 12) {
+                                OrganizerMark(profile: profile, event: store.index.organizers.first { $0.organizer.id == profile.organizer.id }, size: 44)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(profile.organizer.name).font(.brand(.subheadline, weight: .semibold))
+                                    if !profile.organizer.campus.isEmpty {
+                                        Text(profile.organizer.campus).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
+                                    }
+                                }
+                            }.padding(.vertical, 4)
+                        }.listRowBackground(Color.clear)
+                    }
+                }
+            }
             Text("\(events.count) \(events.count == 1 ? "event" : "events") found")
                 .font(.brand(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden)
-            if events.isEmpty {
+            if events.isEmpty && organizers.isEmpty {
                 AppEmptyState(title: "Nothing Here, Yet", message: "Try a different search or choose another category.", icon: .magnifyingGlass)
             } else {
                 ForEach(events) { event in EventRow(event: event) { open(event) } }

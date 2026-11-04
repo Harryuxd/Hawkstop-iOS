@@ -204,8 +204,8 @@ private struct CalendarDayCell: View {
     var body: some View {
         Button { select(date) } label: {
             VStack(spacing: 5) {
-                HStack(spacing: -4) {
-                    ForEach(Array(matches.lazy.filter { $0.source != nil }.prefix(2))) { event in
+                HStack(spacing: -10) {
+                    ForEach(Array(matches.lazy.filter { $0.source != nil }.prefix(4))) { event in
                         EventOrganizerLogo(event: event).frame(width: 18, height: 18)
                             .background(.white, in: Circle()).clipShape(Circle())
                     }

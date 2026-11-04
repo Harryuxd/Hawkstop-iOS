@@ -23,9 +23,11 @@ private enum EventNotice: String, Identifiable {
 struct EventDetailSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.eventSheet) private var sheet
     @Environment(VenueMapStore.self) private var maps
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 54
     @ScaledMetric(relativeTo: .headline) private var registrationHeight = 48
     @State private var notice: EventNotice?
@@ -46,13 +48,39 @@ struct EventDetailSheet: View {
                     EventPoster(event: event, maxPixelSize: 1200)
                         .frame(width: geometry.size.width, height: 370 + (reduceMotion ? 0 : max(offset, 0)))
                         .blur(radius: reduceMotion ? 0 : min(max(-offset * 0.08, 0), 30))
-                        // Contain the blur before feathering so it cannot bleed below the fade.
+                        .overlay(alignment: .top) {
+                            if !reduceTransparency { HeroEdgeBlur(top: true).frame(height: 120) }
+                        }
+                        .overlay(alignment: .bottom) {
+                            if !reduceTransparency { HeroEdgeBlur(top: false).frame(height: 190) }
+                        }
+                        // Contain both edge effects before feathering into the sheet backdrop.
                         .clipped()
                         .mask {
                             VStack(spacing: 0) {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .clear, location: 0),
+                                        .init(color: .white.opacity(0.6), location: 0.55),
+                                        .init(color: .white, location: 1)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 80)
                                 Color.white
-                                LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
-                                    .frame(height: 70)
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .white, location: 0),
+                                        .init(color: .white.opacity(0.65), location: 0.35),
+                                        .init(color: .white.opacity(0.2), location: 0.72),
+                                        .init(color: .clear, location: 0.96),
+                                        .init(color: .clear, location: 1)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 150)
                             }
                         }
                         .offset(y: reduceMotion ? 0 : -max(offset, 0))
@@ -70,9 +98,12 @@ struct EventDetailSheet: View {
                         .font(.brand(.caption)).foregroundStyle(.white.opacity(0.65))
                 }.padding(.horizontal, 24).padding(.bottom, 110)
             }
+            .padding(.top, sheet.topInset)
+            .eventSheetScroll()
         }
         .task(id: event.id) { event = await store.details(for: event) }
         .coordinateSpace(name: "detail")
+        .scrollIndicators(.hidden)
         .background { EventDetailBackdrop(event: event) }
         .overlay(alignment: .top) { toolbar }
         .overlay(alignment: .bottom) { floatingRegistration }
@@ -87,7 +118,7 @@ struct EventDetailSheet: View {
                 }
             }
         }
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .sensoryFeedback(.selection, trigger: isSaved)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
@@ -96,7 +127,7 @@ struct EventDetailSheet: View {
     private var toolbar: some View {
         HawkstopGlassGroup {
             HStack {
-                Button { dismiss() } label: {
+                Button { if sheet.isPresented { sheet.close() } else { dismiss() } } label: {
                     FASymbol("xmark").font(.brand(.headline)).frame(width: 28, height: 32)
                 }
                 .hawkstopGlassButton(shape: .circle)
@@ -106,7 +137,7 @@ struct EventDetailSheet: View {
                     Label("Share", symbol: "square.and.arrow.up").font(.brand(.subheadline, weight: .semibold)).frame(minHeight: 32)
                 }.hawkstopGlassButton()
             }
-        }.padding(.horizontal, 20).padding(.top, 18)
+        }.padding(.horizontal, 20).padding(.top, 18 + sheet.topInset)
     }
 
     private var quickActions: some View {
@@ -188,8 +219,6 @@ struct EventDetailSheet: View {
         VStack(alignment: .leading, spacing: 24) {
             aboutSection
             Divider().overlay(.white.opacity(0.12))
-            faqSection
-            Divider().overlay(.white.opacity(0.12))
             contactSection
         }.detailPanel()
     }
@@ -206,33 +235,6 @@ struct EventDetailSheet: View {
             Text("Check the original event listing for what to bring.")
                 .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.65))
         }
-    }
-
-    private var faqSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("FAQ").font(.brand(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-            DisclosureGroup("How do I register?") {
-                Text("Use the floating button to open the organizer’s original listing. Ticket availability is managed by the organizer there.")
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.top, 8)
-            }
-            DisclosureGroup("How much does it cost?") {
-                Text(event.priceLabel.isEmpty ? "Check the original listing for prices and any fees." : "The source listing shows \(event.priceLabel). Confirm the current price and any fees on the original listing.")
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.top, 8)
-            }
-            if event.hawkPoints > 0 {
-                Text("Hawk Points aren’t being issued in this preview.")
-                    .foregroundStyle(.white.opacity(0.75))
-            }
-            if let source = event.source, !source.registrationStatus.isEmpty {
-                Text("Ticket status at import: \(source.registrationStatus). Open the original listing for the latest availability.")
-                    .foregroundStyle(.white.opacity(0.65))
-            }
-        }
-        .font(.brand(.subheadline))
-        .tint(HawkstopColors.laurierGold)
-        .foregroundStyle(.white)
     }
 
     private var contactSection: some View {
@@ -290,7 +292,7 @@ struct EventDetailSheet: View {
         }
         .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))
         .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
-        .padding(.horizontal, 24).padding(.bottom, 18)
+        .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
         .accessibilityHint("Opens the organizer’s original listing and current ticket availability")
     }
 

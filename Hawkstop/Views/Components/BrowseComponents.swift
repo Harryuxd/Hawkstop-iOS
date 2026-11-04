@@ -54,7 +54,9 @@ private struct DatedEventSection: View {
         } header: {
             HStack(spacing: 8) {
                 Text(Calendar.current.isDateInToday(section.day) ? "Today" : section.day.formatted(.dateTime.weekday(.wide))).font(.brand(.subheadline, weight: .bold))
-                Text(section.day.formatted(.dateTime.month(.abbreviated).day())).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+                Text(Calendar.current.isDate(section.day, equalTo: .now, toGranularity: .year)
+                     ? section.day.formatted(.dateTime.month(.abbreviated).day())
+                     : section.day.formatted(.dateTime.month(.abbreviated).day().year())).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
             }.textCase(nil).padding(.vertical, 8)
         }
     }
@@ -63,23 +65,19 @@ private struct DatedEventSection: View {
 struct ClubStrip: View {
     @Environment(EventStore.self) private var store
     let open: (CampusEvent) -> Void
-    private var clubs: [CampusEvent] { store.index.organizers }
+    private var clubs: [OrganizerProfile] { store.organizerDirectory }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Campus Clubs").font(.brand(.title3, weight: .bold))
+            Text("Campus Organizers").font(.brand(.title3, weight: .bold))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 16) {
-                    ForEach(clubs) { event in
+                    ForEach(clubs, id: \.organizer.id) { profile in
                         NavigationLink {
-                            CategoryClubDetailView(type: .club(event.organizer), open: open)
+                            CategoryClubDetailView(type: .club(profile.organizer), open: open)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
-                                if event.source != nil {
-                                    EventOrganizerLogo(event: event).frame(width: 64, height: 64)
-                                        .background(.white, in: RoundedRectangle(cornerRadius: 16))
-                                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                                }
-                                Text(event.organizer.name).font(.brand(.caption, weight: .medium)).lineLimit(2)
+                                OrganizerMark(profile: profile, event: store.index.organizers.first { $0.organizer.id == profile.organizer.id })
+                                Text(profile.organizer.name).font(.brand(.caption, weight: .medium)).lineLimit(2)
                                     .multilineTextAlignment(.leading).frame(width: 92, alignment: .leading)
                             }
                         }.buttonStyle(.plain)

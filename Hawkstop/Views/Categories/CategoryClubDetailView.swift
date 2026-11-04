@@ -3,9 +3,9 @@ import MapKit
 import HawkstopKit
 
 public enum EntityDetailType: Hashable, Sendable {
-    case category(EventCategory), club(Organizer)
+    case category(EventCategory), club(Organizer), branch(CampusBranch)
     public var title: String {
-        switch self { case .category(let category): category.rawValue; case .club(let club): club.name }
+        switch self { case .category(let category): category.rawValue; case .club(let club): club.name; case .branch(let branch): branch.title }
     }
 }
 
@@ -16,30 +16,61 @@ public struct CategoryClubDetailView: View {
     @State private var query = ""
     @State private var selectedClub: Organizer?
     @State private var showingMap = false
+    @State private var eventPeriod = OrganizerEventPeriod.upcoming
+    private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
 
     public init(type: EntityDetailType, open: @escaping (CampusEvent) -> Void) {
         self.type = type; self.open = open
     }
-    private var allEvents: [CampusEvent] {
-        store.events.filter {
-            switch type {
-            case .category(let category): $0.categories.contains(category)
-            case .club(let club): $0.organizer.id == club.id
-            }
-        }.sorted { $0.startDate < $1.startDate }
+    private var club: Organizer? {
+        if case .club(let organizer) = type { organizer } else { nil }
     }
-    private var matchingEvents: [CampusEvent] { EventBrowsing.search(allEvents, query: query) }
+    private var branch: CampusBranch? {
+        if case .branch(let branch) = type { branch } else { nil }
+    }
+    private var organizerPage: RubricOrganizerPage? {
+        club.flatMap { store.organizerProfiles[$0.id] }
+    }
+    private var organizerProfile: OrganizerProfile? {
+        organizerPage?.profile ?? club.flatMap { club in store.organizerDirectory.first { $0.organizer.id == club.id } }
+    }
+    private var loadingOrganizer: Bool { club.map { store.loadingOrganizerIDs.contains($0.id) } ?? false }
+    private var organizerError: String? { club.flatMap { store.organizerErrors[$0.id] } }
+    private var allEvents: [CampusEvent] {
+        var merged = Dictionary((organizerPage?.events ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+        for event in store.events {
+            let matches: Bool
+            switch type {
+            case .category(let category): matches = event.categories.contains(category)
+            case .club(let club): matches = event.organizer.id == club.id
+            case .branch(let branch): matches = event.calendarBranch == branch
+            }
+            if matches { merged[event.id] = event }
+        }
+        return merged.values.sorted { $0.startDate < $1.startDate }
+    }
+    private var matchingEvents: [CampusEvent] {
+        let matches = EventBrowsing.search(allEvents, query: query)
+        guard !isCategory else { return matches }
+        return matches.filter { $0.isUpcoming() == (eventPeriod == .upcoming) }
+    }
+    private var eventSections: [EventDaySection] {
+        let sections = EventDaySection.group(matchingEvents)
+        guard !isCategory, eventPeriod == .past else { return sections }
+        return sections.reversed().map { EventDaySection(day: $0.day, events: Array($0.events.reversed())) }
+    }
     private var following: Bool {
         switch type {
         case .category(let category): store.followedCategoryIDs.contains(category.id)
         case .club(let club): store.followedIDs.contains(club.id)
+        case .branch(let branch): store.isFollowing(branch)
         }
     }
     private var isCategory: Bool { if case .category = type { true } else { false } }
     private var followTitle: String { isCategory ? (following ? "Subscribed" : "Subscribe") : (following ? "Following" : "Follow") }
     private var followAction: String { isCategory ? (following ? "Unsubscribe from" : "Subscribe to") : (following ? "Unfollow" : "Follow") }
     private var tint: Color {
-        switch type { case .category(let category): category.tint; case .club: HawkstopColors.laurierGold }
+        switch type { case .category(let category): category.tint; case .club, .branch: HawkstopColors.laurierPurple }
     }
     private var clubs: [CampusEvent] {
         var seen = Set<String>()
@@ -50,11 +81,13 @@ public struct CategoryClubDetailView: View {
         List {
             VStack(alignment: .leading, spacing: 24) {
                 header
+                if !isCategory { organizerDetails }
                 HStack(spacing: 12) {
                     Button {
                         switch type {
                         case .category(let category): store.toggleFollow(category)
                         case .club(let club): store.toggleFollow(club)
+                        case .branch(let branch): store.toggleFollow(branch)
                         }
                     } label: {
                         Label(followTitle, symbol: following ? "checkmark" : "plus")
@@ -68,9 +101,15 @@ public struct CategoryClubDetailView: View {
                         }.hawkstopGlassButton()
                     }
                 }
+                if !isCategory {
+                    UnderlineTabs(titles: OrganizerEventPeriod.allCases.map(\.rawValue), selection: Binding(
+                        get: { eventPeriod == .upcoming ? 0 : 1 },
+                        set: { eventPeriod = $0 == 0 ? .upcoming : .past }
+                    ))
+                }
                 if case .category = type, !clubs.isEmpty, query.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Clubs in this Category").font(.brand(.headline))
+                        Text("Organizers in this Category").font(.brand(.headline))
                         ForEach(clubs) { event in
                             Button { selectedClub = event.organizer } label: {
                                 HStack(spacing: 12) {
@@ -89,10 +128,12 @@ public struct CategoryClubDetailView: View {
                     }
                 }
             }.padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            if matchingEvents.isEmpty {
-                AppEmptyState(title: "Nothing Here, Yet", message: query.isEmpty ? "Follow along. New events will appear here." : "Try a different event, date, or location.", icon: .ticket)
+            if matchingEvents.isEmpty, loadingOrganizer {
+                EventListSkeleton(count: 3)
+            } else if matchingEvents.isEmpty {
+                AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket)
                     .listRowSeparator(.hidden).listRowBackground(Color.clear)
-            } else { DatedEventList(events: matchingEvents, open: open) }
+            } else { DatedEventList(sections: eventSections, open: open).id(isCategory ? "category" : eventPeriod.rawValue) }
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
         .background { CampusBackground() }
@@ -104,6 +145,83 @@ public struct CategoryClubDetailView: View {
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.interactively)
         .sensoryFeedback(.selection, trigger: following)
+        .task(id: club?.id) {
+            if let club { await store.loadOrganizer(club) }
+        }
+        .refreshable {
+            if let club { await store.loadOrganizer(club, force: true) }
+            else { await store.refresh(force: true) }
+        }
+    }
+
+    @ViewBuilder private var organizerDetails: some View {
+        if let overview = organizerProfile?.overview, !overview.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Overview").font(.brand(.headline))
+                ExpandableOverviewText(text: overview)
+            }
+        }
+        if let branch {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Overview").font(.brand(.headline))
+                ExpandableOverviewText(text: branch.summary)
+            }
+            Link(destination: branch.website) {
+                Label("Official calendar", systemImage: "arrow.up.right")
+                    .font(.brand(.caption, weight: .semibold))
+            }.hawkstopGlassButton()
+        }
+        if let profile = organizerProfile {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(profile.links, id: \.id) { link in
+                        Link(destination: link.url) {
+                            Group {
+                                if ["instagram", "facebook", "discord", "tiktok", "linkedin"].contains(link.id) {
+                                    Image("social-" + link.id)
+                                } else {
+                                    Image(systemName: link.id == "email" ? "envelope" : "link")
+                                }
+                            }
+                            .symbolRenderingMode(.monochrome)
+                            .font(.system(size: 20))
+                            .frame(width: 30, height: 30)
+                        }
+                        .hawkstopGlassButton(shape: .circle)
+                        .accessibilityLabel(link.title)
+                        .help(link.title)
+                    }
+                    Link(destination: profile.sourceURL) {
+                        Label("Organizer page", systemImage: "arrow.up.right")
+                            .font(.brand(.caption, weight: .semibold))
+                    }.hawkstopGlassButton()
+                }.padding(.vertical, 4)
+            }
+        }
+        if loadingOrganizer {
+            ProgressView("Loading organizer and event history").font(.brand(.caption))
+        }
+        if let error = organizerError, let club {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(error).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
+                Button("Retry") { Task { await store.loadOrganizer(club, force: true) } }
+                    .font(.brand(.caption, weight: .semibold)).hawkstopGlassButton()
+            }
+        }
+    }
+
+    private var emptyMessage: String {
+        if !query.isEmpty { return "Try a different event, date, or location." }
+        if branch == .residence || branch == .locus {
+            return "This branch’s event feed is not connected yet. Open its official calendar above."
+        }
+        if branch != nil {
+            return eventPeriod == .past ? "No past events are available for this branch yet." : "No upcoming events are listed for this branch yet."
+        }
+        if club?.id.hasPrefix("su-directory-") == true {
+            return "Event history is not linked in the Students’ Union directory. Use the organizer links above."
+        }
+        return !isCategory && eventPeriod == .past ? "No published past events are available for this organizer." : "Follow along. New events will appear here."
     }
 
     private var header: some View {
@@ -114,20 +232,15 @@ public struct CategoryClubDetailView: View {
                     RoundedRectangle(cornerRadius: 20).fill(tint.opacity(0.12))
                         .overlay(FAIcon(category.faIcon, size: 31, color: tint)).frame(width: 72, height: 72)
                 case .club:
-                    if let event = allEvents.first, event.source != nil {
-                        EventOrganizerLogo(event: event).frame(width: 72, height: 72)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 20))
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                    } else {
-                        RoundedRectangle(cornerRadius: 20).fill(tint.opacity(0.12))
-                            .overlay(FAIcon(.users, size: 31, color: tint)).frame(width: 72, height: 72)
-                    }
+                    OrganizerMark(profile: organizerProfile, event: allEvents.first, size: 72)
+                case .branch(let branch):
+                    CampusBranchMark(branch: branch, size: 72)
                 }
             }.accessibilityHidden(true)
             Text(type.title).font(.brand(.title, weight: .bold))
             HStack(spacing: 8) {
                 Text("\(allEvents.count) \(allEvents.count == 1 ? "event" : "events")")
-                if case .club(let club) = type { Text("·"); Text(club.campus) }
+                if let campus = organizerProfile?.organizer.campus ?? club?.campus, !campus.isEmpty { Text("·"); Text(campus) }
             }.font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
         }
     }
