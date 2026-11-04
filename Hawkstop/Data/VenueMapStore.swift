@@ -31,12 +31,12 @@ final class VenueMapStore {
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = venue.searchQuery
         request.resultTypes = .address
-        let search = MKLocalSearch(request: request)
+        let search = SearchBox(search: MKLocalSearch(request: request))
         do {
             let response = try await withTaskCancellationHandler {
-                try await search.start()
+                try await search.search.start()
             } onCancel: {
-                search.cancel()
+                search.search.cancel()
             }
             try Task.checkCancellation()
             guard let item = response.mapItems.first else {
@@ -68,4 +68,9 @@ final class VenueMapStore {
             if !success { self?.launchFailed = true }
         }
     }
+}
+
+/// Older SDKs don't mark `MKLocalSearch` Sendable; `cancel()` is safe to call from the cancellation handler.
+private struct SearchBox: @unchecked Sendable {
+    let search: MKLocalSearch
 }
