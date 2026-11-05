@@ -26,6 +26,7 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     public var templateID = "checker"
     /// Relative to Application Support/Hawkstop/created-posters, never a container-specific absolute path.
     public var posterFilename: String?
+    public var pexelsPhoto: PexelsPhoto?
 
     public init(now: Date = .now) {
         start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 900).rounded(.up) * 900)

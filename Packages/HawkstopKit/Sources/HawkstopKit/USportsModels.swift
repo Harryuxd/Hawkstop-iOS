@@ -25,7 +25,7 @@ public struct USportsGame: Codable, Hashable, Identifiable, Sendable {
     public var sport: String
     /// Presto sport path, e.g. `mbkb`, `wice`, `msoc`.
     public var sportPath: String
-    /// Presto season path, e.g. `2026-27` (or `2026-27p` for playoffs).
+    /// Presto season path, e.g. `2026-27` (or `2026-27c` for national championships).
     public var season: String
     public var start: Date
     public var hasTime: Bool
@@ -38,6 +38,8 @@ public struct USportsGame: Codable, Hashable, Identifiable, Sendable {
     public var isExhibition: Bool
     public var isPostseason: Bool
     public var boxScorePath: String?
+    /// Championship "Live stats" page (e.g. `/sports/wrugby/2026-27c/live`), for games with no Presto box score.
+    public var liveStatsPath: String?
     public var venue: String?
 
     public var phase: Phase {
@@ -52,11 +54,14 @@ public struct USportsGame: Codable, Hashable, Identifiable, Sendable {
 
     public var boxScoreURL: URL? { boxScorePath.flatMap { URL(string: $0, relativeTo: USportsClient.baseURL)?.absoluteURL } }
 
+    public var liveStatsURL: URL? { liveStatsPath.flatMap { URL(string: $0, relativeTo: USportsClient.baseURL)?.absoluteURL } }
+
     public func involves(teamID: String) -> Bool { away.teamID == teamID || home.teamID == teamID }
 
     public init(id: String, sport: String, sportPath: String, season: String, start: Date, hasTime: Bool, status: String,
                 away: USportsTeamLine, home: USportsTeamLine, isNeutral: Bool = false, isConference: Bool = false,
-                isExhibition: Bool = false, isPostseason: Bool = false, boxScorePath: String? = nil, venue: String? = nil) {
+                isExhibition: Bool = false, isPostseason: Bool = false, boxScorePath: String? = nil, liveStatsPath: String? = nil,
+                venue: String? = nil) {
         self.id = id
         self.sport = sport
         self.sportPath = sportPath
@@ -71,6 +76,7 @@ public struct USportsGame: Codable, Hashable, Identifiable, Sendable {
         self.isExhibition = isExhibition
         self.isPostseason = isPostseason
         self.boxScorePath = boxScorePath
+        self.liveStatsPath = liveStatsPath
         self.venue = venue
     }
 }

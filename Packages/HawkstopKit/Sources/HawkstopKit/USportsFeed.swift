@@ -101,6 +101,8 @@ public enum USportsParsing {
             guard teams.count == 2, !teams[0].0.name.isEmpty, !teams[1].0.name.isEmpty else { return nil }
             let status = first(#"cal-status[^>]*>(.*?)</div>"#, in: card.body)?.first.map(strip) ?? ""
             let box = first(#"href="(/sports/[^"]+/boxscores/[^"]+\.xml)""#, in: card.body)?.first
+            // Championship cards (rugby nationals) link "Live stats" to a `/live` page instead of a box score.
+            let livePage = box == nil ? first(#"href="(/sports/[^"]+/live[^"]*)""#, in: card.body)?.first : nil
             var start = calendar.date(from: parts) ?? day
             var hasTime = false
             if let time = clockTime(status), let date = date(year: parts.year!, month: parts.month!, day: parts.day!, time: time) {
@@ -117,7 +119,7 @@ public enum USportsParsing {
                 sport: decode(sportLink[2]).trimmingCharacters(in: .whitespacesAndNewlines), sportPath: sportLink[0], season: sportLink[1],
                 start: start, hasTime: hasTime, status: status, away: teams[0].0, home: teams[1].0,
                 isNeutral: neutral, isConference: card.classes.contains("conf"), isExhibition: card.classes.contains("exhibition"),
-                isPostseason: card.classes.contains("postseason"), boxScorePath: box
+                isPostseason: card.classes.contains("postseason"), boxScorePath: box, liveStatsPath: livePage
             )
         }
     }

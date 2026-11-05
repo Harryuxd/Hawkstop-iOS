@@ -110,6 +110,7 @@ private struct ScoreboardGameDetail: View {
         let score = data.score
         return VStack(spacing: 0) {
             // Equal-width sides keep the status centred and each score the same distance from it.
+            // The 48 pt minimum gives the 28 pt scores breathing room so custom-font descenders never touch the row edge.
             HStack(spacing: 12) {
                 HStack(spacing: 10) {
                     if shareURL != nil { Color.clear.frame(width: 44, height: 1) }
@@ -119,7 +120,7 @@ private struct ScoreboardGameDetail: View {
                         Text("\(score.awayScore!)").opacity(score.isFinal && !score.awayLeads ? 0.45 : 1)
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 48)
                 VStack(spacing: 0) {
                     Text(score.hasScores ? score.shortStatus : game.localTime).font(.brand(.headline)).lineLimit(1)
                     Text(game.start.formatted(.dateTime.month(.twoDigits).day(.twoDigits))).font(.brand(.caption)).foregroundStyle(.white.opacity(0.7))
@@ -133,7 +134,7 @@ private struct ScoreboardGameDetail: View {
                     TeamLogo(asset: game.homeAsset, url: game.home.logoURL, size: 44)
                     if let shareURL { GameShareButton(url: shareURL) }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 48)
             }
             .font(.brand(size: 28, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(.white)
             .padding(.horizontal, 16).padding(.top, card.topInset + 6).padding(.bottom, 10)
@@ -359,6 +360,8 @@ private struct ScoreboardGameDetail: View {
             }
             if let url = game.boxScoreURL {
                 Link("Full box score on usports.ca", destination: url).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.laurierGold).padding(.top, 6)
+            } else if let url = game.liveStatsURL {
+                Link("Live stats on usports.ca", destination: url).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.laurierGold).padding(.top, 6)
             }
         }.padding(.horizontal, 12).padding(.top, 8)
     }
@@ -537,6 +540,8 @@ private struct MatchListGameDetail: View {
             }
             if let url = game.boxScoreURL {
                 Link("Full box score on usports.ca", destination: url).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.laurierPurple)
+            } else if let url = game.liveStatsURL {
+                Link("Live stats on usports.ca", destination: url).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.laurierPurple)
             }
         }
     }

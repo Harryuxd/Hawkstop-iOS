@@ -15,6 +15,7 @@ from the live site are in `Tests/HawkstopKitTests/Fixtures/usports/`.
 | One team's season | same, with `?teamId=<id>` | HTML |
 | Box score | `/sports/<sport>/<season>/boxscores/<date>_<code>.xml` | HTML (despite `.xml`) |
 | Live score | `/action/sports/liveupdate?e=<eventId>&h=<hash>` | JSON |
+| Championship live hub | `/sports/<sport>/<season>c/live` (e.g. rugby `2026-27c`) | HTML shell + Google Apps Script iframe |
 | Championship broadcasts | `/Broadcasts/Broadcast_Info` | HTML table |
 
 `jsRendering=true` is not needed; the pages are complete without JavaScript.
@@ -69,6 +70,22 @@ Fields used:
 payload (`liveupdate-pregame.json`) was observed. In-progress field names come
 from the template JS; `status.complete` is a guess. Re-capture a payload during
 a live game and add it as a fixture.
+
+### Championship live pages (`/sports/<sport>/<season>c/live`)
+
+National-championship seasons use a `c` suffix (`wrugby/2026-27c`) and publish no
+Presto box scores, so there is no `/action/sports/liveupdate` feed. The `/live`
+page is a shell: JSON-LD `SportsEvent`s (one per game, with `?eid=` links that
+all render the same content) around a Google Apps Script iframe
+(`script.google.com/macros/s/.../exec?game=QF1`, "U SPORTS women's rugby game
+events"). The script exposes `getRugbyEvents` via `google.script.run`, which
+needs JavaScript, so the app does not call it.
+
+Live data still flows: the composite carries championship games with live
+scores and minute statuses ("53rd minute", Ottawa 14 at Guelph 22), finals and
+scheduled times, plus a "Live stats" link to the `/live` page (parsed into
+`USportsGame.liveStatsPath`, surfaced as "Live stats on usports.ca" when there
+is no box score). Play-by-play-level rugby events live only in that web page.
 
 ### Broadcasts
 

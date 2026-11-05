@@ -389,6 +389,10 @@ struct EventDetailSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Label(details.campuses.joined(separator: " · "), systemImage: "building.2")
             Label(details.audience, systemImage: "person.2")
+            if let credit = details.pexelsPhoto {
+                Link("Photo by " + credit.photographer + " on Pexels", destination: credit.photoURL)
+                    .font(.koho(.caption))
+            }
             if !details.whatToBring.isEmpty {
                 Text("What to Bring").font(.koho(.headline))
                 Text(details.whatToBring).font(.koho(.body))

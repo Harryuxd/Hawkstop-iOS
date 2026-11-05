@@ -98,9 +98,17 @@ private struct InfiniteMonthList: View {
     private func showToday() {
         isResetting = true
         let current = CalendarMonths.current
-        months = (-5..<5).map { CalendarMonths.month(offset: $0, from: current) }
+        let newMonths = (-5..<5).map { CalendarMonths.month(offset: $0, from: current) }
+        months = newMonths
         visibleMonth = current
-        scrollPosition.scrollTo(id: current, anchor: .top)
+        // Every month reserves the same fixed height, so jump by offset: id-based scrolling drops
+        // the request here because the LazyVStack hasn't laid out the replacement months yet, which
+        // landed the list on the wrong section and repeated taps walked between sections.
+        let y = CGFloat(newMonths.firstIndex(of: current) ?? 0) * CalendarMonths.height
+        DispatchQueue.main.async { scrollPosition.scrollTo(y: y) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [visibleMonth] in
+            if visibleMonth != current { scrollPosition.scrollTo(y: y) }
+        }
         DispatchQueue.main.async { isResetting = false }
     }
 

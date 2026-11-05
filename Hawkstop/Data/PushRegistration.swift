@@ -10,6 +10,10 @@ final class PushRegistration {
     private static let appKey = "090d9da7fbf8a6fb4b6b8dde4869bae32931a58535b99dfb"
     private static let syncedKey = "pushSyncedFollows"
 
+    static func authorize(_ request: inout URLRequest) {
+        request.setValue(appKey, forHTTPHeaderField: "X-Hawkstop-App")
+    }
+
     private var token: String?
     private var follows: Set<String> = []
     private var syncTask: Task<Void, Never>?

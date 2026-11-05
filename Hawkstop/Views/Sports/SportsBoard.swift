@@ -71,10 +71,15 @@ struct SportsBoard {
     init(events: [CampusEvent]) {
         fixtures = events.compactMap { event in event.athletics.map { SportsFixture(event: event, fixture: $0) } }
             .sorted { $0.start < $1.start }
+        // Season scope: the event cache keeps old months around, so only this season counts.
+        // Same September boundary as EventStore.refreshAthleticsSeason.
+        let calendar = Calendar.current
+        let year = calendar.component(.year, from: .now) - (calendar.component(.month, from: .now) < 8 ? 1 : 0)
+        let seasonStart = calendar.date(from: DateComponents(year: year, month: 9, day: 1)) ?? .distantPast
         var records: [String: SportsRecord] = [:]
         // Conference games only, as U SPORTS reports records; exhibitions would inflate them.
         for game in fixtures {
-            guard let result = game.result, game.fixture.isConference else { continue }
+            guard let result = game.result, game.fixture.isConference, game.start >= seasonStart else { continue }
             switch result.outcome {
             case .win: records[game.event.organizer.id, default: SportsRecord()].wins += 1
             case .loss: records[game.event.organizer.id, default: SportsRecord()].losses += 1

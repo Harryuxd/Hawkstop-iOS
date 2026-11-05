@@ -36,6 +36,35 @@ private func day(_ text: String) -> Date { USportsParsing.dayFormatter.date(from
     #expect(laurier.isConference)
 }
 
+@Test func compositeReadsChampionshipLiveGamesWithLiveStatsLinks() throws {
+    let html = """
+    <div class="card w-100 event-row postseason has-links event-box"><a href="/sports/wrugby/2026-27c/schedule" class="sport">Women's Rugby</a><div class="cal-status"><span class="fa fa-circle"></span><div class="inProgress">53rd minute</div></div>
+    <div class="list-events-participants team"><span class="team-name" title="#5 Ottawa">#5 Ottawa</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/za1o2gav2vvvw686.png"/><div class="event-result team-result"> 14 </div></div>
+    <div class="list-events-participants team"><span class="team-name" title="#4 Guelph"><span class="va text-muted fw-normal">at</span> #4 Guelph</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/vu2gvo31r17ts9sq.png"/><div class="event-result team-result">22</div></div>
+    <a aria-label="Quarterfinal: Live stats" href="/sports/wrugby/2026-27c/live"><span class="text">Live stats</span></a></div>
+    <div class="card w-100 event-row neutral postseason result has-links event-box"><a href="/sports/wrugby/2026-27c/schedule" class="sport">Women's Rugby</a><div class="cal-status">Final</div>
+    <div class="list-events-participants team"><span class="team-name" title="#7 Brock">#7 Brock</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/brock123.png"/><div class="event-result team-result">7</div></div>
+    <div class="list-events-participants team"><span class="team-name" title="#2 Victoria"><span class="va text-muted fw-normal">vs</span> #2 Victoria</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/vic456.png"/><div class="event-result team-result">52</div></div>
+    <a aria-label="Quarterfinal: Live stats" href="/sports/wrugby/2026-27c/live"><span class="text">Live stats</span></a></div>
+    <div class="card w-100 event-row neutral postseason has-links event-box"><a href="/sports/wrugby/2026-27c/schedule" class="sport">Women's Rugby</a><div class="cal-status">4:00 PM EST</div>
+    <div class="list-events-participants team"><span class="team-name" title="#8 UBC">#8 UBC</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/ubc789.png"/><div class="event-result team-result"></div></div>
+    <div class="list-events-participants team"><span class="team-name" title="#1 Queen's"><span class="va text-muted fw-normal">vs</span> #1 Queen's</span><img src="https://cdn.prestosports.com/action/cdn/logos/id/queens012.png"/><div class="event-result team-result"></div></div>
+    <a aria-label="Quarterfinal: Live stats" href="/sports/wrugby/2026-27c/live"><span class="text">Live stats</span></a></div>
+    """
+    let games = USportsParsing.composite(html, day: day("2026-11-04"))
+    #expect(games.count == 3)
+    let live = try #require(games.first { $0.away.name == "#5 Ottawa" })
+    #expect(live.phase == .live)
+    #expect(live.season == "2026-27c" && live.isPostseason && live.status == "53rd minute")
+    #expect(live.away.score == 14 && live.home.score == 22)
+    #expect(live.boxScorePath == nil)
+    #expect(live.liveStatsPath == "/sports/wrugby/2026-27c/live")
+    #expect(live.liveStatsURL?.absoluteString == "https://en.usports.ca/sports/wrugby/2026-27c/live")
+    #expect(games.first { $0.status == "Final" }?.phase == .final)
+    let upcoming = try #require(games.first { $0.away.name == "#8 UBC" })
+    #expect(upcoming.phase == .scheduled && upcoming.hasTime)
+}
+
 @Test func leagueScheduleRecoversDatesTeamsAndResults() throws {
     let games = USportsParsing.schedule(try fixture("schedule-mbkb.html"), sportPath: "mbkb", season: "2026-27")
     #expect(games.count >= 55)

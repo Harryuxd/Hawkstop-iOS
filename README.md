@@ -62,3 +62,11 @@ Add to Calendar uses EventKitUI’s system event editor. The user reviews the de
 
 
 All custom creation editors push inside the composer’s existing NavigationStack. Cover selection, description, location, tags, audience, requirements, and Start/End editing share the same cover-derived background and return via Back or Done. Native Photos remains the system picker. Draft restoration is loaded once per composer session, so returning from an editor cannot reset the active draft.
+
+## Pexels event covers
+
+The cover editor defaults to Photos with curated Pexels images, a debounced search field, explicit pagination, photographer links, and a prominent Pexels credit. Hawkstop Covers and Photos-library uploads remain available within the same navigation flow. Selecting a photo downloads a bounded-size JPEG into local poster storage before returning to the form; its provider/photographer metadata persists in the draft and event, with a credit link in the form and event details. Switching to an original cover or uploading a photo clears the previous provider credit.
+
+The app calls `GET /v1/covers/pexels?query=…&page=…` on the existing Hawkstop Worker. Empty queries use Pexels curated photos; nonempty queries use search. Results are normalized to photo/thumbnail URLs and credit metadata, with 24 results per page. Provider responses are cached for 24 hours, and failures/rate limits expose retry states. `PEXELS_API_KEY` is stored as a Worker secret, never in Swift source or the app bundle. Set it with `wrangler secret put PEXELS_API_KEY` in `Backend/notify-worker`, then deploy. No key belongs in this README or a checked-in config.
+
+Validation: `node --test Backend/notify-worker/tests/pexels.test.ts` checks normalization, upstream authorization, caching, URL host validation, pagination validation and rate-limit errors. Swift package tests check photo-credit persistence and compatibility with older drafts.

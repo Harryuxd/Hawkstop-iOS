@@ -1,3 +1,5 @@
+import { pexelsCovers } from "./pexels";
+
 /**
  * Hawkstop new-event notifier.
  *
@@ -10,6 +12,7 @@
 export interface Env {
   NOTIFY: KVNamespace;
   APP_KEY: string;
+  PEXELS_API_KEY?: string;
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
@@ -34,6 +37,8 @@ export default {
       return json({ ok: true, apns: apnsConfigured(env), tracked: seen ? JSON.parse(seen).length : 0 });
     }
     if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
+
+    if (url.pathname === "/v1/covers/pexels") return pexelsCovers(request, env);
 
     if (url.pathname === "/v1/devices" && request.method === "POST") {
       const body = (await request.json().catch(() => null)) as Partial<Device> | null;

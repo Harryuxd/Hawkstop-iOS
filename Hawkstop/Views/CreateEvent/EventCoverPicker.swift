@@ -86,67 +86,139 @@ struct EventCoverPicker: View {
     @State private var photo: PhotosPickerItem?
     @State private var loading = false
     @State private var error: String?
+    @State private var source = CoverSource.photos
+    @State private var pexels = PexelsCoverStore()
+    private enum CoverSource: String, CaseIterable { case photos = "Photos", covers = "Hawkstop Covers" }
     private var collections: [String] { ["Suggested", "Invites", "Food", "Games", "Party", "Seasonal", "Wellness", "Creative"] }
     private var templates: [EventCoverTemplate] {
         EventCoverTemplate.all.filter {
             (collection == "Suggested" || $0.collection == collection) && (query.isEmpty || ($0.title + $0.collection).localizedCaseInsensitiveContains(query))
         }
     }
+
     var body: some View {
         ScrollView {
-                VStack(spacing: 20) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(collections, id: \.self) { name in
-                                Button { collection = name } label: {
-                                    Text(name).font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 12)
-                                        .background(collection == name ? Color.primary.opacity(0.12) : .clear, in: Capsule())
-                                }.buttonStyle(.plain).accessibilityAddTraits(collection == name ? .isSelected : [])
-                            }
-                        }
-                    }
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
-                        ForEach(templates) { template in
-                            Button {
-                                draft.templateID = template.id
-                                draft.posterFilename = nil
-                                dismiss()
-                            } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    CoverArtwork(template: template).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
-                                    Text(template.collection).font(.brand(.subheadline, weight: .semibold))
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                    if templates.isEmpty { Text("No matching covers. Try another search.").foregroundStyle(.secondary) }
-                    Text("Original Hawkstop cover designs. Or use your own event artwork.").font(.brand(.caption)).foregroundStyle(.secondary)
-                }.padding(20)
-            }
-            .searchable(text: $query, prompt: "Search covers")
-            .navigationTitle("Add Cover Image").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 20) {
+                Picker("Cover source", selection: $source) {
+                    ForEach(CoverSource.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
+                if source == .photos { photoResults } else { templateResults }
+            }.padding(20)
+        }
+        .searchable(text: $query, prompt: source == .photos ? "Search Pexels photos" : "Search covers")
+        .navigationTitle("Add Cover Image").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(loading) } }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 10) {
+                if source == .photos {
+                    Link("Photos provided by Pexels", destination: URL(string: "https://www.pexels.com")!)
+                        .font(.brand(.caption, weight: .semibold))
+                }
                 PhotosPicker(selection: $photo, matching: .images) {
                     Text("Choose From Library").font(.brand(.headline))
                         .frame(maxWidth: .infinity).padding(18).foregroundStyle(.white).background(.black, in: Capsule())
-                }.disabled(loading).padding(20).background(.regularMaterial)
-            }
-            .task(id: photo) {
-                guard let photo else { return }
-                loading = true
-                defer { loading = false }
-                do {
-                    guard let data = try await photo.loadTransferable(type: Data.self),
-                          let image = UIImage(data: data),
-                          let thumbnail = await image.byPreparingThumbnail(ofSize: CGSize(width: 1600, height: 1600)),
-                          let jpeg = thumbnail.jpegData(compressionQuality: 0.88) else {
-                        error = "Couldn’t load that image. Try another photo."; return
+                }.disabled(loading)
+            }.padding(20).background(.regularMaterial)
+        }
+        .task(id: source.rawValue + "|" + query) {
+            if source == .photos { await pexels.search(query) }
+        }
+        .task(id: photo) {
+            guard let photo else { return }
+            loading = true
+            defer { loading = false }
+            do {
+                guard let data = try await photo.loadTransferable(type: Data.self),
+                      let image = UIImage(data: data),
+                      let thumbnail = await image.byPreparingThumbnail(ofSize: CGSize(width: 1600, height: 1600)),
+                      let jpeg = thumbnail.jpegData(compressionQuality: 0.88) else {
+                    error = "Couldn’t load that image. Try another photo."; return
+                }
+                draft.posterFilename = try CreatedEventsStorage.savePoster(jpeg)
+                draft.pexelsPhoto = nil
+                dismiss()
+            } catch { self.error = "Couldn’t save the cover. Please try again." }
+        }
+        .alert("Cover image", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
+        .overlay { if loading { ProgressView("Preparing cover…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20)) } }
+        .interactiveDismissDisabled(loading)
+    }
+
+    private var photoResults: some View {
+        VStack(spacing: 20) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
+                ForEach(pexels.photos) { photo in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button { Task { await select(photo) } } label: {
+                            RemoteImage(url: photo.thumbnailURL) { Color.white.opacity(0.1) }
+                                .frame(height: 160).frame(maxWidth: .infinity).clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 18))
+                        }.buttonStyle(.plain).disabled(loading).accessibilityLabel("Use photo: " + photo.alt)
+                        Link(destination: photo.photoURL) {
+                            Text("Photo by " + photo.photographer).font(.brand(.caption)).lineLimit(2)
+                        }.accessibilityLabel("Photo by " + photo.photographer + " on Pexels")
                     }
-                    draft.posterFilename = try CreatedEventsStorage.savePoster(jpeg)
-                    dismiss()
-                } catch { self.error = "Couldn’t save the cover. Please try again." }
+                }
             }
-            .alert("Cover image", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
+            if pexels.isLoading { ProgressView("Loading photos…").padding() }
+            if let error = pexels.error {
+                VStack(spacing: 10) {
+                    Text(error).font(.brand(.subheadline)).multilineTextAlignment(.center)
+                    Button("Try Again") { Task { if pexels.photos.isEmpty { await pexels.search(query) } else { await pexels.loadMore() } } }
+                }.padding()
+            } else if !pexels.isLoading && pexels.photos.isEmpty {
+                Text("No photos found. Try another search.").foregroundStyle(.secondary).padding()
+            }
+            if pexels.hasMore && !pexels.isLoading {
+                Button("Load More Photos") { Task { await pexels.loadMore() } }.padding(12)
+            }
+        }
+    }
+
+    private var templateResults: some View {
+        VStack(spacing: 20) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(collections, id: \.self) { name in
+                        Button { collection = name } label: {
+                            Text(name).font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 12)
+                                .background(collection == name ? Color.primary.opacity(0.12) : .clear, in: Capsule())
+                        }.buttonStyle(.plain).accessibilityAddTraits(collection == name ? .isSelected : [])
+                    }
+                }
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
+                ForEach(templates) { template in
+                    Button {
+                        draft.templateID = template.id
+                        draft.posterFilename = nil
+                        draft.pexelsPhoto = nil
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            CoverArtwork(template: template).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
+                            Text(template.collection).font(.brand(.subheadline, weight: .semibold))
+                        }
+                    }.buttonStyle(.plain)
+                }
+            }
+            if templates.isEmpty { Text("No matching covers. Try another search.").foregroundStyle(.secondary) }
+        }
+    }
+
+    private func select(_ photo: PexelsPhoto) async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        guard let image = await RemoteImageLoader.shared.image(for: photo.imageURL, maxPixelSize: 1600),
+              let jpeg = image.jpegData(compressionQuality: 0.9) else {
+            error = "Couldn’t download that photo. Please try again."; return
+        }
+        do {
+            let filename = try CreatedEventsStorage.savePoster(jpeg)
+            draft.posterFilename = filename
+            draft.pexelsPhoto = photo
+            dismiss()
+        } catch { self.error = "Couldn’t save the cover. Please try again." }
     }
 }

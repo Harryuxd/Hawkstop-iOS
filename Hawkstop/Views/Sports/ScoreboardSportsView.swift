@@ -77,10 +77,10 @@ struct ScoreboardSportsView: View {
                         emptyState
                     } else {
                         if !followed.isEmpty {
-                            section(title: "My Teams", symbol: "star.fill", organizer: nil, games: followed)
+                            section(title: "My Teams", symbol: "star.fill", organizer: nil, games: followed, showsDivider: !groups.isEmpty)
                         }
                         ForEach(groups) { group in
-                            section(title: group.sport, symbol: SportSymbol.name(for: group.sport), organizer: group.organizer, games: group.fixtures)
+                            section(title: group.sport, symbol: SportSymbol.name(for: group.sport), organizer: group.organizer, games: group.fixtures, showsDivider: group.id != groups.last?.id)
                         }
                     }
                 }
@@ -177,7 +177,7 @@ struct ScoreboardSportsView: View {
                     Button { present(.league(GameRoute(game: game))) } label: { AroundScoreRow(game: game) }.buttonStyle(.plain)
                     if game.id != section.games.last?.id { Divider().overlay(.white.opacity(0.08)).padding(.horizontal, 16) }
                 }
-                Divider().overlay(.white.opacity(0.1)).padding(.top, 6)
+                if section.id != sections.last?.id { Divider().overlay(.white.opacity(0.1)).padding(.top, 6) }
             }
         }
         .padding(.bottom, 8)
@@ -268,7 +268,7 @@ struct ScoreboardSportsView: View {
         }.frame(maxWidth: .infinity).padding(.vertical, 44)
     }
 
-    @ViewBuilder private func section(title: String, symbol: String, organizer: Organizer?, games: [SportsFixture]) -> some View {
+    @ViewBuilder private func section(title: String, symbol: String, organizer: Organizer?, games: [SportsFixture], showsDivider: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if let organizer {
@@ -284,7 +284,7 @@ struct ScoreboardSportsView: View {
                 if game.id != games.last?.id { Divider().overlay(.white.opacity(0.08)).padding(.horizontal, 16) }
             }
         }
-        .overlay(alignment: .bottom) { Divider().overlay(.white.opacity(0.1)) }
+        .overlay(alignment: .bottom) { if showsDivider { Divider().overlay(.white.opacity(0.1)) } }
     }
 
     private func sectionLabel(_ title: String, symbol: String, chevron: Bool) -> some View {

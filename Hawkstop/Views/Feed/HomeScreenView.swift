@@ -52,8 +52,6 @@ public struct HomeScreenView: View {
         let results = searching ? EventBrowsing.search(store.index.upcoming, query: query, category: category) : []
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                header
-                chips.padding(.top, -30).padding(.bottom, 12)
                 if searching {
                     searchResults(results)
                 } else if store.isLoadingFirstFeed {
@@ -80,6 +78,26 @@ public struct HomeScreenView: View {
             .padding(.bottom, 120)
         }
         .background(HomeScreenView.pageBackground.ignoresSafeArea())
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Pinned while the feed scrolls beneath it. The chips live in the same container,
+            // straddling the header's rounded bottom edge, so they always float on top of it.
+            // The page-colour backing keeps the rounded corners opaque as cards pass underneath.
+            VStack(spacing: 0) {
+                header
+                chips.padding(.top, -30).padding(.bottom, 12)
+            }
+            .background(HomeScreenView.pageBackground)
+        }
+        .overlay(alignment: .top) {
+            // The pinned header lives in the safe area, so the status-bar strip needs explicit
+            // paint; background overflow is clipped inside a safe-area inset. Purple-on-purple
+            // where it meets the header, and hit-testing stays with the header controls.
+            HawkstopColors.laurierPurple
+                .frame(height: 160)
+                .offset(y: -80)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh(force: true) }
         .toolbar(.hidden, for: .navigationBar)
@@ -143,8 +161,7 @@ public struct HomeScreenView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 46)
-        .homeSearchGlass()
-        .contentShape(Capsule())
+        .contentShape(Rectangle())
         .onTapGesture { searchFocused = true }
     }
 
@@ -382,16 +399,5 @@ struct HomeEventListView: View {
             .background { CampusBackground() }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
-    }
-}
-
-private extension View {
-    /// Liquid Glass on iOS 26 and later; a translucent white capsule before.
-    @ViewBuilder func homeSearchGlass() -> some View {
-        if #available(iOS 26, *) {
-            glassEffect(.regular.tint(.white.opacity(0.08)).interactive(), in: .capsule)
-        } else {
-            background(.white.opacity(0.14), in: Capsule())
-        }
     }
 }

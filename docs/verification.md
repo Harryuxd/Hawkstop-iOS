@@ -282,3 +282,12 @@ Simulator and signed iPhone builds passed. Visually checked the real featured ev
 - Loaded saved draft restoration only once per composer session, preventing navigation back from an editor from reloading a stale draft.
 - Simulator and signed iPhone builds passed. Visually checked Description and Add Cover Image pushed into the same sheet with matching backgrounds; Done returns to the form with values intact. Static inspection confirms no `.sheet` or `presentationDetents` remains in the custom form/editor views. `git diff --check` passed.
 - Installed and launched the updated build on Harry’s iPhone 15 Pro.
+
+### November 4, 2026 — Pexels cover search
+
+- Added curated Pexels browsing, debounced search, 24-photo pagination, empty/error/retry/loading states, per-photo credit links, and a prominent Pexels link to the existing pushed cover editor. Hawkstop Covers and Photos uploads remain available.
+- Selections download a bounded-size image into local JPEG storage before updating the draft. Photographer, photo page, provider image and photographer profile metadata persist with the draft/event and appear as a credit link in the form and event detail. Selecting an original template or uploading a photo clears previous Pexels credit metadata.
+- Added a provider proxy to the existing Hawkstop Worker, protected by its existing app-header check. It validates parameters and provider URL hosts, retains no provider credentials in app responses, caches public result pages for 24 hours, and handles provider limits/timeouts. Configured PEXELS_API_KEY as a Cloudflare Worker secret and deployed the Worker.
+- Three backend tests passed: upstream authorization/normalization/cache reuse, curated browsing and URL host filtering, invalid input/unconfigured provider/rate limit sanitization. All 64 Swift package tests passed, including photo credit round-trip and old-draft decoding.
+- Live deployed endpoint returned 24 photos and next-page availability for both curated browsing and a campus search, including photographer attribution. Simulator and signed iPhone builds passed. The fresh iPhone 18 Pro Max simulator's remote automation session timed out, so full UI photo selection was not verified in this run. Existing unrelated Icons.swift actor-isolation warnings appear on a full build; the new cover-picker warning was corrected.
+- Installed and launched the signed build on Harry’s iPhone 15 Pro. `git diff --check` passed.

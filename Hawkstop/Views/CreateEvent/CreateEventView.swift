@@ -41,6 +41,10 @@ struct CreateEventView: View {
                                 Image(systemName: "photo.badge.plus").font(.title2).padding(15).background(.regularMaterial, in: Circle()).padding(12)
                             }
                     }.buttonStyle(.plain).frame(maxWidth: .infinity).accessibilityLabel("Choose event cover")
+                    if let credit = draft.pexelsPhoto {
+                        Link("Photo by " + credit.photographer + " on Pexels", destination: credit.photoURL)
+                            .font(.brand(.caption)).frame(maxWidth: .infinity)
+                    }
                     TextField("Event Name", text: $draft.title, axis: .vertical)
                         .focused($focusedField, equals: "name")
                         .font(.brand(.title3, weight: .semibold)).lineLimit(1...2).padding(.horizontal, 16).padding(.vertical, 13).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
