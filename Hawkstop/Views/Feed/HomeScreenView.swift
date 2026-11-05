@@ -88,16 +88,6 @@ public struct HomeScreenView: View {
             }
             .background(HomeScreenView.pageBackground)
         }
-        .overlay(alignment: .top) {
-            // The pinned header lives in the safe area, so the status-bar strip needs explicit
-            // paint; background overflow is clipped inside a safe-area inset. Purple-on-purple
-            // where it meets the header, and hit-testing stays with the header controls.
-            HawkstopColors.laurierPurple
-                .frame(height: 160)
-                .offset(y: -80)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh(force: true) }
         .toolbar(.hidden, for: .navigationBar)
