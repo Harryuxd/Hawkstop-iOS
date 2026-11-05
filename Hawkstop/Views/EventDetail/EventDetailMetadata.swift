@@ -8,7 +8,7 @@ struct EventDetailMetadata: View {
         if venue.hasPhysicalLocation {
             VenueMapPreview(venue: venue, height: 190)
         } else {
-            Text(event.buildingName).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+            Text(event.buildingName).font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.68))
         }
     }
 }
@@ -27,8 +27,8 @@ struct EventDetailFacts: View {
                 factIcon("calendar")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(format(event.startDate, .dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.brand(.subheadline, weight: .semibold))
-                    Text(timeLabel).font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                        .font(.koho(.subheadline, weight: .semibold))
+                    Text(timeLabel).font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.68))
                 }
             }.accessibilityElement(children: .combine)
 
@@ -37,12 +37,12 @@ struct EventDetailFacts: View {
                     factIcon("globe.americas.fill")
                     VStack(alignment: .leading, spacing: 5) {
                         Text(venue.streetAddress.isEmpty ? event.buildingName : venue.name)
-                            .font(.brand(.subheadline, weight: .semibold))
+                            .font(.koho(.subheadline, weight: .semibold))
                             .lineLimit(1).truncationMode(.tail)
                         Text(locationSubtitle)
-                            .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                            .font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.68))
                         if let room = event.roomNumber ?? LaurierPlaces.room(in: event.venue, hints: [event.buildingName]).map({ "Room \($0)" }) {
-                            Text(room).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
+                            Text(room).font(.koho(.caption)).foregroundStyle(.white.opacity(0.6))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(minHeight: 44).contentShape(Rectangle())
@@ -57,7 +57,7 @@ struct EventDetailFacts: View {
 
     private func factIcon(_ symbol: String) -> some View {
         FASymbol(symbol)
-            .font(.brand(size: 27, weight: .regular))
+            .font(.koho(size: 27, weight: .regular))
             .foregroundStyle(.white.opacity(0.42))
             .frame(width: 32)
             .accessibilityHidden(true)
@@ -110,7 +110,7 @@ private struct DetailTagChip: View {
         let category = EventCategory(rawValue: tag)
         HStack(spacing: 7) {
             FAIcon(category?.faIcon ?? .icons, size: 13, color: .white).frame(width: 16)
-            Text(tag).font(.brand(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+            Text(tag).font(.koho(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .detailSurface(cornerRadius: 14)
@@ -138,7 +138,7 @@ private struct EventTagChip: View {
         } else {
             HStack(spacing: 5) {
                 FAIcon(.icons, size: 11, color: HawkstopColors.violet)
-                Text(tag).font(.brand(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
+                Text(tag).font(.koho(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
                 .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))

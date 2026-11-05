@@ -81,6 +81,21 @@ private func day(_ text: String) -> Date { USportsParsing.dayFormatter.date(from
     #expect(!live.hasStarted)
 }
 
+@Test func liveURLEncodesPlusInHash() {
+    let handle = USportsLiveHandle(eventID: "l5g1proc6x2saqwk", hash: "8krVfIHgbNhuFQXk9Rf+zsnD8QKvJYUz", isPregame: false, isFinal: false)
+    let url = USportsClient.liveURL(handle).absoluteString
+    #expect(url.hasSuffix("liveupdate?e=l5g1proc6x2saqwk&h=8krVfIHgbNhuFQXk9Rf%2BzsnD8QKvJYUz"))
+}
+
+@Test func liveJSONReadsRealInProgressFeed() throws {
+    let live = try USportsParsing.live(Data(try fixture("liveupdate-live.json").utf8))
+    #expect(live.hasStarted && !live.isComplete)
+    #expect(live.period == 1 && live.clock == "03:42")
+    #expect(live.away?.name == "Saint Mary's" && live.away?.score == 13 && live.away?.periods == ["13"])
+    #expect(live.home?.name == "Dalhousie" && live.home?.score == 12)
+    #expect(live.stats.first { $0.label == "Field Goal" }.map { [$0.away, $0.home] } == ["5-9", "4-9"])
+}
+
 @Test func liveJSONReadsScoresPeriodsAndClock() throws {
     let json = #"""
     {"data":"{\"team\":[{\"vh\":\"V\",\"name\":\"McMaster\",\"record\":\"3-1\",\"linescore\":{\"score\":\"41\",\"lineprd\":[{\"prd\":\"1\",\"score\":\"20\"},{\"prd\":\"2\",\"score\":\"21\"}]},\"totals\":{\"stats\":{\"fgm\":\"15\",\"fga\":\"30\",\"treb\":\"19\"}}},{\"vh\":\"H\",\"name\":\"Laurier\",\"linescore\":{\"score\":\"44\",\"lineprd\":[{\"prd\":\"1\",\"score\":\"24\"},{\"prd\":\"2\",\"score\":\"20\"}]},\"totals\":{\"stats\":{\"fgm\":\"17\",\"fga\":\"33\",\"treb\":\"22\"}}}],\"status\":{\"period\":\"3\",\"clock\":\"07:12\"},\"network\":{\"statusCode\":\"1\"}}"}

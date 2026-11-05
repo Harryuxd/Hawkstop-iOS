@@ -36,6 +36,13 @@ struct HawkstopApp: App {
                 .environment(usports)
                 .tint(HawkstopColors.laurierGold)
                 .task { await store.startPushSync() }
+                #if DEBUG
+                .task {
+                    // `-HawkstopWeatherProbe YES` prints one WeatherKit round trip for diagnosing entitlement issues.
+                    guard UserDefaults.standard.bool(forKey: "HawkstopWeatherProbe") else { return }
+                    await EventWeatherCache.probe()
+                }
+                #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Self.scheduleRefresh() }

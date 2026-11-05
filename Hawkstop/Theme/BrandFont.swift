@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Helvetica Neue, the app's typeface. It ships with iOS, so nothing is bundled; weights are resolved
-/// to a face by PostScript name because iOS has no Semibold/Heavy/Black cut for `Font.weight(_:)` to find.
+/// KoHo, the app's typeface, bundled from Google Fonts under the SIL OFL (see `KoHo-OFL.txt`). Weights resolve to a
+/// face by PostScript name; only Regular, Medium, SemiBold and Bold ship, so lighter weights and italics use Regular.
 enum BrandFont {
     @MainActor private static let didConfigure: Bool = {
         if let title = UIFont(name: name(for: .semibold), size: 17), let large = UIFont(name: name(for: .bold), size: 34) {
@@ -17,12 +17,10 @@ enum BrandFont {
 
     static func name(for weight: Font.Weight, italic: Bool = false) -> String {
         switch weight {
-        case .ultraLight: italic ? "HelveticaNeue-UltraLightItalic" : "HelveticaNeue-UltraLight"
-        case .thin: italic ? "HelveticaNeue-ThinItalic" : "HelveticaNeue-Thin"
-        case .light: italic ? "HelveticaNeue-LightItalic" : "HelveticaNeue-Light"
-        case .medium, .semibold: italic ? "HelveticaNeue-MediumItalic" : "HelveticaNeue-Medium"
-        case .bold, .heavy, .black: italic ? "HelveticaNeue-BoldItalic" : "HelveticaNeue-Bold"
-        default: italic ? "HelveticaNeue-Italic" : "HelveticaNeue"
+        case .medium: "KoHo-Medium"
+        case .semibold: "KoHo-SemiBold"
+        case .bold, .heavy, .black: "KoHo-Bold"
+        default: "KoHo-Regular"
         }
     }
 
@@ -45,18 +43,18 @@ enum BrandFont {
 }
 
 extension String {
-    /// Helvetica Neue draws the narrow no-break space iOS puts before AM/PM with no width ("4:07PM").
+    /// Custom faces draw the narrow no-break space iOS puts before AM/PM with no width ("4:07PM").
     var brandSpacing: String { replacingOccurrences(of: "\u{202F}", with: " ") }
 }
 
 extension Font {
-    /// Helvetica Neue at a text style's size, scaling with Dynamic Type. `design` is accepted to mirror `Font.system`.
+    /// KoHo at a text style's size, scaling with Dynamic Type. `design` is accepted to mirror `Font.system`.
     static func brand(_ style: Font.TextStyle, design: Font.Design? = nil, weight: Font.Weight? = nil) -> Font {
         let metrics = BrandFont.metrics(style)
         return .custom(BrandFont.name(for: weight ?? metrics.weight), size: metrics.size, relativeTo: style)
     }
 
-    /// Helvetica Neue at a fixed size, mirroring `Font.system(size:weight:design:)`.
+    /// KoHo at a fixed size, mirroring `Font.system(size:weight:design:)`.
     static func brand(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design? = nil) -> Font {
         .custom(BrandFont.name(for: weight), fixedSize: size)
     }

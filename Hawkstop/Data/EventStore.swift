@@ -4,7 +4,16 @@ import HawkstopKit
 
 @MainActor @Observable
 final class EventStore {
-    private(set) var events: [CampusEvent] { didSet { index = EventIndex(events) } }
+    /// Every loaded event; `events` and `index` are the slice for the chosen campus.
+    private(set) var allEvents: [CampusEvent] { didSet { applyCampus() } }
+    private(set) var events: [CampusEvent] = []
+    var campus: HomeCampus = HomeCampus(rawValue: UserDefaults.standard.string(forKey: "homeCampus") ?? "") ?? .all {
+        didSet {
+            guard campus != oldValue else { return }
+            UserDefaults.standard.set(campus.rawValue, forKey: "homeCampus")
+            applyCampus()
+        }
+    }
     private(set) var index = EventIndex()
     private(set) var isRefreshing = false
     private(set) var isLoadingSeason = false
@@ -15,6 +24,7 @@ final class EventStore {
     private var detailedAt: [String: Date] = [:]
     private(set) var loadingDetailIDs: Set<String> = []
     private var knownTags: [String: CampusEvent] = [:]
+    private(set) var createdDrafts: [EventDraft] = []
     private var remoteEvents: [CampusEvent] = []
     @ObservationIgnored private let bundled: [CampusEvent]
     @ObservationIgnored private let cache = EventCacheWriter()
@@ -42,7 +52,7 @@ final class EventStore {
                 profiles[host.id] = OrganizerProfile(organizer: host.organizer, logoURL: host.logoURL, sourceURL: source)
             }
         }
-        return profiles.values.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
+        return profiles.values.filter { campus.includes($0.organizer) }.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
     }
     private(set) var savedIDs: Set<String>
     private(set) var followedIDs: Set<String>
@@ -66,7 +76,7 @@ final class EventStore {
             contentError = "Couldn’t load the event preview."
         }
         self.bundled = bundled
-        events = bundled
+        allEvents = bundled
         savedIDs = Set(defaults.stringArray(forKey: "savedEventIDs") ?? [])
         followedIDs = Set(defaults.stringArray(forKey: "followedOrganizerIDs") ?? [])
         followedCategoryIDs = Set(defaults.stringArray(forKey: "followedCategoryIDs") ?? [])
@@ -84,8 +94,9 @@ final class EventStore {
             directoryProfiles = snapshot.directory
             organizerProfiles = snapshot.pages
         }
-        events = merged()
-        index = EventIndex(events)
+        createdDrafts = CreatedEventsStorage.read([EventDraft].self, name: "created-events.json") ?? []
+        allEvents = merged()
+        applyCampus()
     }
 
     private static var cacheURL: URL {
@@ -187,14 +198,14 @@ final class EventStore {
                     errors.insert(source)
                     continue
                 }
-                events = merged()
+                allEvents = merged()
             }
         }
         cache.write(remoteEvents, to: Self.cacheURL)
         if general { Task { await loadLaurierPages() } }
         if union { Task { await loadUnionDetails() } }
         if general || union {
-            let events = events, saved = savedEvents, followed = followedIDs
+            let events = allEvents, saved = savedEvents, followed = followedIDs
             Task {
                 // Once the notifier has this device, it sends new-event pushes; local alerts would duplicate them.
                 if !PushRegistration.shared.isActive {
@@ -217,7 +228,7 @@ final class EventStore {
         isLoadingPages = true
         defer { isLoadingPages = false }
         var seen = Set<String>()
-        var pending = events.filter { $0.calendarBranch == .laurier && $0.isUpcoming() }
+        var pending = allEvents.filter { $0.calendarBranch == .laurier && $0.isUpcoming() }
             .compactMap(\.source?.url)
             .filter { laurierPages[$0.absoluteString] == nil && seen.insert($0.absoluteString).inserted }
             .prefix(limit)
@@ -278,12 +289,12 @@ final class EventStore {
         let detailed = Dictionary(batch.map { ($0.id, restoreKnownTags($0)) }, uniquingKeysWith: { _, latest in latest })
         for id in detailed.keys { detailedAt[id] = .now }
         remoteEvents = remoteEvents.map { detailed[$0.id] ?? $0 }
-        events = merged()
+        allEvents = merged()
     }
 
     private func applyLaurierPages() {
         remoteEvents = remoteEvents.map(withPage)
-        events = merged()
+        allEvents = merged()
         cache.write(remoteEvents, to: Self.cacheURL)
         if let data = try? JSONEncoder().encode(laurierPages) { try? data.write(to: Self.pagesURL, options: .atomic) }
     }
@@ -292,8 +303,29 @@ final class EventStore {
     private func merged() -> [CampusEvent] {
         var seen = Set<String>()
         remoteEvents = remoteEvents.reversed().filter { seen.insert($0.id).inserted }.reversed()
-        return (fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents)
+        return (fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) })
             .sorted { $0.startDate < $1.startDate }
+    }
+
+    func saveCreatedEvent(_ draft: EventDraft) throws -> CampusEvent {
+        var updated = createdDrafts.filter { $0.id != draft.id }
+        updated.append(draft)
+        try CreatedEventsStorage.write(updated, name: "created-events.json")
+        createdDrafts = updated
+        allEvents = merged()
+        return draft.event(posterURL: CreatedEventsStorage.posterURL(draft.posterFilename))
+    }
+
+    func deleteCreatedEvent(_ id: String) throws {
+        let updated = createdDrafts.filter { "created-" + $0.id != id }
+        try CreatedEventsStorage.write(updated, name: "created-events.json")
+        createdDrafts = updated
+        savedIDs.remove(id)
+        registeredIDs.remove(id)
+        defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+        defaults.set(Array(registeredIDs).sorted(), forKey: "registeredEventIDs")
+        allEvents = merged()
+        updateReminders()
     }
 
     private func restoreKnownTags(_ incoming: CampusEvent) -> CampusEvent {
@@ -339,18 +371,18 @@ final class EventStore {
                 laurierPages[url.absoluteString] = page
                 applyLaurierPages()
             }
-            return events.first { $0.id == event.id } ?? withPage(event)
+            return allEvents.first { $0.id == event.id } ?? withPage(event)
         }
         guard event.id.hasPrefix("rubric-"), detailedAt[event.id].map({ Date.now.timeIntervalSince($0) < 900 }) != true else {
-            return events.first { $0.id == event.id } ?? organizerProfiles[event.organizer.id]?.events.first { $0.id == event.id } ?? event
+            return allEvents.first { $0.id == event.id } ?? organizerProfiles[event.organizer.id]?.events.first { $0.id == event.id } ?? event
         }
         loadingDetailIDs.insert(event.id)
         defer { loadingDetailIDs.remove(event.id) }
         do {
             let detailed = restoreKnownTags(try await RubricEventsFeed.fetchDetails(for: event))
-            if let index = events.firstIndex(where: { $0.id == detailed.id }) {
+            if let index = allEvents.firstIndex(where: { $0.id == detailed.id }) {
                 remoteEvents.removeAll { $0.id == detailed.id }; remoteEvents.append(detailed)
-                events[index] = detailed
+                allEvents[index] = detailed
             }
             if let page = organizerProfiles[event.organizer.id] {
                 organizerProfiles[event.organizer.id] = RubricOrganizerPage(profile: page.profile,
@@ -363,8 +395,14 @@ final class EventStore {
         } catch { return event }
     }
 
+    /// Athletics stays on every campus: the Golden Hawks play for the whole university.
+    private func applyCampus() {
+        events = campus == .all ? allEvents : allEvents.filter { $0.athletics != nil || campus.includes($0.organizer) }
+        index = EventIndex(events)
+    }
+
     var savedEvents: [CampusEvent] { events.filter { savedIDs.contains($0.id) } }
-    var registeredEvents: [CampusEvent] { events.filter { registeredIDs.contains($0.id) } }
+    var registeredEvents: [CampusEvent] { allEvents.filter { registeredIDs.contains($0.id) } }
 
     func isRegistered(for event: CampusEvent) -> Bool {
         registeredIDs.contains(event.id)

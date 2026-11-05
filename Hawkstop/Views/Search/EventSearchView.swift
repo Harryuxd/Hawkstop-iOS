@@ -6,7 +6,7 @@ struct EventSearchContent: View {
     let query: String
     @Binding var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
-    private var events: [CampusEvent] { EventBrowsing.search(store.events, query: query, category: selectedCategory) }
+    private var events: [CampusEvent] { EventBrowsing.search(store.index.upcoming, query: query, category: selectedCategory) }
     private var organizers: [OrganizerProfile] {
         let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !terms.isEmpty, selectedCategory == nil else { return [] }

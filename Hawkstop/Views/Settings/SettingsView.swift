@@ -37,6 +37,9 @@ struct SettingsView: View {
                 NavigationLink { PermissionsView() } label: { SettingsRow(title: "Permissions", icon: .shield, color: .green) }
                 NavigationLink { AppearancePreferencesView() } label: { SettingsRow(title: "Appearance", icon: .palette, color: .pink) }
             }
+            Section("More") {
+                NavigationLink { EventTicketsView() } label: { SettingsRow(title: "Event Tickets", icon: .ticket, color: .orange) }
+            }
             Section("Resources") {
                 NavigationLink { SupportView() } label: { SettingsRow(title: "Contact & Support", icon: .envelope, color: .blue) }
                 NavigationLink { AboutHawkstopView() } label: { SettingsRow(title: "About Hawkstop", icon: .star, color: HawkstopColors.laurierGold) }
@@ -152,7 +155,7 @@ private struct PermissionsView: View {
     var body: some View {
         Form {
             Section("Maps") { Text("Explore event venues and open walking directions in Apple Maps. Your current location isn't required.") }
-            Section("Calendar") { Text("The Calendar tab shows campus events within Hawkstop. It doesn't read your personal calendars.") }
+            Section("Calendar") { Text("Add to Calendar opens Apple’s event editor so you can review and save an event. Hawkstop doesn’t read your personal calendars.") }
             Section { SystemSettingsButton(title: "Open Hawkstop Settings") }
         }.navigationTitle("Permissions").navigationBarTitleDisplayMode(.inline)
     }

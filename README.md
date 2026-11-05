@@ -33,11 +33,11 @@ The running app refreshes three public sources automatically: Laurier’s publis
 
 Posters and organizer/team logos are separate remote fields. Uploaded source posters use aspect fill; missing posters use an organizer placeholder or athletics matchup with official Laurier/opponent marks. Rubric’s stock patterns are excluded. No actual poster is fabricated when a source supplies none. Rubric loads all listing pages, enriches the first 20 nearby events, and fetches further details on tap. The public endpoints have no guaranteed integration contract, so failures retain available cached data. Investigation records are in `docs/general-feed-investigation.md`, `docs/athletics-feed-investigation.md`, and `docs/rubric-feed-investigation.md`.
 
-Attendance and rewards are not fabricated for imported events. The floating source button opens the organizer’s event or ticket page. Share opens a poster preview sheet with Messages, WhatsApp, poster export, Copy URL and native More sharing options. Calendar sync and authentication are still unconnected; saved events and follows remain device-local.
+Attendance and rewards are not fabricated for imported events. The floating source button opens the organizer’s event or ticket page. Share opens a poster preview sheet with Messages, WhatsApp, poster export, Copy URL and native More sharing options. Add to Calendar opens Apple’s prefilled event editor without reading personal calendars. Authentication remains unconnected; saved events and follows remain device-local.
 
 Campus Organizers uses the independent Rubric society directory plus an official Students’ Union club snapshot, including organizers without upcoming events. Organizer pages load overview text, published social/contact links and Upcoming/Past event history on demand, cached separately from the main event feed. See `docs/rubric-organizer-investigation.md` for source contracts and coverage limits.
 
-Next: add account authentication, confirmed registration, EventKit integrations and richer campus wayfinding. Add final brand artwork and an app icon before distribution.
+Next: add account authentication, shared organizer publishing, confirmed registration and richer campus wayfinding. Add final brand artwork and an app icon before distribution.
 
 ## Current UI navigation (November 3, 2026)
 
@@ -48,3 +48,17 @@ The profile avatar opens native grouped Settings with local profile editing, app
 Discover campus branches open shared event detail pages with an overview, official calendar link, outline Follow control and Upcoming/Past underline tabs. Branch follows persist using reserved `campus-branch-{rawValue}` IDs and include that branch’s upcoming events in Home’s Following feed. Organizer and branch overview text starts at four lines and expands or collapses when tapped.
 
 Event details present as a full-screen cover with the supplied Full-Screen-Sheet example’s distance/velocity pull-down behavior. At the scroll top, the event follows a downward drag and either snaps back or dismisses; scrolling within the event remains independent. During a pull, the fixed-size event surface scales down into a rounded card over a stationary, dimmed presenting page. Its canvas and corner radius stay constant, and a continuous resistance curve keeps the bottom edge visible without changing crop height. The card returns to full size on a cancelled pull; the presenting page is never transformed. Share and organizer panels remain native nested sheets. The implementation supports iOS 17+, respects Reduce Motion, and keeps Close and VoiceOver escape actions.
+
+
+## Local event creation — November 4, 2026
+
+Discover’s + button opens Your Events, with Create, Edit, and Delete. Residence and LOCUS / FYLP branch pages also have a + shortcut. The composer uses a cover-tinted background, compact fields, grouped Start/End rows with wheel pickers, and pushed editors within one navigation flow inspired by the supplied Luma screenshots, with the campus-specific fields from the supplied Figma screenshot. It supports multiple campuses, in-person/virtual/hybrid attendance, RSVP with an external registration link, building/room, formatting controls, multiple tags/categories, target audience, what to bring, and an Instagram reference. Times use America/Toronto.
+
+The cover picker contains twelve original vector designs in themed collections, searchable by theme, plus Photos uploads. Artwork is stored as a JPEG in Application Support; no external image service or API key is needed. Created events and drafts are stored separately from imported feed caches. Local events appear in their branch, normal feed/search/calendar, and Following when the branch is followed. Saved-event notifications use the existing reminder system. Creating an event does not publish it to other devices, award points, or confirm a registration. Local events without a registration link use Add to Calendar as their primary action.
+
+Draft changes save locally, with Restore Draft on reopening. Edits are saved only when confirmed. The Your Events list provides deletion confirmation. Stored poster filenames are relative to the app’s Application Support folder so restored records do not depend on a previous container path.
+
+Add to Calendar uses EventKitUI’s system event editor. The user reviews the details, chooses a calendar, and saves or cancels. TBA entries use all-day dates with an explicit note; timed listings with no end use an editable one-hour suggestion with a note. This is a calendar export, not ongoing calendar synchronization.
+
+
+All custom creation editors push inside the composer’s existing NavigationStack. Cover selection, description, location, tags, audience, requirements, and Start/End editing share the same cover-derived background and return via Back or Done. Native Photos remains the system picker. Draft restoration is loaded once per composer session, so returning from an editor cannot reset the active draft.

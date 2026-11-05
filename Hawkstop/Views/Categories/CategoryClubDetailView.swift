@@ -27,6 +27,7 @@ public struct CategoryClubDetailView: View {
     private var club: Organizer? {
         if case .club(let organizer) = type { organizer } else { nil }
     }
+    @State private var creatingEvent = false
     private var branch: CampusBranch? {
         if case .branch(let branch) = type { branch } else { nil }
     }
@@ -129,21 +130,30 @@ public struct CategoryClubDetailView: View {
                 if case .category = type, !clubs.isEmpty, query.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Organizers in this Category").font(.brand(.headline))
-                        ForEach(clubs) { event in
-                            Button { selectedClub = event.organizer } label: {
-                                HStack(spacing: 12) {
-                                    if event.source != nil {
-                                        EventOrganizerLogo(event: event).frame(width: 40, height: 40)
-                                            .background(.white, in: Circle())
-                                            .clipShape(Circle())
-                                    }
-                                    Text(event.organizer.name).font(.brand(.subheadline, weight: .medium))
-                                        .foregroundStyle(HawkstopColors.textPrimary)
-                                    Spacer()
-                                    FAIcon(.chevronRight, size: 11, color: HawkstopColors.textSecondary)
-                                }.padding(.vertical, 6).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHGrid(rows: Array(repeating: GridItem(.fixed(52), spacing: 10), count: min(3, clubs.count)), spacing: 20) {
+                                ForEach(clubs) { event in
+                                    Button { selectedClub = event.organizer } label: {
+                                        HStack(spacing: 12) {
+                                            if event.source != nil {
+                                                EventOrganizerLogo(event: event).frame(width: 40, height: 40)
+                                                    .background(.white, in: Circle())
+                                                    .clipShape(Circle())
+                                            }
+                                            Text(event.organizer.name).font(.brand(.subheadline, weight: .medium))
+                                                .foregroundStyle(HawkstopColors.textPrimary)
+                                                .lineLimit(2).multilineTextAlignment(.leading)
+                                            Spacer(minLength: 0)
+                                        }
+                                        .frame(width: 230, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                            .scrollTargetLayout()
                         }
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollClipDisabled()
                     }
                 }
             }.padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
@@ -160,6 +170,12 @@ public struct CategoryClubDetailView: View {
         .background { CampusBackground() }
         .navigationTitle(type.title).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar { if branch == .residence || branch == .locus {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { creatingEvent = true } label: { Image(systemName: "plus") }.accessibilityLabel("Create event")
+            }
+        } }
+        .sheet(isPresented: $creatingEvent) { CreateEventView(branch: branch ?? .residence) { _ in } }
         .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), open: open) }
         .navigationDestination(isPresented: $showingMap) { EntityEventMap(events: allEvents) }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt)
@@ -271,7 +287,7 @@ public struct CategoryClubDetailView: View {
     private var emptyMessage: String {
         if !query.isEmpty { return "Try a different event, date, or location." }
         if branch == .residence || branch == .locus {
-            return "This branch’s event feed is not connected yet. Open its official calendar above."
+            return "No events yet. Use + to create an event on this iPhone, or open the official calendar above."
         }
         if branch != nil {
             return eventPeriod == .past ? "No past events are available for this branch yet." : "No upcoming events are listed for this branch yet."

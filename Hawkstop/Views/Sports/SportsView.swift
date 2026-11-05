@@ -40,7 +40,8 @@ struct SportsView: View {
             switch variant {
             // The scoreboard attaches its own `.refreshable` so the action doesn't leak into the game sheet's scroll views.
             case .scoreboard: ScoreboardSportsView(board: board, isLoading: isLoading, open: open)
-            case .matchList: MatchListSportsView(board: board, isLoading: isLoading, open: open).refreshable { await store.refresh(force: true) }
+            // The match list refreshes only its games list, so the week calendar above stays horizontal-only.
+            case .matchList: MatchListSportsView(board: board, isLoading: isLoading, open: open)
             case .hybrid: HybridSportsView(board: board, isLoading: isLoading, open: open).refreshable { await store.refresh(force: true) }
             }
         }

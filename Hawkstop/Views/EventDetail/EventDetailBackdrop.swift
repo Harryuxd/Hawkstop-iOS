@@ -9,7 +9,7 @@ struct EventDetailBackdrop: View {
         GeometryReader { geometry in
             ZStack {
                 HawkstopColors.backgroundDark
-                if !reduceTransparency, event.source != nil {
+                if !reduceTransparency, (event.source != nil || event.authoredDetails != nil) {
                     EventPoster(event: event)
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .blur(radius: 70, opaque: true)

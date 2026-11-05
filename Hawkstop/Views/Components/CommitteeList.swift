@@ -12,25 +12,37 @@ struct CommitteeList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.brand(.headline)).foregroundStyle(primary).accessibilityAddTraits(.isHeader)
-            ForEach(members) { member in
-                HStack(spacing: 12) {
-                    Text(initials(member.name))
-                        .font(.brand(.caption, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(avatarFill, in: Circle())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(member.name).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(primary)
-                        if !member.role.isEmpty {
-                            Text(member.role).font(.brand(.caption)).foregroundStyle(secondary)
-                        }
+            if members.count <= 3 {
+                ForEach(members) { row($0) }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 3), spacing: 20) {
+                        ForEach(members) { row($0).frame(width: 230, alignment: .leading) }
                     }
-                    Spacer(minLength: 0)
+                    .scrollTargetLayout()
                 }
-                .accessibilityElement(children: .combine)
+                .scrollTargetBehavior(.viewAligned)
             }
         }
+    }
+
+    private func row(_ member: OrganizerMember) -> some View {
+        HStack(spacing: 12) {
+            Text(initials(member.name))
+                .font(.brand(.caption, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(avatarFill, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(member.name).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(primary)
+                if !member.role.isEmpty {
+                    Text(member.role).font(.brand(.caption)).foregroundStyle(secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func initials(_ name: String) -> String {

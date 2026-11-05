@@ -4,6 +4,7 @@ import HawkstopKit
 public struct DiscoverView: View {
     @Environment(EventStore.self) private var store
     @State private var query = ""
+    @State private var managingEvents = false
     @State private var searchActive = false
     @State private var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
@@ -40,9 +41,10 @@ public struct DiscoverView: View {
         .background { CampusBackground() }
         .navigationTitle(searching ? "Search" : "Discover").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ProfileToolbarItem(placement: .topBarTrailing)
-        }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) {
+            Button { managingEvents = true } label: { Image(systemName: "plus.circle") }.accessibilityLabel("Create and manage events")
+        } }
+        .sheet(isPresented: $managingEvents) { MyCreatedEventsView() }
         .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search events, clubs, venues…")
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onChange(of: searchActive) { _, active in if !active { selectedCategory = nil; query = "" } }

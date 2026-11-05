@@ -55,6 +55,8 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public var additionalCategories: [EventCategory] = []
     public var calendarBranch: CampusBranch = .studentsUnion
     public var athletics: AthleticsFixture? = nil
+    public var authoredDetails: EventDraft? = nil
+
     /// Every host of a collaboration, primary host first. Optional so older caches still decode.
     public var collaborators: [EventHost]? = nil
 

@@ -50,7 +50,6 @@ struct HybridSportsView: View {
                 Text("Laurier Athletics · Scores & schedule").font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
             }
             Spacer()
-            ProfileAvatar(size: 36)
         }.padding(.top, 8)
     }
 

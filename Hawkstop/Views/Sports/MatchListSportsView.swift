@@ -22,8 +22,9 @@ struct MatchListSportsView: View {
         let groups = SportsBoard.groups(games, followed: store.followedIDs)
         VStack(spacing: 0) {
             header
-            SportsDayStrip(selection: Binding(get: { day }, set: { day = $0; hasChosenDay = true }), gameDays: board.gameDays)
+            SportsWeekCalendar(selection: Binding(get: { day }, set: { day = $0; hasChosenDay = true }), gameDays: board.gameDays)
                 .background(Color(.systemBackground))
+                .overlay(alignment: .bottom) { Divider() }
             ScrollView {
                 LazyVStack(spacing: 14) {
                     if isLoading && games.isEmpty {
@@ -40,6 +41,7 @@ struct MatchListSportsView: View {
                 }.padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 96)
             }
             .background(Color(.systemGroupedBackground))
+            .refreshable { await store.refresh(force: true) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: board.gameDays.count) {
@@ -124,9 +126,12 @@ struct MatchListSportsView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("GOLDEN HAWKS").font(.brand(size: 24, weight: .black, design: .default)).italic().tracking(-0.5)
-                .foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.7)
-                .accessibilityLabel("Golden Hawks sports").accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                Image("laurier-shield").resizable().scaledToFit().frame(height: 34).accessibilityHidden(true)
+                Text("Sports").font(.brand(size: 30, weight: .bold)).foregroundStyle(.primary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+            }
             Spacer()
             HStack(spacing: 6) {
                 Button { homeOnly.toggle() } label: {
@@ -151,7 +156,6 @@ struct MatchListSportsView: View {
             }
             .padding(5)
             .background(Color(.secondarySystemBackground), in: Capsule())
-            ProfileAvatar(size: 40)
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
         .background(Color(.systemBackground))

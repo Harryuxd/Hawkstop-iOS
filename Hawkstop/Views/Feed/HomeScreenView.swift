@@ -1,69 +1,397 @@
 import SwiftUI
 import HawkstopKit
 
-private enum HomeFeed: String, CaseIterable, Identifiable {
-    case forYou = "For You", following = "Following", saved = "Saved"
-    var id: Self { self }
-}
-
+/// Home from the Hawkstop MVP Figma ("Home", Early iterations): purple campus header with search, category chips,
+/// event carousels and the full upcoming list.
 public struct HomeScreenView: View {
     @Environment(EventStore.self) private var store
-    @State private var feed = HomeFeed.forYou
+    @AppStorage("profileName") private var profileName = "Harry"
+    @State private var category: EventCategory?
+    @State private var visibleRows = 20
+    @State private var query = ""
+    @FocusState private var searchFocused: Bool
     let open: (CampusEvent) -> Void
     var discover: () -> Void = { }
 
-    private var sections: [EventDaySection] {
-        switch feed {
-        case .forYou: store.index.upcomingSections
-        case .following:
-            EventDaySection.group(store.index.upcoming.filter {
-                $0.hosts.contains { store.followedIDs.contains($0.id) } || store.isFollowing($0.calendarBranch) || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
-            })
-        case .saved: EventDaySection.group(store.savedEvents)
-        }
+    private static let toronto: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        return calendar
+    }()
+
+    private func matches(_ event: CampusEvent) -> Bool {
+        category.map { event.categories.contains($0) } ?? true
     }
-    private var spotlight: CampusEvent? { store.index.upcoming.first }
+
+    private struct Carousel: Identifiable {
+        let title: String
+        let events: [CampusEvent]
+        var id: String { title }
+    }
+
+    private func carousels(from upcoming: [CampusEvent]) -> [Carousel] {
+        let calendar = Self.toronto
+        let weekEnd = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: .now)) ?? .now
+        let followed = upcoming.filter {
+            $0.hosts.contains { store.followedIDs.contains($0.id) } || store.isFollowing($0.calendarBranch)
+                || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
+        }
+        return [
+            Carousel(title: "Happening today", events: upcoming.filter { calendar.isDateInToday($0.startDate) }),
+            Carousel(title: "From clubs you follow", events: followed),
+            Carousel(title: "Coming up this week", events: upcoming.filter { !calendar.isDateInToday($0.startDate) && $0.startDate < weekEnd }),
+            Carousel(title: "Saved", events: store.savedEvents.filter { $0.isUpcoming() && matches($0) }),
+        ].filter { !$0.events.isEmpty }
+    }
+
+    private var campus: HomeCampus { store.campus }
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     public var body: some View {
-        let sections = sections
-        List {
-            if !store.isLoadingFirstFeed, let spotlight {
-                HStack(spacing: 7) {
-                    FAIcon(.star, size: 12, color: HawkstopColors.laurierGold)
-                    Text("Featured on campus").font(.brand(.caption, weight: .semibold))
-                }.frame(maxWidth: .infinity).padding(.vertical, 9)
-                    .background(HawkstopColors.pillBackground, in: Capsule())
-                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
-                EventRow(event: spotlight) { open(spotlight) }
+        let upcoming = store.index.upcoming.filter(matches)
+        let results = searching ? EventBrowsing.search(store.index.upcoming, query: query, category: category) : []
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                chips.padding(.top, -30).padding(.bottom, 12)
+                if searching {
+                    searchResults(results)
+                } else if store.isLoadingFirstFeed {
+                    EventListSkeleton(count: 4).padding(.horizontal, 16).padding(.top, 24)
+                } else if upcoming.isEmpty {
+                    emptyState.padding(.top, 40)
+                } else {
+                    ForEach(carousels(from: upcoming)) { carousel in
+                        sectionHeader(carousel.title, events: carousel.events)
+                        HomeEventCardRow(events: Array(carousel.events.prefix(10)), open: open)
+                    }
+                    sectionHeader("All upcoming events", events: upcoming)
+                    LazyVStack(spacing: 16) {
+                        ForEach(upcoming.prefix(visibleRows)) { event in
+                            HomeEventListRow(event: event) { open(event) }
+                        }
+                        if upcoming.count > visibleRows {
+                            ProgressView().padding().onAppear { visibleRows += 20 }
+                        }
+                    }
+                    .padding(.horizontal, 16).padding(.top, 16)
+                }
             }
-            Picker("Your events", selection: $feed) {
-                ForEach(HomeFeed.allCases) { Text($0.rawValue).tag($0) }
-            }.pickerStyle(.segmented).listRowSeparator(.hidden).listRowBackground(Color.clear)
-
-            if store.isLoadingFirstFeed && feed != .saved {
-                EventListSkeleton(count: 6)
-            } else if sections.isEmpty {
-                VStack {
-                    AppEmptyState(title: feed == .saved ? "Nothing Saved, Yet" : "Your Next Plan Awaits",
-                                  message: feed == .saved ? "Save events you love and find them here." : "Follow a club or subscribe to a category to bring its events into your feed.",
-                                  icon: feed == .saved ? .bookmark : .ticket)
-                    Button("Discover events", action: discover)
-                        .hawkstopGlassButton(tint: HawkstopColors.laurierGold, prominent: true)
-                }.listRowSeparator(.hidden).listRowBackground(Color.clear)
-            } else { DatedEventList(sections: sections, open: open) }
+            .padding(.bottom, 120)
         }
-        .listStyle(.plain).scrollContentBackground(.hidden)
+        .background(HomeScreenView.pageBackground.ignoresSafeArea())
+        .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh(force: true) }
-        .background { CampusBackground() }
-        .navigationTitle("Home").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ProfileToolbarItem(placement: .topBarLeading)
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { EventTicketsView() } label: { FAIcon(.ticket, size: 19) }.accessibilityLabel("Event tickets")
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("Home")
+        .onChange(of: category) { visibleRows = 20 }
+        .onChange(of: campus) { visibleRows = 20 }
+        .sensoryFeedback(.selection, trigger: category)
+        .sensoryFeedback(.selection, trigger: campus)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        VStack(spacing: 18) {
+            HStack(alignment: .center) {
+                profile
+                Spacer()
+                campusPicker
+                Spacer()
+                points
+            }
+            searchField
+        }
+        .padding(.leading, 26).padding(.trailing, 32)
+        .padding(.top, 6)
+        .padding(.bottom, 76)
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                UnevenRoundedRectangle(bottomLeadingRadius: 33, bottomTrailingRadius: 33, style: .continuous)
+                    .fill(HawkstopColors.laurierPurple)
+                    .overlay(alignment: .bottomLeading) {
+                        Image("home-header-corner")
+                            .foregroundStyle(HomeScreenView.pageBackground)
+                            .padding(.bottom, 83)
+                            .accessibilityHidden(true)
+                    }
+                Image("team-laurier").resizable().scaledToFit()
+                    .frame(width: 81, height: 67).opacity(0.5)
+                    .padding(.top, 1000 - 15)
+                    .accessibilityHidden(true)
+            }
+            .padding(.top, -1000)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+            TextField("Search", text: $query, prompt: Text("Search events, clubs, venues").foregroundStyle(.white.opacity(0.55)))
+                .font(.koho(size: 17, weight: .medium))
+                .foregroundStyle(.white).tint(.white)
+                .focused($searchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled().textInputAutocapitalization(.never)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7))
+                }
+                .buttonStyle(.plain).accessibilityLabel("Clear search")
             }
         }
-        .sensoryFeedback(.selection, trigger: feed)
+        .padding(.horizontal, 16)
+        .frame(height: 46)
+        .homeSearchGlass()
+        .contentShape(Capsule())
+        .onTapGesture { searchFocused = true }
+    }
+
+    @ViewBuilder private func searchResults(_ results: [CampusEvent]) -> some View {
+        Text(results.isEmpty ? "No matches" : "\(results.count) \(results.count == 1 ? "result" : "results")")
+            .font(.koho(size: 17, weight: .bold, relativeTo: .headline))
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .padding(.horizontal, 16).padding(.top, 8)
+        if results.isEmpty {
+            AppEmptyState(title: "No Matches", message: "Try a club, venue or another word.", icon: .magnifyingGlass)
+        } else {
+            LazyVStack(spacing: 16) {
+                ForEach(results.prefix(60)) { event in HomeEventListRow(event: event) { open(event) } }
+            }
+            .padding(.horizontal, 16).padding(.top, 16)
+        }
+    }
+
+    private var profile: some View {
+        NavigationLink { SettingsView() } label: {
+            Text(ProfileIdentity.initials(for: profileName))
+                .font(.brand(size: 16, weight: .medium))
+                .foregroundStyle(HawkstopColors.laurierPurple)
+                .frame(width: 36, height: 36)
+                .background(.white, in: Circle())
+                .frame(width: 44, height: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Profile and settings")
+    }
+
+    private var campusPicker: some View {
+        Menu {
+            Picker("Campus", selection: Binding(get: { store.campus }, set: { store.campus = $0 })) {
+                ForEach(HomeCampus.allCases) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            VStack(spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("Current Campus").font(.koho(size: 12, weight: .bold, relativeTo: .caption))
+                        .foregroundStyle(.white.opacity(0.7))
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.9))
+                }
+                Text(campus.rawValue).font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+                    .foregroundStyle(Color(hex: 0xF4F4FE))
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Current campus, \(campus.rawValue)")
+    }
+
+    private var points: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 11) {
+                Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.white)
+                    .frame(width: 25, height: 25)
+                    .background(.white.opacity(0.1), in: Circle())
+                Text("0").font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+            }
+            Text("Points").font(.koho(size: 13, weight: .bold, relativeTo: .footnote))
+        }
+        .foregroundStyle(Color(hex: 0xF4F4FE))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Points, 0")
+    }
+
+    // MARK: Chips and sections
+
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                HomeChip(title: "All", icon: nil, isSelected: category == nil) { category = nil }
+                ForEach(EventCategory.allCases) { item in
+                    HomeChip(title: item.rawValue, icon: item.faIcon, isSelected: category == item) {
+                        category = category == item ? nil : item
+                    }
+                }
+            }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func sectionHeader(_ title: String, events: [CampusEvent]) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.koho(size: 17, weight: .bold, relativeTo: .headline))
+                .foregroundStyle(HawkstopColors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            NavigationLink { HomeEventListView(title: title, events: events, open: open) } label: {
+                HStack(spacing: 4) {
+                    Text("See All").font(.koho(size: 13, weight: .semibold, relativeTo: .footnote))
+                    Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7))
+                }
+                .foregroundStyle(HawkstopColors.textSecondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("See all \(title.lowercased())")
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            AppEmptyState(title: "Your Next Plan Awaits",
+                          message: category == nil ? "There are no upcoming events on this campus yet." : "No upcoming \(category!.rawValue) events here yet. Try another category.",
+                          icon: .ticket)
+            Button("Discover events", action: discover)
+                .hawkstopGlassButton(tint: HawkstopColors.laurierGold, prominent: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+    }
+
+    private static let pageBackground = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x0A0A0C)) : UIColor(Color(hex: 0xF5F6F7))
+    })
+}
+
+/// A category filter pill: white with a hairline, gold when selected.
+private struct HomeChip: View {
+    let title: String
+    let icon: FontAwesomeIcon?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { FAIcon(icon, size: 14, color: isSelected ? .black : HawkstopColors.laurierPurple) }
+                Text(title).font(.koho(size: 14, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(isSelected ? .black : HawkstopColors.textPrimary)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 41)
+            .background(isSelected ? HawkstopColors.laurierGold : HomeChip.surface, in: Capsule())
+            .overlay(Capsule().stroke(isSelected ? .clear : HawkstopColors.cardStroke, lineWidth: 1))
+            .shadow(color: .black.opacity(0.06), radius: 6, y: 3)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    static let surface = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x1C1C22)) : .white
+    })
+}
+
+/// The design's "Events today" row: white card with a square poster, title, time, place and a bookmark.
+struct HomeEventListRow: View {
+    @Environment(EventStore.self) private var store
+    let event: CampusEvent
+    let open: () -> Void
+
+    private var isSaved: Bool { store.savedIDs.contains(event.id) }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(alignment: .center, spacing: 14) {
+                EventPoster(event: event, maxPixelSize: 240)
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(event.title).font(.koho(size: 15, weight: .bold, relativeTo: .subheadline))
+                        .foregroundStyle(HawkstopColors.textPrimary)
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                        .padding(.trailing, 28)
+                    detail(icon: "card-clock", text: time)
+                    detail(icon: "card-map-pin", text: place)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HomeChip.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: Color(hex: 0x505588).opacity(0.06), radius: 15, y: 8)
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            Button { store.toggleSave(event) } label: {
+                Image(isSaved ? "card-bookmark-saved" : "card-bookmark")
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isSaved ? "Unsave \(event.title)" : "Save \(event.title)")
+            .sensoryFeedback(.selection, trigger: isSaved)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(event.title), \(time), \(place)")
+        .accessibilityAction(named: isSaved ? "Unsave" : "Save") { store.toggleSave(event) }
+    }
+
+    private func detail(icon: String, text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(icon).frame(width: 16, height: 16)
+            Text(text).font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+                .foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
+        }
+    }
+
+    private var time: String {
+        let calendar = Calendar.current
+        let day = calendar.isDateInToday(event.startDate) ? "Today"
+            : calendar.isDateInTomorrow(event.startDate) ? "Tomorrow"
+            : calendar.isDateInYesterday(event.startDate) ? "Yesterday"
+            : event.startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        if event.isTimeTBA { return "\(day) · Time TBA" }
+        if event.isAllDay { return "\(day) · All day" }
+        let start = event.startDate.formatted(.dateTime.hour().minute()).brandSpacing.replacingOccurrences(of: " ", with: "").lowercased()
+        guard event.endDate > event.startDate, calendar.isDate(event.endDate, inSameDayAs: event.startDate) else { return "\(day) · \(start)" }
+        let end = event.endDate.formatted(.dateTime.hour().minute()).brandSpacing.replacingOccurrences(of: " ", with: "").lowercased()
+        return "\(day) · \(start)–\(end)"
+    }
+
+    private var place: String {
+        let name = event.buildingName.isEmpty ? event.venue.name : event.buildingName
+        return name.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? name
     }
 }
 
+/// "See All" destination for a Home section.
+struct HomeEventListView: View {
+    let title: String
+    let events: [CampusEvent]
+    let open: (CampusEvent) -> Void
+
+    var body: some View {
+        List { DatedEventList(events: events, open: open) }
+            .listStyle(.plain).scrollContentBackground(.hidden)
+            .background { CampusBackground() }
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+    }
+}
+
+private extension View {
+    /// Liquid Glass on iOS 26 and later; a translucent white capsule before.
+    @ViewBuilder func homeSearchGlass() -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.tint(.white.opacity(0.08)).interactive(), in: .capsule)
+        } else {
+            background(.white.opacity(0.14), in: Capsule())
+        }
+    }
+}

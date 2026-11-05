@@ -28,10 +28,19 @@ public struct USportsClient: Sendable {
     }
 
     public func live(_ handle: USportsLiveHandle) async throws -> USportsLiveState {
-        var components = URLComponents(url: Self.baseURL.appending(path: "/action/sports/liveupdate"), resolvingAgainstBaseURL: false)!
-        components.queryItems = [URLQueryItem(name: "e", value: handle.eventID), URLQueryItem(name: "h", value: handle.hash)]
-        let (data, _) = try await session.data(for: request(components.url!))
+        let (data, _) = try await session.data(for: request(Self.liveURL(handle)))
         return try USportsParsing.live(data)
+    }
+
+    static func liveURL(_ handle: USportsLiveHandle) -> URL {
+        var components = URLComponents(url: Self.baseURL.appending(path: "/action/sports/liveupdate"), resolvingAgainstBaseURL: false)!
+        // The hash is base64; Presto decodes a raw "+" as a space and answers "Invalid event Id code".
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "+&=/")
+        components.percentEncodedQueryItems = [("e", handle.eventID), ("h", handle.hash)].map {
+            URLQueryItem(name: $0.0, value: $0.1.addingPercentEncoding(withAllowedCharacters: allowed))
+        }
+        return components.url!
     }
 
     public func broadcasts(now: Date = .now) async throws -> [USportsBroadcast] {
@@ -388,6 +397,7 @@ public enum USportsParsing {
         case let text as String: text.isEmpty ? nil : text
         case let number as NSNumber: number.stringValue
         case let object as [String: Any]: string(object["value"] ?? object["#text"])
+        case let list as [Any]: string(list.first)
         default: nil
         }
     }

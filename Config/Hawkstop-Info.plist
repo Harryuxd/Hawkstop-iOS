@@ -6,6 +6,13 @@
 	<array>
 		<string>ca.hawkstop.ios.refresh</string>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>KoHo-Regular.ttf</string>
+		<string>KoHo-Medium.ttf</string>
+		<string>KoHo-SemiBold.ttf</string>
+		<string>KoHo-Bold.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

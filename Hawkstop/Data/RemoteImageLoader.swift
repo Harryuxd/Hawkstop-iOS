@@ -33,6 +33,10 @@ actor RemoteImageLoader {
         if let task = inFlight[key] { return await task.value }
         let session = session
         let task = Task<UIImage?, Never>.detached(priority: .userInitiated) {
+            if url.isFileURL {
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return Self.downsample(data, maxPixelSize: maxPixelSize)
+            }
             guard let (data, response) = try? await session.data(from: url),
                   (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true else { return nil }
             return Self.downsample(data, maxPixelSize: maxPixelSize)
