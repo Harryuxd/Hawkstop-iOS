@@ -60,7 +60,7 @@ struct CreateEventView: View {
                         dateRow("End", selection: $draft.end, symbol: "circle")
                     }
                     Text(duration).font(.brand(.caption)).foregroundStyle(.white.opacity(0.7)).padding(.horizontal, 8)
-                    actionRow("Description", value: draft.description.isEmpty ? "Add Description" : draft.description, symbol: "text.alignleft") { panel = .description }
+                    actionRow("Description", value: draft.description.isEmpty ? "Add Description" : RichMarkdown.plainText(draft.description), symbol: "text.alignleft") { panel = .description }
                     section("Campus") {
                         chips(["Brantford", "Waterloo", "Milton"], selected: $draft.campuses)
                     }
@@ -89,7 +89,7 @@ struct CreateEventView: View {
                     actionRow("Target audience", value: draft.audience, symbol: "person.2") { panel = .audience }
                     section("Optional") {
                         VStack(spacing: 18) {
-                            actionRow("What to bring", value: draft.whatToBring.isEmpty ? "Add Requirements" : draft.whatToBring, symbol: "bag") { panel = .bring }
+                            actionRow("What to bring", value: draft.whatToBring.isEmpty ? "Add Requirements" : RichMarkdown.plainText(draft.whatToBring), symbol: "bag") { panel = .bring }
                             input("Instagram post reference", prompt: "https://www.instagram.com/p/…", text: $draft.instagramLink, url: true)
                         }
                     }
@@ -225,8 +225,8 @@ struct CreateEventView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         case .cover: EventCoverPicker(draft: $draft)
-        case .description: DraftTextEditor(title: "Event Description", text: $draft.description)
-        case .bring: DraftTextEditor(title: "What to Bring", text: $draft.whatToBring)
+        case .description: RichDescriptionEditor(title: "Event Description", text: $draft.description)
+        case .bring: RichDescriptionEditor(title: "What to Bring", text: $draft.whatToBring)
         case .location: DraftLocationPicker(draft: $draft)
         case .tags:
             ScrollView {
@@ -284,18 +284,6 @@ struct CreateEventView: View {
     }
 }
 
-private struct DraftTextEditor: View {
-    let title: String
-    @Binding var text: String
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        MarkdownDraftEditor(text: $text).padding(16)
-                .overlay(alignment: .topLeading) { if text.isEmpty { Text("Start typing…").foregroundStyle(.secondary).padding(24).allowsHitTesting(false) } }
-                .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-    }
-}
-
 private struct DraftLocationPicker: View {
     @Binding var draft: EventDraft
     @Environment(\.dismiss) private var dismiss
@@ -314,7 +302,7 @@ private struct DraftLocationPicker: View {
                             draft.venueName = place.name
                             draft.address = place.venue.streetAddress
                             dismiss()
-                        } label: { VStack(alignment: .leading) { Text(place.name); Text(place.campus + (place.code.map { " · " + $0 } ?? "")).font(.caption).foregroundStyle(.secondary) } }
+                        } label: { VStack(alignment: .leading) { Text(place.name); Text(place.campus + (place.code.map { " · " + $0 } ?? "")).font(.brand(.caption)).foregroundStyle(.secondary) } }
                     }
                 }.listRowBackground(Color.white.opacity(0.08))
             }.scrollContentBackground(.hidden)

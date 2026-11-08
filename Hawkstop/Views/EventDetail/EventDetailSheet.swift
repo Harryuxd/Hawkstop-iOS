@@ -113,11 +113,11 @@ struct EventDetailSheet: View {
                     eventInformation
                     if let details = event.authoredDetails { authoredInformation(details) }
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Location").font(.koho(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                        Text("Location").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                         EventDetailMetadata(event: event)
                     }
                     Label(sourceNotice, symbol: "info.circle")
-                        .font(.koho(.caption)).foregroundStyle(.white.opacity(0.65))
+                        .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65))
                     if hasForecast { WeatherAttributionRow() }
                 }.padding(.horizontal, 24).padding(.bottom, 110)
             }
@@ -131,7 +131,7 @@ struct EventDetailSheet: View {
                 await store.loadOrganizer(host.organizer)
             }
         }
-        .font(.koho(.body))
+        .font(.openSans(.body))
         .coordinateSpace(name: "detail")
         .scrollIndicators(.hidden)
         .background { EventDetailBackdrop(event: event) }
@@ -204,14 +204,14 @@ struct EventDetailSheet: View {
                 .accessibilityLabel(isPushed ? "Back" : "Close event")
                 Spacer(minLength: 12)
                 if titleScrolledAway {
-                    Text(event.title).font(.koho(.headline, weight: .semibold)).foregroundStyle(.white)
+                    Text(event.title).font(.openSans(.headline, weight: .semibold)).foregroundStyle(.white)
                         .lineLimit(1)
                         .transition(.opacity.combined(with: .offset(y: 6)))
                         .accessibilityHidden(true)
                 }
                 Spacer(minLength: 12)
                 Button { sharingEvent = event } label: {
-                    Label("Share", symbol: "square.and.arrow.up").font(.koho(.subheadline, weight: .semibold)).frame(minHeight: 32)
+                    Label("Share", symbol: "square.and.arrow.up").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 32)
                 }.hawkstopGlassButton()
             }
         }
@@ -239,11 +239,11 @@ struct EventDetailSheet: View {
                     HStack(spacing: 3) {
                         Text("+\(event.hawkPoints)")
                         FASymbol(symbol)
-                    }.font(.koho(.headline))
+                    }.font(.openSans(.headline))
                 } else {
-                    FASymbol(symbol).font(.koho(.headline))
+                    FASymbol(symbol).font(.openSans(.headline))
                 }
-                Text(title).font(.koho(.caption, weight: .semibold))
+                Text(title).font(.openSans(.caption, weight: .semibold))
             }.frame(maxWidth: .infinity)
         }
         .buttonStyle(SizedGlassButtonStyle(height: quickActionHeight, cornerRadius: 12, tint: .white, neutral: true))
@@ -254,7 +254,7 @@ struct EventDetailSheet: View {
     @ViewBuilder private var organizerCard: some View {
         if event.isCollaboration {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Hosted by").font(.koho(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                Text("Hosted by").font(.openSans(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
                     .accessibilityAddTraits(.isHeader)
                 ForEach(event.hosts) { host in hostRow(host) }
             }
@@ -276,17 +276,17 @@ struct EventDetailSheet: View {
                         } else if event.source != nil {
                             EventOrganizerLogo(event: event)
                         } else {
-                            Text(host.organizer.abbreviation).font(.koho(.caption, weight: .bold))
+                            Text(host.organizer.abbreviation).font(.openSans(.caption, weight: .bold))
                         }
                     }.frame(width: 26, height: 26).clipShape(Circle())
                     HStack(spacing: 4) {
                         Text(host.organizer.name)
-                            .font(.koho(.subheadline, weight: .medium))
+                            .font(.openSans(.subheadline, weight: .medium))
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.leading)
                             .layoutPriority(1)
                         FASymbol("chevron.right")
-                            .font(.koho(.caption2))
+                            .font(.openSans(.caption2))
                             .foregroundStyle(.white.opacity(0.4))
                             .fixedSize()
                     }
@@ -297,7 +297,7 @@ struct EventDetailSheet: View {
             .layoutPriority(1)
 
             Button { store.toggleFollow(host.organizer) } label: {
-                Text(following ? "Following" : "Follow").font(.koho(.caption, weight: .semibold)).frame(minHeight: 24)
+                Text(following ? "Following" : "Follow").font(.openSans(.caption, weight: .semibold)).frame(minHeight: 24)
             }.buttonStyle(DetailFollowButtonStyle())
                 .fixedSize()
                 .accessibilityLabel("\(following ? "Unfollow" : "Follow") \(host.organizer.name)")
@@ -308,7 +308,7 @@ struct EventDetailSheet: View {
         let titleThreshold = sheet.topInset + 36
         return VStack(alignment: .leading, spacing: 16) {
             EventWeatherBadge(event: event, hasForecast: $hasForecast)
-            Text(event.title).font(.koho(.largeTitle, weight: .semibold))
+            Text(event.title).font(.openSans(.largeTitle, weight: .semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .named("detail")).maxY < titleThreshold } action: { away in
@@ -332,13 +332,13 @@ struct EventDetailSheet: View {
 
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("About Event").font(.koho(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text("About Event").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
             if store.loadingDetailIDs.contains(event.id), event.description.isEmpty || event.description == RubricEventsFeed.placeholderDescription {
                 ParagraphSkeleton()
             } else if event.authoredDetails != nil {
                 AuthoredDescription(text: event.description).foregroundStyle(.white.opacity(0.88)).tint(.white)
             } else {
-                Text(Self.linkified(event.description)).font(.koho(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
+                Text(Self.linkified(event.description)).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
                     .tint(.white).textSelection(.enabled)
             }
         }
@@ -361,18 +361,18 @@ struct EventDetailSheet: View {
 
     private var contactSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Contact").font(.koho(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-            Text(event.hostSummary).font(.koho(.subheadline, weight: .semibold)).foregroundStyle(.white)
-            Text(event.organizer.department).font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.65))
-            Label(event.organizer.campus, symbol: "building.2").font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            Text("Contact").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text(event.hostSummary).font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
+            Text(event.organizer.department).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            Label(event.organizer.campus, symbol: "building.2").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
             if let source = event.source, !source.contactEmail.isEmpty,
                let url = URL(string: "mailto:\(source.contactEmail)") {
                 Link(source.contactEmail, destination: url)
-                    .font(.koho(.subheadline))
+                    .font(.openSans(.subheadline))
                     .tint(HawkstopColors.laurierGold)
             } else {
                 Text(event.hosts.allSatisfy({ committee(for: $0).isEmpty }) ? "See the original listing for organizer contact details." : "Reach out to a committee member below.")
-                    .font(.koho(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
             ForEach(event.hosts) { host in
                 let members = committee(for: host)
@@ -391,11 +391,11 @@ struct EventDetailSheet: View {
             Label(details.audience, systemImage: "person.2")
             if let credit = details.pexelsPhoto {
                 Link("Photo by " + credit.photographer + " on Pexels", destination: credit.photoURL)
-                    .font(.koho(.caption))
+                    .font(.openSans(.caption))
             }
             if !details.whatToBring.isEmpty {
-                Text("What to Bring").font(.koho(.headline))
-                Text(details.whatToBring).font(.koho(.body))
+                Text("What to Bring").font(.openSans(.headline))
+                AuthoredDescription(text: details.whatToBring)
             }
             if details.attendance.contains(.virtual), let url = EventDraft.webURL(details.virtualLink) {
                 Link(destination: url) { Label("Join Online", systemImage: "video") }
@@ -442,9 +442,9 @@ struct EventDetailSheet: View {
                 FAIcon(.ticket, size: 18)
                 Text(registrationButtonTitle)
                 FASymbol("arrow.up.right")
-                    .font(.koho(.subheadline, weight: .semibold))
+                    .font(.openSans(.subheadline, weight: .semibold))
             }
-            .font(.koho(.headline, weight: .bold))
+            .font(.openSans(.headline, weight: .bold))
             .padding(.horizontal, 30)
         }
         .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))

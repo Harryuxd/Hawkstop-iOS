@@ -23,10 +23,10 @@ struct AddToCalendarSheet: UIViewControllerRepresentable {
         entry.timeZone = TimeZone(identifier: "America/Toronto")
         entry.location = [event.venue.name, event.roomNumber, event.venue.hasPhysicalLocation ? event.venue.searchQuery : nil]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        entry.notes = event.description + (event.isTimeTBA ? "\n\nTime to be announced. Check the organizer’s listing." : "")
+        entry.notes = (event.authoredDetails == nil ? event.description : RichMarkdown.readableText(event.description)) + (event.isTimeTBA ? "\n\nTime to be announced. Check the organizer’s listing." : "")
         if let authored = event.authoredDetails {
             if authored.attendance.contains(.virtual) { entry.notes = (entry.notes ?? "") + "\n\nJoin online: " + authored.virtualLink }
-            if !authored.whatToBring.isEmpty { entry.notes = (entry.notes ?? "") + "\n\nBring: " + authored.whatToBring }
+            if !authored.whatToBring.isEmpty { entry.notes = (entry.notes ?? "") + "\n\nBring: " + RichMarkdown.readableText(authored.whatToBring) }
         }
         if !schedule.isAllDay && event.endDate <= event.startDate {
             entry.notes = (entry.notes ?? "") + "\n\nEnd time wasn’t provided. Adjust the suggested one-hour duration as needed."

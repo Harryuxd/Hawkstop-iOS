@@ -72,27 +72,39 @@ struct CoverArtwork: View {
 struct DraftCover: View {
     let draft: EventDraft
     var body: some View {
-        if let url = CreatedEventsStorage.posterURL(draft.posterFilename) {
-            RemoteImage(url: url, maxPixelSize: 1200) { CoverArtwork(template: .find(draft.templateID)) }
-        } else { CoverArtwork(template: .find(draft.templateID)) }
+        if let effect = MetalShaderEffect.from(coverID: draft.templateID) {
+            MetalLiveShaderView(effect: effect)
+        } else if let url = CreatedEventsStorage.posterURL(draft.posterFilename) {
+            RemoteImage(url: url, maxPixelSize: 1200) { fallback }
+        } else if UIImage(named: draft.templateID) != nil {
+            Image(draft.templateID).resizable().scaledToFill()
+        } else {
+            fallback
+        }
+    }
+    private var fallback: some View {
+        CoverArtwork(template: .find(draft.templateID))
     }
 }
 
 struct EventCoverPicker: View {
     @Binding var draft: EventDraft
     @Environment(\.dismiss) private var dismiss
-    @State private var collection = "Suggested"
+    @State private var collection = "All"
     @State private var query = ""
     @State private var photo: PhotosPickerItem?
     @State private var loading = false
     @State private var error: String?
-    @State private var source = CoverSource.photos
+    @State private var source = CoverSource.covers
     @State private var pexels = PexelsCoverStore()
-    private enum CoverSource: String, CaseIterable { case photos = "Photos", covers = "Hawkstop Covers" }
-    private var collections: [String] { ["Suggested", "Invites", "Food", "Games", "Party", "Seasonal", "Wellness", "Creative"] }
-    private var templates: [EventCoverTemplate] {
-        EventCoverTemplate.all.filter {
-            (collection == "Suggested" || $0.collection == collection) && (query.isEmpty || ($0.title + $0.collection).localizedCaseInsensitiveContains(query))
+    private enum CoverSource: String, CaseIterable { case covers = "Hawkstop Covers", photos = "Photos" }
+    private var collections: [String] {
+        ["All", "Shaders", "Laurier Spirit", "Organizers", "Music & Party", "Abstract", "Food & Drink", "Tech & Gaming"]
+    }
+    private var covers: [HawkstopCoverItem] {
+        HawkstopCoversCatalog.all.filter {
+            (collection == "All" || $0.collection == collection) &&
+            (query.isEmpty || ($0.title + " " + $0.collection).localizedCaseInsensitiveContains(query))
         }
     }
 
@@ -178,31 +190,85 @@ struct EventCoverPicker: View {
     private var templateResults: some View {
         VStack(spacing: 20) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
+                HStack(spacing: 8) {
                     ForEach(collections, id: \.self) { name in
                         Button { collection = name } label: {
-                            Text(name).font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 12)
-                                .background(collection == name ? Color.primary.opacity(0.12) : .clear, in: Capsule())
-                        }.buttonStyle(.plain).accessibilityAddTraits(collection == name ? .isSelected : [])
+                            Text(name)
+                                .font(.brand(.subheadline, weight: collection == name ? .bold : .semibold))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                                .background(collection == name ? HawkstopColors.laurierPurple : HawkstopColors.cardBackground, in: Capsule())
+                                .foregroundStyle(collection == name ? .white : HawkstopColors.textPrimary)
+                                .overlay(Capsule().stroke(collection == name ? .clear : HawkstopColors.cardStroke))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(collection == name ? .isSelected : [])
                     }
                 }
             }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
-                ForEach(templates) { template in
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10)
+            ], spacing: 10) {
+                ForEach(covers) { cover in
                     Button {
-                        draft.templateID = template.id
-                        draft.posterFilename = nil
-                        draft.pexelsPhoto = nil
-                        dismiss()
+                        select(cover: cover)
                     } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            CoverArtwork(template: template).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
-                            Text(template.collection).font(.brand(.subheadline, weight: .semibold))
+                        if cover.collection == "Shaders", let effect = MetalShaderEffect.from(coverID: cover.id) {
+                            MetalLiveShaderView(effect: effect)
+                                .aspectRatio(2/3, contentMode: .fill)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(HawkstopColors.cardStroke))
+                                .shadow(color: Color.black.opacity(0.08), radius: 4, y: 2)
+                        } else {
+                            Image(cover.assetName)
+                                .resizable()
+                                .scaledToFill()
+                                .aspectRatio(2/3, contentMode: .fill)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(HawkstopColors.cardStroke))
+                                .shadow(color: Color.black.opacity(0.08), radius: 4, y: 2)
                         }
-                    }.buttonStyle(.plain)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(loading)
                 }
             }
-            if templates.isEmpty { Text("No matching covers. Try another search.").foregroundStyle(.secondary) }
+            if covers.isEmpty {
+                Text("No matching covers. Try another search.")
+                    .font(.brand(.subheadline))
+                    .foregroundStyle(HawkstopColors.textSecondary)
+                    .padding()
+            }
+        }
+    }
+
+    private func select(cover: HawkstopCoverItem) {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        if let image = UIImage(named: cover.assetName),
+           let jpeg = image.jpegData(compressionQuality: 0.92) {
+            do {
+                let filename = try CreatedEventsStorage.savePoster(jpeg)
+                draft.posterFilename = filename
+                draft.templateID = cover.id
+                draft.pexelsPhoto = nil
+                dismiss()
+            } catch {
+                self.error = "Couldn’t save the cover. Please try again."
+            }
+        } else {
+            // Fallback template ID
+            draft.templateID = cover.id
+            draft.posterFilename = nil
+            draft.pexelsPhoto = nil
+            dismiss()
         }
     }
 

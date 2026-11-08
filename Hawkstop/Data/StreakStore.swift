@@ -1,0 +1,270 @@
+import Foundation
+import SwiftUI
+import Observation
+
+public enum PointSourceType: String, Codable, Sendable {
+    case dailyStreak = "Daily Streak"
+    case bucketList = "Bucket List Challenge"
+    case eventCheckin = "Event Check-in"
+    case welcomeBonus = "Welcome Bonus"
+
+    public var icon: String {
+        switch self {
+        case .dailyStreak: "flame.fill"
+        case .bucketList: "trophy.fill"
+        case .eventCheckin: "ticket.fill"
+        case .welcomeBonus: "sparkles"
+        }
+    }
+
+    public var color: Color {
+        switch self {
+        case .dailyStreak: Color(hex: 0xFF5722)
+        case .bucketList: Color(hex: 0xF2A900)
+        case .eventCheckin: Color(hex: 0x330072)
+        case .welcomeBonus: Color(hex: 0x10B981)
+        }
+    }
+}
+
+public struct PointTransaction: Identifiable, Codable, Sendable {
+    public let id: UUID
+    public let date: Date
+    public let amount: Int
+    public let title: String
+    public let sourceType: PointSourceType
+    public let streakDay: Int?
+
+    public init(
+        id: UUID = UUID(),
+        date: Date = Date(),
+        amount: Int,
+        title: String,
+        sourceType: PointSourceType,
+        streakDay: Int? = nil
+    ) {
+        self.id = id
+        self.date = date
+        self.amount = amount
+        self.title = title
+        self.sourceType = sourceType
+        self.streakDay = streakDay
+    }
+}
+
+public struct StreakDataPayload: Codable {
+    public var currentStreak: Int
+    public var longestStreak: Int
+    public var totalPoints: Int
+    public var lastLoginDate: Date?
+    public var history: [PointTransaction]
+}
+
+@MainActor @Observable
+public final class StreakStore {
+    public static let shared = StreakStore()
+
+    public private(set) var currentStreak: Int = 1
+    public private(set) var longestStreak: Int = 1
+    public private(set) var totalPoints: Int = 100
+    public private(set) var lastLoginDate: Date? = nil
+    public private(set) var history: [PointTransaction] = []
+
+    /// Transient state to trigger the Duolingo-style celebration sheet
+    public var pendingCelebration: (points: Int, streak: Int)? = nil
+
+    private var baseDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hawkstop")
+    }
+
+    private var storageURL: URL {
+        baseDirectory.appendingPathComponent("streak-data.json")
+    }
+
+    private static let torontoCalendar: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Toronto")!
+        return cal
+    }()
+
+    public init() {
+        loadData()
+    }
+
+    // MARK: - 7-Day Cycle Schedule
+
+    /// Returns points for a given day in the 7-day cycle (1..7)
+    /// Day 1: 10, Day 2: 15, Day 3: 20, Day 4: 40, Day 5: 50, Day 6: 75, Day 7: 100
+    /// Resets on day 8 back to 10 (Day 1 of next cycle), Day 9 to 15, etc.
+    public static func points(forDayInCycle day: Int) -> Int {
+        let normalizedDay = ((day - 1) % 7) + 1
+        switch normalizedDay {
+        case 1: return 10
+        case 2: return 15
+        case 3: return 20
+        case 4: return 40
+        case 5: return 50
+        case 6: return 75
+        case 7: return 100
+        default: return 10
+        }
+    }
+
+    /// Current day in the repeating 7-day cycle (1...7)
+    public var currentCycleDay: Int {
+        guard currentStreak > 0 else { return 1 }
+        return ((currentStreak - 1) % 7) + 1
+    }
+
+    /// Points to be earned today (or that was earned today)
+    public var todayPointsReward: Int {
+        Self.points(forDayInCycle: currentCycleDay)
+    }
+
+    /// Points to be earned tomorrow if streak is continued
+    public var tomorrowPointsReward: Int {
+        Self.points(forDayInCycle: currentCycleDay + 1)
+    }
+
+    /// Whether today's daily streak login reward has already been claimed
+    public var isClaimedToday: Bool {
+        guard let last = lastLoginDate else { return false }
+        return Self.torontoCalendar.isDateInToday(last)
+    }
+
+    // MARK: - Daily Check-in Logic
+
+    @discardableResult
+    public func checkDailyLogin() -> (awarded: Bool, points: Int, streak: Int) {
+        let cal = Self.torontoCalendar
+        let now = Date()
+
+        if let last = lastLoginDate {
+            if cal.isDateInToday(last) {
+                // Already checked in today
+                return (false, 0, currentStreak)
+            } else if cal.isDateInYesterday(last) {
+                // Streak continued consecutively!
+                currentStreak += 1
+            } else {
+                // Missed a day or more: streak resets to 1
+                currentStreak = 1
+            }
+        } else {
+            // Very first login
+            currentStreak = 1
+        }
+
+        longestStreak = max(longestStreak, currentStreak)
+        lastLoginDate = now
+
+        let pts = todayPointsReward
+        totalPoints += pts
+
+        let transaction = PointTransaction(
+            date: now,
+            amount: pts,
+            title: "Day \(currentStreak) Streak Bonus",
+            sourceType: .dailyStreak,
+            streakDay: currentStreak
+        )
+        history.insert(transaction, at: 0)
+
+        saveData()
+
+        pendingCelebration = (points: pts, streak: currentStreak)
+        return (true, pts, currentStreak)
+    }
+
+    public func addPoints(amount: Int, title: String, type: PointSourceType) {
+        totalPoints += amount
+        let transaction = PointTransaction(
+            date: Date(),
+            amount: amount,
+            title: title,
+            sourceType: type
+        )
+        history.insert(transaction, at: 0)
+        saveData()
+    }
+
+    // MARK: - Persistence
+
+    private func saveData() {
+        do {
+            try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
+            let payload = StreakDataPayload(
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                totalPoints: totalPoints,
+                lastLoginDate: lastLoginDate,
+                history: history
+            )
+            let data = try JSONEncoder().encode(payload)
+            try data.write(to: storageURL, options: .atomic)
+        } catch {
+            print("Failed to save streak data: \(error)")
+        }
+    }
+
+    private func loadData() {
+        guard FileManager.default.fileExists(atPath: storageURL.path),
+              let data = try? Data(contentsOf: storageURL),
+              let payload = try? JSONDecoder().decode(StreakDataPayload.self, from: data) else {
+            seedInitialDemoData()
+            return
+        }
+
+        self.currentStreak = payload.currentStreak
+        self.longestStreak = payload.longestStreak
+        self.totalPoints = payload.totalPoints
+        self.lastLoginDate = payload.lastLoginDate
+        self.history = payload.history
+    }
+
+    /// Seeds realistic starter streak and history so the user immediately sees a functional ledger
+    private func seedInitialDemoData() {
+        let cal = Self.torontoCalendar
+        let now = Date()
+
+        // Seed as 3-day active streak (e.g. Day 1: 10 pts, Day 2: 15 pts, Day 3: 20 pts)
+        let day1Date = cal.date(byAdding: .day, value: -2, to: now) ?? now
+        let day2Date = cal.date(byAdding: .day, value: -1, to: now) ?? now
+
+        let txWelcome = PointTransaction(
+            date: cal.date(byAdding: .day, value: -3, to: now) ?? now,
+            amount: 50,
+            title: "Hawkstop Welcome Bonus",
+            sourceType: .welcomeBonus
+        )
+        let tx1 = PointTransaction(
+            date: day1Date,
+            amount: 10,
+            title: "Day 1 Streak Bonus",
+            sourceType: .dailyStreak,
+            streakDay: 1
+        )
+        let tx2 = PointTransaction(
+            date: day2Date,
+            amount: 15,
+            title: "Day 2 Streak Bonus",
+            sourceType: .dailyStreak,
+            streakDay: 2
+        )
+        let tx3 = PointTransaction(
+            date: now,
+            amount: 20,
+            title: "Day 3 Streak Bonus",
+            sourceType: .dailyStreak,
+            streakDay: 3
+        )
+
+        self.currentStreak = 3
+        self.longestStreak = 5
+        self.totalPoints = 50 + 10 + 15 + 20 // 95 points
+        self.lastLoginDate = now
+        self.history = [tx3, tx2, tx1, txWelcome]
+
+        saveData()
+    }
+}

@@ -53,6 +53,7 @@ struct FAGlyph: Hashable, Sendable {
         "message.fill": FAGlyph(0xf27a), "phone.bubble.fill": FAGlyph(0xf232, .brands),
         "camera": FAGlyph(0xf030), "link": FAGlyph(0xf0c1),
         "list.bullet": FAGlyph(0xf03a), "rectangle.3.group.fill": FAGlyph(0xf5fd), "scoreboard": FAGlyph(0xf009),
+        "square.grid.2x2": FAGlyph(0xf00a), "photo.on.rectangle": FAGlyph(0xf302), "circle": FAGlyph(0xf111, .regular),
         "sportscourt": FAGlyph(0xf091), "sportscourt.fill": FAGlyph(0xf091),
         "basketball.fill": FAGlyph(0xf434), "volleyball.fill": FAGlyph(0xf45f), "baseball.fill": FAGlyph(0xf433),
         "hockey.puck.fill": FAGlyph(0xf453), "figure.hockey": FAGlyph(0xf453),

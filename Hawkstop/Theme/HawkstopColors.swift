@@ -21,6 +21,12 @@ public enum HawkstopColors {
     public static let backgroundDark = Color(hex: 0x0A0A0C)
     public static let backgroundLight = Color(hex: 0xFFFFFF)
 
+    /// A light/dark pair. Build trait-resolved colours here rather than inside a view: SwiftUI resolves them off the
+    /// main thread while animating, and a provider closure inheriting a view's main-actor isolation traps there.
+    public static func dynamic(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+
     // Dynamic semantic colors adapting to Light and Dark mode
     public static var background: Color {
         Color(uiColor: UIColor { trait in
@@ -59,6 +65,13 @@ public enum HawkstopColors {
             trait.userInterfaceStyle == .dark
                 ? UIColor.white.withAlphaComponent(0.65)
                 : UIColor(Color(hex: 0x6E6E7A))
+        })
+    }
+
+    /// Laurier purple disappears on dark surfaces, so controls and icons switch to gold in dark mode.
+    public static var accent: Color {
+        Color(uiColor: UIColor { trait in
+            UIColor(trait.userInterfaceStyle == .dark ? laurierGold : laurierPurple)
         })
     }
 

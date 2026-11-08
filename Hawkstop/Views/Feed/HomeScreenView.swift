@@ -10,6 +10,8 @@ public struct HomeScreenView: View {
     @State private var visibleRows = 20
     @State private var query = ""
     @FocusState private var searchFocused: Bool
+    @State private var streakStore = StreakStore.shared
+    @State private var showingPointsSheet = false
     let open: (CampusEvent) -> Void
     var discover: () -> Void = { }
 
@@ -96,6 +98,9 @@ public struct HomeScreenView: View {
         .onChange(of: campus) { visibleRows = 20 }
         .sensoryFeedback(.selection, trigger: category)
         .sensoryFeedback(.selection, trigger: campus)
+        .sheet(isPresented: $showingPointsSheet) {
+            NavigationStack { PointsStreakView() }
+        }
     }
 
     // MARK: Header
@@ -137,7 +142,7 @@ public struct HomeScreenView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             TextField("Search", text: $query, prompt: Text("Search events, clubs, venues").foregroundStyle(.white.opacity(0.55)))
-                .font(.koho(size: 17, weight: .medium))
+                .font(.openSans(size: 17, weight: .medium))
                 .foregroundStyle(.white).tint(.white)
                 .focused($searchFocused)
                 .submitLabel(.search)
@@ -157,7 +162,7 @@ public struct HomeScreenView: View {
 
     @ViewBuilder private func searchResults(_ results: [CampusEvent]) -> some View {
         Text(results.isEmpty ? "No matches" : "\(results.count) \(results.count == 1 ? "result" : "results")")
-            .font(.koho(size: 17, weight: .bold, relativeTo: .headline))
+            .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
             .foregroundStyle(HawkstopColors.textPrimary)
             .padding(.horizontal, 16).padding(.top, 8)
         if results.isEmpty {
@@ -192,11 +197,11 @@ public struct HomeScreenView: View {
         } label: {
             VStack(spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Current Campus").font(.koho(size: 12, weight: .bold, relativeTo: .caption))
+                    Text("Current Campus").font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
                         .foregroundStyle(.white.opacity(0.7))
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.9))
                 }
-                Text(campus.rawValue).font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+                Text(campus.rawValue).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
                     .foregroundStyle(Color(hex: 0xF4F4FE))
             }
             .frame(minHeight: 44)
@@ -206,18 +211,24 @@ public struct HomeScreenView: View {
     }
 
     private var points: some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 11) {
-                Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(.white)
-                    .frame(width: 25, height: 25)
-                    .background(.white.opacity(0.1), in: Circle())
-                Text("0").font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+        Button {
+            showingPointsSheet = true
+        } label: {
+            VStack(spacing: 3) {
+                HStack(spacing: 6) {
+                    Image(systemName: "flame.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xF59E0B))
+                        .frame(width: 22, height: 22)
+                        .background(.white.opacity(0.15), in: Circle())
+                    Text("\(streakStore.totalPoints)").font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                }
+                Text("Points").font(.openSans(size: 12, weight: .bold, relativeTo: .footnote))
             }
-            Text("Points").font(.koho(size: 13, weight: .bold, relativeTo: .footnote))
+            .foregroundStyle(Color(hex: 0xF4F4FE))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .foregroundStyle(Color(hex: 0xF4F4FE))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Points, 0")
+        .buttonStyle(.plain)
+        .accessibilityLabel("Points, \(streakStore.totalPoints)")
     }
 
     // MARK: Chips and sections
@@ -239,13 +250,13 @@ public struct HomeScreenView: View {
 
     private func sectionHeader(_ title: String, events: [CampusEvent]) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.koho(size: 17, weight: .bold, relativeTo: .headline))
+            Text(title).font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
                 .foregroundStyle(HawkstopColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             NavigationLink { HomeEventListView(title: title, events: events, open: open) } label: {
                 HStack(spacing: 4) {
-                    Text("See All").font(.koho(size: 13, weight: .semibold, relativeTo: .footnote))
+                    Text("See All").font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
                     Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7))
                 }
                 .foregroundStyle(HawkstopColors.textSecondary)
@@ -269,9 +280,7 @@ public struct HomeScreenView: View {
         .padding(.horizontal, 24)
     }
 
-    private static let pageBackground = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x0A0A0C)) : UIColor(Color(hex: 0xF5F6F7))
-    })
+    private static let pageBackground = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xF5F6F7)), dark: UIColor(Color(hex: 0x0A0A0C)))
 }
 
 /// A category filter pill: white with a hairline, gold when selected.
@@ -284,8 +293,8 @@ private struct HomeChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let icon { FAIcon(icon, size: 14, color: isSelected ? .black : HawkstopColors.laurierPurple) }
-                Text(title).font(.koho(size: 14, weight: .semibold, relativeTo: .subheadline))
+                if let icon { FAIcon(icon, size: 14, color: isSelected ? .black : HawkstopColors.accent) }
+                Text(title).font(.openSans(size: 14, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(isSelected ? .black : HawkstopColors.textPrimary)
             }
             .padding(.horizontal, 16)
@@ -299,9 +308,7 @@ private struct HomeChip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    static let surface = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x1C1C22)) : .white
-    })
+    static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x1C1C22)))
 }
 
 /// The design's "Events today" row: white card with a square poster, title, time, place and a bookmark.
@@ -319,20 +326,23 @@ struct HomeEventListRow: View {
                     .frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(event.title).font(.koho(size: 15, weight: .bold, relativeTo: .subheadline))
+                    Text(event.title).font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
                         .foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(2).multilineTextAlignment(.leading)
                         .padding(.trailing, 28)
-                    detail(icon: "card-clock", text: time)
-                    detail(icon: "card-map-pin", text: place)
+                    detail(text: time) { FAIcon(.clock, size: 12, color: HawkstopColors.textSecondary) }
+                    detail(text: place) { FAOutlinePin(size: 13, color: HawkstopColors.textSecondary) }
+                    if !tags.isEmpty {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 5) { ForEach(tags, id: \.self) { EventTagChip(tag: $0).fixedSize() } }
+                            EventTagChip(tag: tags[0]).fixedSize()
+                        }
+                        .padding(.top, 2)
+                    }
                 }
                 Spacer(minLength: 0)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(HomeChip.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: Color(hex: 0x505588).opacity(0.06), radius: 15, y: 8)
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .homeRowCardSurface()
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
@@ -345,14 +355,16 @@ struct HomeEventListRow: View {
             .sensoryFeedback(.selection, trigger: isSaved)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(event.title), \(time), \(place)")
+        .accessibilityLabel(([event.title, time, place] + tags).joined(separator: ", "))
         .accessibilityAction(named: isSaved ? "Unsave" : "Save") { store.toggleSave(event) }
     }
 
-    private func detail(icon: String, text: String) -> some View {
+    private var tags: [String] { Array(event.displayTags.prefix(2)) }
+
+    private func detail(text: String, @ViewBuilder icon: () -> some View) -> some View {
         HStack(spacing: 5) {
-            Image(icon).frame(width: 16, height: 16)
-            Text(text).font(.koho(size: 13, weight: .medium, relativeTo: .footnote))
+            icon().frame(width: 16, height: 16).accessibilityHidden(true)
+            Text(text).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
                 .foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
         }
     }

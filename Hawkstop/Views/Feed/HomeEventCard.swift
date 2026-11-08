@@ -21,11 +21,11 @@ struct HomeEventCard: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(event.title)
-                        .font(.koho(size: 16, weight: .bold))
+                        .font(.openSans(size: 16, weight: .bold))
                         .foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(1)
                     Text(event.hostSummary)
-                        .font(.koho(size: 13, weight: .bold))
+                        .font(.openSans(size: 13, weight: .bold))
                         .foregroundStyle(HomeEventCard.accent(for: event.organizer.id))
                         .lineLimit(1)
                         .padding(.top, 6)
@@ -36,7 +36,7 @@ struct HomeEventCard: View {
                         HostLogos(event: event, size: 28)
                         Spacer(minLength: 8)
                         Text("View details")
-                            .font(.koho(size: 13, weight: .semibold))
+                            .font(.openSans(size: 13, weight: .semibold))
                             .foregroundStyle(HawkstopColors.textPrimary)
                             .padding(.bottom, 2)
                     }
@@ -60,9 +60,9 @@ struct HomeEventCard: View {
     private var dateBadge: some View {
         VStack(spacing: -1) {
             Text(event.startDate.formatted(.dateTime.day().locale(Locale(identifier: "en_CA"))))
-                .font(.koho(size: 18, weight: .bold))
+                .font(.openSans(size: 18, weight: .bold))
             Text(event.startDate.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_CA"))).uppercased())
-                .font(.koho(size: 10, weight: .medium))
+                .font(.openSans(size: 10, weight: .medium))
         }
         .foregroundStyle(HawkstopColors.laurierPurple)
         .frame(width: 45, height: 45)
@@ -86,9 +86,10 @@ struct HomeEventCard: View {
 
     private func detailRow(icon: String, text: String) -> some View {
         HStack(spacing: 5) {
-            Image(icon).frame(width: 16, height: 16)
+            if icon == "card-map-pin" { HomeCardLocationPin() }
+            else { Image(icon).frame(width: 16, height: 16) }
             Text(text)
-                .font(.koho(size: 13, weight: .bold))
+                .font(.openSans(size: 13, weight: .bold))
                 .foregroundStyle(HawkstopColors.textSecondary)
                 .lineLimit(1)
         }
@@ -117,9 +118,7 @@ struct HomeEventCard: View {
     }
 
     /// White in light mode, the app's card surface in dark mode.
-    private static let surface = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x1C1C22)) : .white
-    })
+    private static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x1C1C22)))
 
     /// Organizer names take one of the design's accent colors, stable per organizer.
     static func accent(for organizerID: String) -> Color {

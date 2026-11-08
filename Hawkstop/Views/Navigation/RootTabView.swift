@@ -2,7 +2,7 @@ import SwiftUI
 import HawkstopKit
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case home = "Home", discover = "Discover", calendar = "Calendar", sports = "Sports", campus = "Campus", places = "Places"
+    case home = "Home", discover = "Discover", calendar = "Calendar", bucket = "Bucket", sports = "Sports", campus = "Campus", places = "Places", safety = "Safety"
     var id: Self { self }
 
     var faIcon: FontAwesomeIcon {
@@ -10,9 +10,11 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .home: .house
         case .discover: .compass
         case .calendar: .calendar
+        case .bucket: .listCheck
         case .sports: .personRunning
         case .campus: .map
         case .places: .building
+        case .safety: .shield
         }
     }
 }
@@ -23,6 +25,8 @@ struct RootTabView: View {
     @Environment(VenueMapStore.self) private var maps
     @State private var tab: AppTab = Self.launchTab
     @State private var selectedEvent: CampusEvent?
+    @State private var streakStore = StreakStore.shared
+    @State private var showingStreakCelebration = false
 
     /// `-HawkstopInitialTab Calendar` opens a tab directly for profiling.
     private static var launchTab: AppTab {
@@ -66,7 +70,13 @@ struct RootTabView: View {
             Text("Try opening Maps on your device, then request directions again.")
         }
         .sensoryFeedback(.selection, trigger: tab)
-        .task { await store.refresh() }
+        .task {
+            await store.refresh()
+            let check = streakStore.checkDailyLogin()
+            if check.awarded {
+                showingStreakCelebration = true
+            }
+        }
         #if DEBUG
         .task {
             // `-HawkstopTabTour YES` cycles tabs so tab-switch hitches can be profiled without UI automation.
@@ -77,7 +87,20 @@ struct RootTabView: View {
             }
         }
         #endif
-        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.refresh() } } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task {
+                    await store.refresh()
+                    let check = streakStore.checkDailyLogin()
+                    if check.awarded {
+                        showingStreakCelebration = true
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showingStreakCelebration) {
+            StreakCelebrationSheet()
+        }
         .appToast()
         .eventDetailSheet(item: $selectedEvent)
     }
@@ -88,9 +111,11 @@ struct RootTabView: View {
         case .home: HomeScreenView(open: { selectedEvent = $0 }, discover: { self.tab = .discover })
         case .discover: DiscoverView { selectedEvent = $0 }
         case .calendar: EventCalendarView { selectedEvent = $0 }
+        case .bucket: BucketListView()
         case .sports: SportsView { selectedEvent = $0 }
         case .campus: CampusMapView { selectedEvent = $0 }
         case .places: CampusPlacesView()
+        case .safety: SafetyView()
         }
     }
 

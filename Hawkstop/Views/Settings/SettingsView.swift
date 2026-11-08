@@ -28,6 +28,28 @@ struct SettingsView: View {
                 }
                 NavigationLink("Edit Profile") { EditProfileView() }
             }
+            Section("Rewards & Streak") {
+                NavigationLink {
+                    PointsStreakView()
+                } label: {
+                    HStack(spacing: 14) {
+                        ZStack {
+                            Circle()
+                                .fill(Color(hex: 0xFF5722).opacity(0.15))
+                                .frame(width: 32, height: 32)
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Color(hex: 0xFF5722))
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Daily Streak & Points").font(.brand(.headline))
+                            Text("\(StreakStore.shared.currentStreak) day streak • \(StreakStore.shared.totalPoints) points")
+                                .font(.brand(.caption))
+                                .foregroundStyle(HawkstopColors.textSecondary)
+                        }
+                    }
+                }
+            }
             Section {
                 NavigationLink { AccountPreferencesView() } label: { SettingsRow(title: "Account Settings", icon: .user, color: .gray) }
                 NavigationLink { PaymentInfoView() } label: { SettingsRow(title: "Payment", icon: .wallet, color: .purple) }

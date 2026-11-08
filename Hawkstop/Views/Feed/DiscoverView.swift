@@ -4,7 +4,7 @@ import HawkstopKit
 public struct DiscoverView: View {
     @Environment(EventStore.self) private var store
     @State private var query = ""
-    @State private var managingEvents = false
+    @State private var creatingEvent = false
     @State private var searchActive = false
     @State private var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
@@ -17,6 +17,7 @@ public struct DiscoverView: View {
             } else {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 28) {
+                        EventsMeterView()
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Browse by Category").font(.brand(.title3, weight: .bold))
                             CategoryBrowseChips(campus: "All", open: open)
@@ -32,7 +33,7 @@ public struct DiscoverView: View {
                                 DiscoverEventGrid(events: Array(store.index.upcoming.prefix(9)), open: open)
                             }
                         }
-                    }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28)
+                    }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 96)
                 }
             }
         }
@@ -41,10 +42,25 @@ public struct DiscoverView: View {
         .background { CampusBackground() }
         .navigationTitle(searching ? "Search" : "Discover").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) {
-            Button { managingEvents = true } label: { Image(systemName: "plus.circle") }.accessibilityLabel("Create and manage events")
-        } }
-        .sheet(isPresented: $managingEvents) { MyCreatedEventsView() }
+        .overlay(alignment: .bottomTrailing) {
+            if !searching {
+                Button { creatingEvent = true } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 56, height: 56)
+                        .background(HawkstopColors.laurierPurple, in: Circle())
+                        .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 18).padding(.bottom, 14)
+                .accessibilityLabel("Create event")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: searching)
+        .sheet(isPresented: $creatingEvent) { CreateEventView { _ in } }
         .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search events, clubs, venues…")
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onChange(of: searchActive) { _, active in if !active { selectedCategory = nil; query = "" } }

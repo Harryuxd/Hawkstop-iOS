@@ -37,13 +37,17 @@ private struct EventDetailPresentation: ViewModifier {
             .accessibilityHidden(item != nil)
             .allowsHitTesting(item == nil)
             .fullScreenCover(item: $item) { event in
-                FullScreenEventSheet(event: event)
+                FullScreenEventSheet {
+                    EventDetailSheet(event: event)
+                        .preferredColorScheme(.dark)
+                        .environment(\.colorScheme, .dark)
+                }
             }
     }
 }
 
-private struct FullScreenEventSheet: View {
-    let event: CampusEvent
+struct FullScreenEventSheet<SheetContent: View>: View {
+    @ViewBuilder let sheetContent: () -> SheetContent
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -73,13 +77,11 @@ private struct FullScreenEventSheet: View {
                     .accessibilityHidden(true)
                 // Hosted without safe areas: SwiftUI measures the status-bar overlap from the dragged position, so the
                 // page would be re-inset on every frame. The sheet passes its resting insets in instead.
-                SafeAreaFreeHost(content: AnyView(EventDetailSheet(event: event)
+                SafeAreaFreeHost(content: AnyView(sheetContent()
                     .font(.brand(.body))
                     .tint(HawkstopColors.laurierGold)
                     .environment(store)
                     .environment(maps)
-                    .preferredColorScheme(.dark)
-                    .environment(\.colorScheme, .dark)
                     .environment(\.eventSheet, EventSheetContext(
                         isPresented: true,
                         canInteract: !settling && !closing && scenePhase == .active,

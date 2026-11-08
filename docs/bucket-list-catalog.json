@@ -1,0 +1,1352 @@
+[
+  {
+    "id": 1,
+    "title": "Join Laurier Orientation",
+    "year": 1,
+    "campus": "all",
+    "category": "tradition",
+    "photo": "orientation",
+    "source": "https://students.wlu.ca/support-and-wellness/orientation/undergraduate.html"
+  },
+  {
+    "id": 101,
+    "title": "Discover the floor hawk tradition",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "tradition",
+    "photo": "floor_hawk",
+    "source": "https://thecord.ca/dont-walk-on-the-hawk/"
+  },
+  {
+    "id": 3,
+    "title": "Share Wilf’s spinach dip",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "spin_dip",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 5,
+    "title": "Cheer at Homecoming football",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "football",
+    "source": "https://events.wlu.ca/2026/sept/laurier-football-homecoming-vs-york-lions.html"
+  },
+  {
+    "id": 9,
+    "title": "Join your first Laurier club",
+    "year": 1,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://www.yourstudentsunion.ca/get-involved"
+  },
+  {
+    "id": 11,
+    "title": "Meet Midas the Golden Hawk",
+    "year": 1,
+    "campus": "all",
+    "category": "tradition",
+    "photo": "midas",
+    "source": "https://students.wlu.ca/support-and-wellness/orientation/undergraduate.html"
+  },
+  {
+    "id": 14,
+    "title": "Pick up your Laurier OneCard",
+    "year": 1,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "campus",
+    "source": "https://students.wlu.ca/campus-services/onecard/how-to-get-it.html"
+  },
+  {
+    "id": 8,
+    "title": "Find your library study spot",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "academics",
+    "photo": "library",
+    "source": "https://www.library.wlu.ca/locations/study-areas"
+  },
+  {
+    "id": 16,
+    "title": "Visit the Robert Langen Art Gallery",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "library",
+    "source": "https://wlu.ca/academics/library/robert-langen-art-gallery/index.html"
+  },
+  {
+    "id": 19,
+    "title": "Try the Athletic Complex fitness centre",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "athletic_complex",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 102,
+    "title": "Study at the Research and Academic Centre",
+    "year": 1,
+    "campus": "brantford",
+    "category": "academics",
+    "photo": "rac_study",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 103,
+    "title": "Take a break in the Waterloo Quad",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "quad",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 104,
+    "title": "Tune in to Radio Laurier",
+    "year": 1,
+    "campus": "all",
+    "category": "social",
+    "photo": "music",
+    "source": "https://wlusp.com/publications/radio-laurier/"
+  },
+  {
+    "id": 134,
+    "title": "Go to a Student Experience event",
+    "year": 1,
+    "campus": "all",
+    "category": "social",
+    "photo": "orientation_games",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/student-experience/index.html"
+  },
+  {
+    "id": 105,
+    "title": "Meet friends in the Level One Lounge",
+    "year": 1,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_one",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/level-one-lounge.html"
+  },
+  {
+    "id": 106,
+    "title": "Read your first Laurier Experience Record",
+    "year": 1,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "study",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/index.html"
+  },
+  {
+    "id": 200,
+    "title": "Support Laurier Shinerama",
+    "year": 1,
+    "campus": "all",
+    "category": "tradition",
+    "photo": "orientation_volunteers",
+    "source": "https://students.wlu.ca/support-and-wellness/orientation/undergraduate.html"
+  },
+  {
+    "id": 201,
+    "title": "Vote in a Students’ Union election",
+    "year": 1,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "campus",
+    "source": "https://www.yourstudentsunion.ca/elections"
+  },
+  {
+    "id": 202,
+    "title": "Try a First Year Leadership workshop",
+    "year": 1,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/certificates-and-workshop-series/student-life.html"
+  },
+  {
+    "id": 203,
+    "title": "Book a writing consultation",
+    "year": 1,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 204,
+    "title": "Build your study skills with a coach",
+    "year": 1,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 205,
+    "title": "Set up your OneCard account",
+    "year": 1,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "campus",
+    "source": "https://students.wlu.ca/campus-services/onecard/index.html"
+  },
+  {
+    "id": 218,
+    "title": "Explore the Waterloo Hawk Shop",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "tradition",
+    "photo": "campus",
+    "source": "https://students.wlu.ca/academics/support-and-advising/incoming-student-support/assets/resources/taking-flight-your-guide-to-becoming-a-golden-hawk.html"
+  },
+  {
+    "id": 219,
+    "title": "Have a meal at Fresh Food Company",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "fresh_food",
+    "source": "https://wlu.mydininghub.ca/en/location/fresh-food-company"
+  },
+  {
+    "id": 220,
+    "title": "Take a coffee break at Byte 75",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 221,
+    "title": "Explore the Lazaridis Hall atrium",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "academics",
+    "photo": "lazaridis",
+    "source": "https://www.flickr.com/photos/laurierphotos/albums/72177720323642628"
+  },
+  {
+    "id": 222,
+    "title": "Study in the science atrium",
+    "year": 1,
+    "campus": "waterloo",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://www.flickr.com/photos/laurierphotos/albums/72177720323642628"
+  },
+  {
+    "id": 246,
+    "title": "Get a coffee at Golden Grounds",
+    "year": 1,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "golden_grounds",
+    "source": "https://www.yourstudentsunion.ca/golden-grounds"
+  },
+  {
+    "id": 247,
+    "title": "Have lunch at The Belmont",
+    "year": 1,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "belmont",
+    "source": "https://www.yourstudentsunion.ca/thebelmont"
+  },
+  {
+    "id": 248,
+    "title": "Take a break in the RAC courtyard",
+    "year": 1,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://www.flickr.com/photos/laurierphotos/albums/72177720323622385"
+  },
+  {
+    "id": 249,
+    "title": "Explore Carnegie Building",
+    "year": 1,
+    "campus": "brantford",
+    "category": "academics",
+    "photo": "carnegie",
+    "source": "https://www.flickr.com/photos/laurierphotos/albums/72177720323622385"
+  },
+  {
+    "id": 250,
+    "title": "Explore the Brantford Hawk Shop",
+    "year": 1,
+    "campus": "brantford",
+    "category": "tradition",
+    "photo": "brantford_campus",
+    "source": "https://students.wlu.ca/academics/support-and-advising/incoming-student-support/assets/resources/taking-flight-your-guide-to-becoming-a-golden-hawk.html"
+  },
+  {
+    "id": 251,
+    "title": "Study at the Grand River Hall library",
+    "year": 1,
+    "campus": "brantford",
+    "category": "academics",
+    "photo": "brantford_campus",
+    "source": "https://www.library.wlu.ca/locations/study-areas/group-study-rooms"
+  },
+  {
+    "id": 252,
+    "title": "Play air hockey in the Level One Lounge",
+    "year": 1,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_one",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/level-one-lounge.html"
+  },
+  {
+    "id": 253,
+    "title": "Try a video game in the Level One Lounge",
+    "year": 1,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_games",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/level-one-lounge.html"
+  },
+  {
+    "id": 254,
+    "title": "Swim at the Laurier Brantford YMCA",
+    "year": 1,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "brantford_pool",
+    "source": "https://brantford.laurierathletics.com/sports/2021/6/24/facility-information.aspx"
+  },
+  {
+    "id": 255,
+    "title": "Try Free Play Friday at the Games Network",
+    "year": 1,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_one",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 6,
+    "title": "Skate at Harmony Square",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_winter",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 18,
+    "title": "Walk a Grand River trail",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 26,
+    "title": "Catch a Battle of Waterloo game",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "basketball",
+    "source": "https://laurierathletics.com/news/2025/10/31/mens-basketball-golden-hawks-route-warriors-in-tense-battle-of-waterloo.aspx"
+  },
+  {
+    "id": 107,
+    "title": "Book a library group study room",
+    "year": 2,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://www.library.wlu.ca/locations/study-areas/group-study-rooms"
+  },
+  {
+    "id": 29,
+    "title": "Play in Laurier intramurals",
+    "year": 2,
+    "campus": "all",
+    "category": "athletics",
+    "photo": "alumni_field",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 30,
+    "title": "See a show at the Sanderson Centre",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 36,
+    "title": "Explore One Market",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "one_market",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 38,
+    "title": "Watch Golden Hawks basketball",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "basketball",
+    "source": "https://laurierathletics.com/news/2025/10/31/mens-basketball-golden-hawks-route-warriors-in-tense-battle-of-waterloo.aspx"
+  },
+  {
+    "id": 44,
+    "title": "Swim at the Athletic Complex",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "athletic_complex",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 46,
+    "title": "Listen to Music at Noon",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "music",
+    "source": "https://www.wlu.ca/academics/faculties/faculty-of-music/"
+  },
+  {
+    "id": 47,
+    "title": "Try the Athletic Complex climbing wall",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "athletic_complex",
+    "source": "https://recreation.laurierathletics.com/"
+  },
+  {
+    "id": 108,
+    "title": "Play pool in the Level One Lounge",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_one",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/level-one-lounge.html"
+  },
+  {
+    "id": 109,
+    "title": "Try a Laurier Brantford YMCA workout",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 110,
+    "title": "Try a group exercise class",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "athletic_complex",
+    "source": "https://recreation.laurierathletics.com/"
+  },
+  {
+    "id": 111,
+    "title": "See a Laurier student recital",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "music",
+    "source": "https://www.wlu.ca/academics/faculties/faculty-of-music/"
+  },
+  {
+    "id": 70,
+    "title": "Explore St. Jacobs Farmers’ Market",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "market",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 206,
+    "title": "Attend a Laurier writing workshop",
+    "year": 2,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 207,
+    "title": "Earn the Academic Skills certificate",
+    "year": 2,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 208,
+    "title": "Try a math or course support session",
+    "year": 2,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 209,
+    "title": "Complete the inclusive writing module",
+    "year": 2,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/news/recurring/student-success-academic-supports.html"
+  },
+  {
+    "id": 210,
+    "title": "Build a budget with Dollars & Sense",
+    "year": 2,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/certificates-and-workshop-series/student-life.html"
+  },
+  {
+    "id": 211,
+    "title": "Try the Rental Readiness Certificate",
+    "year": 2,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "friends",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/certificates-and-workshop-series/student-life.html"
+  },
+  {
+    "id": 212,
+    "title": "Propose a new Laurier club",
+    "year": 2,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://www.yourstudentsunion.ca/clubs-associations/new-clubs-registration-information"
+  },
+  {
+    "id": 223,
+    "title": "Picnic at Waterloo Park",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "waterloo_park",
+    "source": "https://www.waterloo.ca/parks-and-trails/waterloo-park/"
+  },
+  {
+    "id": 224,
+    "title": "Go skating at RIM Park",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "waterloo_park",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 225,
+    "title": "See a film at Princess Cinemas",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "princess",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 226,
+    "title": "Spend an afternoon in Uptown Waterloo",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 227,
+    "title": "Try ramen at Kinton Ramen",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 228,
+    "title": "Pick up a sandwich at Vincenzo’s",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 229,
+    "title": "Experience the KW Multicultural Festival",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "waterloo_park",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 230,
+    "title": "Go bowling at Splitsville",
+    "year": 2,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 256,
+    "title": "Try a Brantford YMCA fitness class",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca_fitness",
+    "source": "https://brantford.laurierathletics.com/sports/2021/7/27/fitness-classes.aspx"
+  },
+  {
+    "id": 257,
+    "title": "Play drop-in volleyball at the YMCA",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca_gym",
+    "source": "https://brantford.laurierathletics.com/sports/2021/7/27/fitness-classes.aspx"
+  },
+  {
+    "id": 258,
+    "title": "Enjoy open gym at the YMCA",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca_gym",
+    "source": "https://brantford.laurierathletics.com/sports/2021/7/27/fitness-classes.aspx"
+  },
+  {
+    "id": 259,
+    "title": "Try a Cycle Fit class",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca_fitness",
+    "source": "https://brantford.laurierathletics.com/sports/2021/6/24/facility-information.aspx"
+  },
+  {
+    "id": 260,
+    "title": "Explore KAOS Dance",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca",
+    "source": "https://brantford.laurierathletics.com/sports/dance-team"
+  },
+  {
+    "id": 261,
+    "title": "Explore Brantford women’s flag football",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca",
+    "source": "https://brantford.laurierathletics.com/"
+  },
+  {
+    "id": 262,
+    "title": "Support Brantford indoor soccer",
+    "year": 2,
+    "campus": "brantford",
+    "category": "athletics",
+    "photo": "ymca_gym",
+    "source": "https://brantford.laurierathletics.com/"
+  },
+  {
+    "id": 263,
+    "title": "Go to a Brantford campus movie night",
+    "year": 2,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "level_one",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 264,
+    "title": "Try bubble tea at MOMOKO",
+    "year": 2,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 265,
+    "title": "Have breakfast at Sunset Grill",
+    "year": 2,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://students.wlu.ca/campus-services/dining-on-campus/index.html"
+  },
+  {
+    "id": 135,
+    "title": "Volunteer with Laurier Orientation",
+    "year": 3,
+    "campus": "all",
+    "category": "tradition",
+    "photo": "orientation_volunteers",
+    "source": "https://www.yourstudentsunion.ca/get-involved"
+  },
+  {
+    "id": 136,
+    "title": "Explore an exchange semester",
+    "year": 3,
+    "campus": "all",
+    "category": "academics",
+    "photo": "campus",
+    "source": "https://students.wlu.ca/academics/global-engagement-and-exchanges/opportunities-abroad/exchanges.html"
+  },
+  {
+    "id": 32,
+    "title": "Help run a Laurier club",
+    "year": 3,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://www.yourstudentsunion.ca/get-involved"
+  },
+  {
+    "id": 54,
+    "title": "Try a Wilf’s trivia night",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "wilfs",
+    "source": "https://www.yourstudentsunion.ca/policies-and-procedures-33/wilfs-reservation-events"
+  },
+  {
+    "id": 112,
+    "title": "Volunteer with the Students’ Union",
+    "year": 3,
+    "campus": "all",
+    "category": "social",
+    "photo": "orientation_volunteers",
+    "source": "https://www.yourstudentsunion.ca/get-involved"
+  },
+  {
+    "id": 113,
+    "title": "Get involved at the Northdale garden",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "garden",
+    "source": "https://students.wlu.ca/campus-services/sustainability/initiatives/food.html"
+  },
+  {
+    "id": 137,
+    "title": "Meet employers at a P4E Job Fair",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://events.wlu.ca/2026/sept/career-centre-job-fair.html"
+  },
+  {
+    "id": 114,
+    "title": "Book a Career Centre appointment",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/career-and-employment-support/index.html"
+  },
+  {
+    "id": 115,
+    "title": "Get feedback on your resumé",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/career-and-employment-support/index.html"
+  },
+  {
+    "id": 116,
+    "title": "Attend a career development workshop",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "presentation",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/career-and-employment-support/index.html"
+  },
+  {
+    "id": 117,
+    "title": "Explore a volunteer role in Navigator",
+    "year": 3,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://navigator.wlu.ca/home/students.htm"
+  },
+  {
+    "id": 118,
+    "title": "Attend an open Indigenous campus event",
+    "year": 3,
+    "campus": "all",
+    "category": "social",
+    "photo": "indigenous_centre",
+    "source": "https://students.wlu.ca/support-and-wellness/indigenous-student-services/services/index.html"
+  },
+  {
+    "id": 119,
+    "title": "Explore co-op or a placement",
+    "year": 3,
+    "campus": "all",
+    "category": "academics",
+    "photo": "mentorship",
+    "source": "https://navigator.wlu.ca/home/students.htm"
+  },
+  {
+    "id": 120,
+    "title": "Find an on-campus job opportunity",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "campus",
+    "source": "https://navigator.wlu.ca/home/students.htm"
+  },
+  {
+    "id": 121,
+    "title": "Discover Laurier’s archival collections",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "academics",
+    "photo": "library",
+    "source": "https://www.library.wlu.ca/research/laurier-archives/about"
+  },
+  {
+    "id": 122,
+    "title": "Visit the Brantford Farmers’ Market",
+    "year": 3,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 213,
+    "title": "Explore a Student Success peer role",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "study",
+    "source": "https://students.wlu.ca/academics/support-and-advising/student-success/index.html"
+  },
+  {
+    "id": 214,
+    "title": "Attend a Laurier employer session",
+    "year": 3,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "presentation",
+    "source": "https://navigator.wlu.ca/home/students.htm"
+  },
+  {
+    "id": 215,
+    "title": "Explore a Food Bank volunteer role",
+    "year": 3,
+    "campus": "all",
+    "category": "social",
+    "photo": "orientation_volunteers",
+    "source": "https://www.yourstudentsunion.ca/food-bank"
+  },
+  {
+    "id": 231,
+    "title": "Watch Golden Hawks hockey",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "hockey",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 232,
+    "title": "Cheer for Golden Hawks soccer",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "alumni_field",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 233,
+    "title": "Study in the Waterloo Concourse",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "academics",
+    "photo": "campus",
+    "source": "https://www.flickr.com/photos/laurierphotos/albums/72177720323642628"
+  },
+  {
+    "id": 234,
+    "title": "Explore the Northdale edible forest",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "garden",
+    "source": "https://students.wlu.ca/campus-services/sustainability/initiatives/food.html"
+  },
+  {
+    "id": 235,
+    "title": "Attend a Robert Langen artist talk",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "library",
+    "source": "https://wlu.ca/academics/library/robert-langen-art-gallery/index.html"
+  },
+  {
+    "id": 236,
+    "title": "Try Laurier’s dance programming",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "athletic_complex",
+    "source": "https://recreation.laurierathletics.com/"
+  },
+  {
+    "id": 237,
+    "title": "Explore a Waterloo recreation club",
+    "year": 3,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "alumni_field",
+    "source": "https://recreation.laurierathletics.com/"
+  },
+  {
+    "id": 266,
+    "title": "Go to a Purple and Gold Party",
+    "year": 3,
+    "campus": "brantford",
+    "category": "tradition",
+    "photo": "purple_gold",
+    "source": "https://www.wlu.ca/news/spotlights/2026/feb/more-than-1400-guests-celebrate-laurier-brantfords-second-annual-purple-and-gold-party.html"
+  },
+  {
+    "id": 267,
+    "title": "Experience Brantford’s Orientation Carnival",
+    "year": 3,
+    "campus": "brantford",
+    "category": "tradition",
+    "photo": "orientation_games",
+    "source": "https://students.wlu.ca/support-and-wellness/orientation/assets/schedules/undergraduate/fall-brantford.html"
+  },
+  {
+    "id": 268,
+    "title": "Visit the Woodland Cultural Centre",
+    "year": 3,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "woodland",
+    "source": "https://woodlandculturalcentre.ca/"
+  },
+  {
+    "id": 269,
+    "title": "Explore Glenhyrst Art Gallery of Brant",
+    "year": 3,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "glenhyrst",
+    "source": "https://glenhyrst.ca/who-we-are"
+  },
+  {
+    "id": 270,
+    "title": "Experience the International Villages festival",
+    "year": 3,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 271,
+    "title": "Read The Sputnik",
+    "year": 3,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_friends",
+    "source": "https://libarchives.wlu.ca/index.php/the-sputnik"
+  },
+  {
+    "id": 272,
+    "title": "Try a meal at Nine North",
+    "year": 3,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://students.wlu.ca/campus-services/dining-on-campus/index.html"
+  },
+  {
+    "id": 273,
+    "title": "Try From Scratch Bistro",
+    "year": 3,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 274,
+    "title": "Canoe on Brantford’s Grand River",
+    "year": 3,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "grand_river",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 76,
+    "title": "Take your Laurier graduation portraits",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "graduation",
+    "source": "https://wlusp.com/grad-photos/"
+  },
+  {
+    "id": 123,
+    "title": "Plan your final courses with MyDegree",
+    "year": 4,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://students.wlu.ca/academics/support-and-advising/academic-advising/mydegree.html"
+  },
+  {
+    "id": 124,
+    "title": "Apply to graduate through LORIS",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "graduation",
+    "source": "https://students.wlu.ca/academics/convocation/apply-to-graduate.html"
+  },
+  {
+    "id": 125,
+    "title": "Plan your convocation day",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "graduation",
+    "source": "https://students.wlu.ca/academics/convocation/index.html"
+  },
+  {
+    "id": 87,
+    "title": "Celebrate at Laurier convocation",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "graduation",
+    "source": "https://students.wlu.ca/academics/convocation/index.html"
+  },
+  {
+    "id": 94,
+    "title": "Update your Laurier Experience Record",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/index.html"
+  },
+  {
+    "id": 126,
+    "title": "Share your LER in a job application",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/index.html"
+  },
+  {
+    "id": 127,
+    "title": "Explore your Laurier alumni benefits",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "campus",
+    "source": "https://www.laurieralumni.ca/s/1681/15/index.aspx?gid=2&pgid=383&sid=1681"
+  },
+  {
+    "id": 128,
+    "title": "Find a Laurier alumni event",
+    "year": 4,
+    "campus": "all",
+    "category": "social",
+    "photo": "friends",
+    "source": "https://www.laurieralumni.ca/?gid=2&pgid=385"
+  },
+  {
+    "id": 129,
+    "title": "Discuss further education with the Career Centre",
+    "year": 4,
+    "campus": "all",
+    "category": "academics",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/career-and-employment-support/index.html"
+  },
+  {
+    "id": 84,
+    "title": "Have a farewell meal at Wilf’s",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "wilfs",
+    "source": "https://www.yourstudentsunion.ca/wilfs"
+  },
+  {
+    "id": 95,
+    "title": "Cheer at one more Golden Hawks game",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "athletics",
+    "photo": "football",
+    "source": "https://students.wlu.ca/support-and-wellness/student-affairs/athletics-and-recreation.html"
+  },
+  {
+    "id": 130,
+    "title": "Return to a favourite Music performance",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "music",
+    "source": "https://www.wlu.ca/academics/faculties/faculty-of-music/"
+  },
+  {
+    "id": 131,
+    "title": "Make a last library study date",
+    "year": 4,
+    "campus": "all",
+    "category": "academics",
+    "photo": "study",
+    "source": "https://www.library.wlu.ca/locations/study-areas/group-study-rooms"
+  },
+  {
+    "id": 132,
+    "title": "Celebrate with friends in the Quad",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "quad",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 133,
+    "title": "Keep a photo of your Brantford years",
+    "year": 4,
+    "campus": "brantford",
+    "category": "milestone",
+    "photo": "brantford_friends",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 216,
+    "title": "Reflect on skills gained at Laurier",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://students.wlu.ca/career-and-experiential-learning/experience-record/index.html"
+  },
+  {
+    "id": 217,
+    "title": "Explore full-time opportunities in Navigator",
+    "year": 4,
+    "campus": "all",
+    "category": "milestone",
+    "photo": "mentorship",
+    "source": "https://navigator.wlu.ca/home/students.htm"
+  },
+  {
+    "id": 238,
+    "title": "Take a break at Frank’s Coffee Haus",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "campus",
+    "source": "https://students.wlu.ca/news/recurring/whats-open-when.html"
+  },
+  {
+    "id": 239,
+    "title": "Visit the Kitchener Farmers’ Market",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "market",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 240,
+    "title": "Experience Winterloo",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 241,
+    "title": "Visit the Elmira Maple Syrup Festival",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "food",
+    "photo": "market",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 242,
+    "title": "See a performance at Centre In The Square",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 243,
+    "title": "Canoe on the Grand River",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "grand_river",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 244,
+    "title": "Catch the Waterloo Busker Carnival",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 245,
+    "title": "Explore an exhibition at THEMUSEUM",
+    "year": 4,
+    "campus": "waterloo",
+    "category": "social",
+    "photo": "uptown",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/waterloo.html"
+  },
+  {
+    "id": 275,
+    "title": "Try poutine at Lonnie’s",
+    "year": 4,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 276,
+    "title": "Get a coffee at Altitude Coffee Roasters",
+    "year": 4,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 277,
+    "title": "Try a burger at The Works",
+    "year": 4,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://students.wlu.ca/campus-services/dining-on-campus/index.html"
+  },
+  {
+    "id": 278,
+    "title": "Have a meal at Hudson’s Public",
+    "year": 4,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 279,
+    "title": "Try Indian Spice",
+    "year": 4,
+    "campus": "brantford",
+    "category": "food",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 280,
+    "title": "Try Smash ’N Axes",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 281,
+    "title": "Go bowling at Echo Bowl",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 282,
+    "title": "See a show at The Rope Factory",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 283,
+    "title": "See a movie at Galaxy Cinemas Brantford",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "brantford_campus",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 284,
+    "title": "Enjoy a Harmony Square community event",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "harmony_square",
+    "source": "https://wlu.ca/future-students/undergraduate/campuses/brantford.html"
+  },
+  {
+    "id": 285,
+    "title": "Meet friends in the YMCA student lounge",
+    "year": 4,
+    "campus": "brantford",
+    "category": "social",
+    "photo": "ymca",
+    "source": "https://brantford.laurierathletics.com/sports/2021/6/24/facility-information.aspx"
+  }
+]
