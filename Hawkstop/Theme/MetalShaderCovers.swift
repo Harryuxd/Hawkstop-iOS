@@ -50,13 +50,14 @@ public enum MetalShaderEffect: String, CaseIterable, Identifiable, Sendable {
 public struct MetalLiveShaderView: View {
     let effect: MetalShaderEffect
     let startDate = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(effect: MetalShaderEffect = .liquidSilk) {
         self.effect = effect
     }
 
     public var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
             let elapsedTime = Float(startDate.distance(to: timeline.date))
 
             GeometryReader { geo in

@@ -168,7 +168,7 @@ struct FollowButtonStyle: ButtonStyle {
 struct DetailFollowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, 18).padding(.vertical, 10)
             .foregroundStyle(.white)
             .background(.white.opacity(0.1), in: Capsule())
             .contentShape(Capsule())

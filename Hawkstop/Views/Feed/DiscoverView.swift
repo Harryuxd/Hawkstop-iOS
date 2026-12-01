@@ -17,7 +17,6 @@ public struct DiscoverView: View {
             } else {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 28) {
-                        EventsMeterView()
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Browse by Category").font(.brand(.title3, weight: .bold))
                             CategoryBrowseChips(campus: "All", open: open)
@@ -49,7 +48,7 @@ public struct DiscoverView: View {
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 56, height: 56)
-                        .background(HawkstopColors.laurierPurple, in: Circle())
+                        .background(HawkstopColors.laurierPurpleLight, in: Circle())
                         .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 1))
                         .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
                 }

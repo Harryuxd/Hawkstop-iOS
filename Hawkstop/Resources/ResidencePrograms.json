@@ -1,0 +1,1192 @@
+{
+ "groupIntros": {
+  "residence": {
+   "Affinity Groups": "Affinity Groups are a place for students with specific identities to come together in community, share their experiences, and offer a safe space for students who have historically been left out of higher education to form meaningful relationships with one another. The purpose of all Residence Collectives is to provide safe and fun spaces for equity-denied groups to create community with each other.",
+   "Residence Learning Communities": "A Residence Learning Community (RLC) is a themed residence community where students live on the same floor and share a common interest, major or coursework.",
+   "Learning Clusters": "Learning Clusters (LCs) provide students with the opportunity to engage in programming with others who share a common interest while living in a traditional residence community. Students participating in a Learning Cluster will be placed in the same residence building on different residence floors, participate in their own floor's programming, but have the added benefit of tailored programming based on the theme of their Learning Cluster.",
+   "Themed Environments": "The Department of Residence offers two unique themed environments on our Waterloo campus for students who are interested in living in a community that appeals to a more structured lifestyle preference. These two communities have been designed to allow students who prefer a more structured environment to be able to make that choice and still enjoy the residence experience."
+  },
+  "locus": {
+   "Councils · Waterloo": "The First-Year Leadership Program (FYLP) creates unique opportunities for students living in residence to find their fit. With over 300 leadership positions available to first-year students, Laurier’s residence program continues to thrive because of the energy new leaders bring.",
+   "Councils · Brantford": "The First-Year Leadership Program (FYLP) creates unique opportunities for students living in residence to find their fit. With over 300 leadership positions available to first-year students, Laurier’s residence program continues to thrive because of the energy new leaders bring.",
+   "Leadership Certificate": "Workshops on values, choices, collaboration and resiliency, finished with a capstone project."
+  }
+ },
+ "programs": [
+  {
+   "id": "residence-black-student-collective",
+   "name": "Residence Black Student Collective",
+   "group": "Affinity Groups",
+   "kind": "affinityGroup",
+   "campus": null,
+   "isNew": false,
+   "questions": [],
+   "summary": "Recognizing the unique and varied experiences Black students may face, the Residence Black Student Collective aims to foster a sense of belonging for, and facilitate relationship building among Black residents. All of the Residence Collectives recognize and welcome the complex intersecting identities students may bring to this space.",
+   "sections": [],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/index.html",
+   "branch": "residence"
+  },
+  {
+   "id": "residence-students-of-colour-collective",
+   "name": "Residence Students of Colour Collective",
+   "group": "Affinity Groups",
+   "kind": "affinityGroup",
+   "campus": null,
+   "isNew": false,
+   "questions": [],
+   "summary": "Recognizing that students of colour face varied experiences, the Residence Students of Colour Collective aims to foster a sense of belonging for, and facilitate relationship building among residents of colour. All of the Residence Collectives recognize and welcome the complex intersecting identities students may bring to this space.",
+   "sections": [],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/index.html",
+   "branch": "residence"
+  },
+  {
+   "id": "residence-rainbow-collective",
+   "name": "Residence Rainbow Collective",
+   "group": "Affinity Groups",
+   "kind": "affinityGroup",
+   "campus": null,
+   "isNew": false,
+   "questions": [],
+   "summary": "Recognizing the varied experiences 2SLGTBQ+ students may face, the Residence Rainbow Collective aims to foster a sense of belonging for, and facilitate relationship building among 2SLGBTQ+ and Questioning residents. All of the Residence Collectives recognize and welcome the complex intersecting identities students may bring to this space.\n\nFor more information on how to join one of the Residence Affinity Groups, please visit The Department of Residence’s Instagram account @laurierresidence or speak directly with your Don or Residence Education Advisor.",
+   "sections": [],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/index.html",
+   "branch": "residence"
+  },
+  {
+   "id": "business-and-economics-waterloo",
+   "name": "Business and Economics",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Do you want to see first-hand how you can use your business or economics degree after university?",
+    "Do you want to meet other students from your program and help each other succeed in first year?",
+    "Do you want to network and meet professors, alumni, and business leaders after hours in fun and casual settings?"
+   ],
+   "summary": "As a Business & Economics RLC student, you’ll be immersed in a close-knit community that brings your learning from the classroom to the walls of residence so you can hit the ground running in today’s world. At Laurier, we like to say you don’t just get a business degree, you live a Laurier business degree. You are going to be tackling real-world problems, rubbing shoulders with awesome alumni and participating in training that will help you think critically! In this RLC you’ll be surrounded by people with the same interests, goals, drive, and excitement within the heart of Waterloo Region, down the street from one of the largest start-up ecosystems in Canada! Combine all those elements together and you have the perfect combination of people, experiences, and opportunity ahead of you. Not sure how to apply for Co-op or make a LinkedIn account? No, problem! Your RLC Don has you covered.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Ken Jackson, Associate Professor",
+      "Dr. Sofy Carayannopoulos, Associate Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "We will help connect you with alumni from start-ups, to law-firms, to marketers, and finance professionals so you can figure out which career path is right for you",
+      "Facilitated study sessions to prepare for midterms and final exams",
+      "Social events with your faculty partners"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You must be in your first year of study and registered as a full-time undergraduate student with a major in the Lazaridis School of Business and Economics",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "communications-waterloo",
+   "name": "Communications",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Are you fascinated by how processes and systems of communication shape our identities, our communities, and the broader political and economic systems in which we live?",
+    "Do you want to gain insights from professionals working in the field of communications?",
+    "Do you want to connect with peers to gain well-rounded perspectives about the theoretical and practical applications of communications studies?"
+   ],
+   "summary": "As a Communications RLC student, you’ll live within a community of engaged, connected and curious students intent on exploring the way the world around them shares ideas. Communications is a vast field and living in this community will connect you with peers with varying interests, connected by a common interest in learning more about the intersection of language, media and culture. By living in the Residence Learning Community, you’ll have the opportunity to start connecting early with peers, upper year students and faculty members to who can support in making decisions about how best to pursue your passions at Laurier.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. James Stinson, Assistant Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Engage in activities that touch on communication in different fields",
+      "Connect with alumni with experience applying their degrees in different industries"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You may be a first-year student majoring in communications",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "computer-science-waterloo",
+   "name": "Computer Science",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Do you want to solve complex problems, drive innovation, and improve lives through technology?",
+    "Do you want to meet other students from your program, learn how to write lab reports, have study buddies for exams, and help each other succeed in first year?",
+    "Do you want to network and meet professors, alumni and upper-year students in fun and casual settings?"
+   ],
+   "summary": "In the Computer Science RLC, you’ll be exposed to great opportunities to foster career exploration. Whether you are focused on learning how to code and write algorithms that will help Google with their cyber security; engaging in unique networking opportunities; or looking for additional support with labs, the Computer Science RLC has you covered. You’ll benefit from being among other Computer Science students who are registered in many of the same courses and will build connections with peers outside of the classroom.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Angele Foley, Professor, Computer Science and Physics, Mathematics"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "We’ll connect you with professors who are leading research in their fiel",
+      "You’ll be able to connect with alumni who were in programs just like yours to explore future career paths"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You must be in your first year of study and registered as a full-time undergraduate student with a major in Computer Science",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "faculty-of-music-waterloo",
+   "name": "Faculty of Music",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Are you a Faculty of Music major who is interested in exploring the ways your time at Laurier can prepare you for a career in music?",
+    "Do you want to live, study and have access to rehearsal space in the comfort of your own room?",
+    "Do you want to meet established musicians and alumni who have been in your shoes?"
+   ],
+   "summary": "As a Faculty of Music RLC student, you’ll be steps away from the music building, surrounded by other musicians, creators and enthusiasts who love using music to share stories and experiences like you. Within this community, you’ll have the chance to meet real-world professionals who work in the music industry who can share their wisdom and skills, professors who can teach you the fundamentals, and upper-year mentors who love music as much as you do! Regardless of your long-term career goals in music, be it teaching, music therapy, composing, or something else, we’ll help you start out on the right foot. Your RLC Don will be an upper year music student who has experienced everything you’re about to go through (masterclasses, facilitation, recitals, theory tests) and has built connections that will get you where you want to go, with the support of a close-knit, fun and musically inclined community space.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Leah McGray, Assistant Professor, Faculty of Music"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Practice and perform in residence space for your coursework",
+      "Engage with your friends at community coffee houses or recitals",
+      "You might visit local music spaces like the Jazz Room, watch performances by local musicians, or visit a historical music exhibit",
+      "You’ll get to give back to the community in impactful ways through sharing your musical talents with the community"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to have a passion for music and be registered in a Laurier Faculty of Music program",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "faculty-of-science-waterloo",
+   "name": "Faculty of Science",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Do you want to see first-hand how you can use your science degree beyond your undergrad?",
+    "Do you want to meet other students from your program, learn how to write lab reports, have study buddies for exams and help each other succeed in first year?",
+    "Do you want to network and meet professors, alumni and upper-year students after hours in fun and casual settings?"
+   ],
+   "summary": "In the Faculty of Science RLC, you’ll be exposed to impactful research to foster career exploration and networking opportunities. Whether you’re a Psychology student who wants to learn how the mind works; or you’re a Health Sciences student who wants to go into medicine; this RLC is for you. You’ll benefit from being among other science students because you’ll be registered in similar courses throughout your first-year and will build connections with students outside of the classroom. In the Faculty of Science RLC, you’ll create connections with upper-year mentors, known as RLC Dons, who are also science majors and are trained to deliver programming that aligns with your coursework. Their job is to provide you with the stepping stones you need to excel in first-year and beyond.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Erin Leonard, Assistant Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "You’ll be able to connect with alumni who were in programs just like yours to explore future career paths",
+      "As a female Science student, we’ll connect you with leaders in our Laurier Centre for Women in Science (WinS) who are breaking the glass ceiling and propelling themselves into new fields, like you could too!"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You must be in your first year of study and registered as a full-time undergraduate student with a major in the Faculty of Science",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "film-and-media-waterloo",
+   "name": "Film and Media",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Do you have a desire to be creative and want to try your hand at film-editing, acting and production?",
+    "Do you want to be in a community of like-minded people who share the same interests and passions for film, media creation and storytelling?",
+    "Do you love movies so much that award shows like the Oscars and Golden Globes are an annual event for you?"
+   ],
+   "summary": "As a Film & Media RLC student, you’ll be immersed in a community of innovators and creative thinkers who are unified in their passion for the extraordinary impact of film and media. From viewings at the local Princess Cinema to intriguing independent film showings at the Apollo Theatre, the Waterloo Region and surrounding area are home to some of the best independent theatres and productions that will allow you to dive into your passion for film. You’ll get to travel to places, engage with the owners, and get a private tour to learn more about how these landmarks have become a part of Waterloo and the surrounding area. As an RLC student, you’ll build relationships with the professors who can get you into the world of film and media. From writing publications to directing films, this RLC is for you!",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Philippa Gates, Associate Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "You’ll participate in weekly film screenings with other friends in the community where you can dissect everything from the way the actors talk, to lighting, to the social impact of the film",
+      "You’ll get to apply the skills you’re learning in some fun and creative filmmaking competitions",
+      "Explore the world of journalism and hold a writing position within our Laurier Student Publications to develop a portfolio and tell important stories",
+      "If you are planning on majoring in either English or Film Studies, or you have an interest in the subject matter, this community is for you",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "healthcare-waterloo",
+   "name": "Healthcare",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Are your long-term goals focused on going to medical school, dentistry or another healthcare profession but you’re not sure how to get there?",
+    "Do you love helping people and believe that a career in healthcare after university will feel meaningful?",
+    "Are you nervous about what first-year coursework will look like in university and you’re hoping you find a community of friends who will help you through?"
+   ],
+   "summary": "As a Healthcare RLC student, you’re going to be exposed to what career possibilities exist in healthcare while working alongside all science students who are taking the same courses as you. The field of healthcare is much larger than one career pathway as a physician and we want to show you the opportunities ahead of you: Nursing, Chiropractic, Naturopathy, Paramedic, Health Administration, Research, Virology, and so much more. Your RLC don will be an upper year student with connections to the faculty and experience navigating the challenges of being a science student.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "TBD, Associate Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Participate in networking events with healthcare professionals",
+      "Create study buddy groups to work through the challenging assignments and help each other ace your exams",
+      "Travel to local organizations, clinics or hospitals to see the real work firsth",
+      "Step into Laurier’s synthetic cadaver lab and get a better understanding of how the human body works"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You must be in your first year of study and registered as a full-time undergraduate student with a major in the Faculty of Science",
+      "You are required to have a Faculty of Science major (for example, Health Sciences, Kinesiology, Psychology, Chemistry, Biology, Data Science, Math, Computer Science, and so on)",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "history-teaching-waterloo",
+   "name": "History Teaching",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Are you passionate about history and eager to inspire the next generation of learners?",
+    "Would you like to spend your first year in an especially supportive residence environment with other students who share your enthusiasm for History and for teaching?",
+    "Would you like to engage with learning opportunities that will support you through your undergraduate journey and into the next steps in your career?"
+   ],
+   "summary": "If you said “yes” to any of these questions, consider joining Laurier's History Teaching Residence Learning Community (RLC) and explore the past while shaping your future! You are eligible for this RLC as long as you are taking 2 History courses (1.0 credits) in your first year, have interest in becoming a history teacher, and are considering participating in the Specialization in History Teaching offered by the Department of History.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Eva Plach, Associate Professor"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "You’ll have the opportunity to engage regularly with your Residence Life Don and faculty partner",
+      "You’ll visit museums and explore historical sites in the Kitchener-Waterloo are",
+      "You’ll attend guest lectures on fascinating historical topics",
+      "You’ll connect with experts from various university departments, such as the Career Centre, Writing Centre, and Academic Advising, who can help you excel in your courses and advance your career goals",
+      "You’ll engage with historians in the Department of History and participate in programming related to the History Department’s Specialization in History Teaching. This exclusive program, offered for the first time in 2025-26, is designed specifically for History majors who aspire to teach high school History. It prepares students with the historical knowledge and pedagogical skills needed to confidently teach the Ontario high school History curriculum"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "To join the History Teaching RLC you must:",
+      "Have an interest in becoming a History teacher",
+      "Consider enrolling in the History Teaching Specialization offered by the Department of History",
+      "Be enrolled in 1.0 credits (two courses) of History in your first year. Choose from the following first-year courses: HI109 Age of Extremes: Europe’s 20th Century, HI114 History of the United States, HI117 Topics in North American History to the 1860s, HI118 Topics in North American History from the 1860s, HI128 Revolution in the Modern World, HI130 Making the Modern World 1945-2000, HI198 World History Before 1500, HI199 Modern World History"
+     ]
+    },
+    {
+     "title": "Contact",
+     "items": [
+      "For questions about the RLC generally, please contact the residence education unit at residenceeducation@wlu.ca."
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "recreation-wellness-waterloo",
+   "name": "Recreation & Wellness",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [
+    "Are you someone who is inspired by movement and more energized when you're active?",
+    "Do you have a fitness or wellness activity that drives everything you do, and you can't imagine your life without it?",
+    "Do you think it's important to hold space for a healthy body AND mind?"
+   ],
+   "summary": "As a Recreation & Wellness RLC student, you are going to be surrounded by others who understand the importance of taking care of themselves through movement, exercise and mindfulness. How many times have you felt inspired after you hit a new personal record (PR) in the gym, felt the thrill of testing your limits in a new outdoor activity, or fell in love with movement through the practice of yoga and dance? Imagine feeling that emotion every day with the people you live with you.\n\nIn this community, you'll find people like you who want to better themselves physically and mentally through daily movement and practice. In partnership with our Athletics and Recreation department, this community will have full access to the resources and facilities available for future athletes, gym-goers, teammates, or those simply focused on maintaining a balanced lifestyle that will help them through first-year.",
+   "sections": [
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Sarah Broderick, Manager, Recreation & Wellness",
+      "News Article: \"Athletics and Recreation Welcomes Sarah Broderick\", 2019"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Participate in recreational activities like yoga, dance, intramurals, and fitness classes with a group of new friends who are as committed as you are",
+      "Attend workshops focused on managing anxiety, depression and mindfulness to help cope with the new university environment",
+      "Volunteer with elementary school students during our on-campus school day program to show others how to love being active just like you"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "There is no specific program requirement but you need to have a passion for recreation, exercise, wellness and collaboration.",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers."
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "criminology-brantford",
+   "name": "Criminology",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [
+    "Are you in the Criminology program and interested in living in residence with other Criminology students?",
+    "Are you interested in topics such as the criminal justice system, homelessness advocacy, and mental health support?",
+    "Would you like to connect with the local Brantford community through a Residence Learning Community?"
+   ],
+   "summary": "The Criminology Residence Learning Community (RLC) is a program-specific community offered to students in the Criminology program. The RLC works to offer learning experiences throughout the year that supplement learning in the classroom with engaging social and academic learning experiences in collaboration with faculty and campus partners. Students will get to work together throughout the year to build community and friendships, while taking advantage of the additional programming in the RLC dedicated to the world of crime, criminals, survivors and the law.",
+   "sections": [
+    {
+     "title": "Good fit if you",
+     "items": [
+      "Are a residence student on the Laurier Brantford Campus",
+      "Are a student in the Criminology program on the Brantford campus",
+      "Want to connect with professionals and faculty in the Criminology program"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Engage with local advocacy groups",
+      "Form study groups with fellow first-year students related to course material in the Criminology program",
+      "Volunteer in the local Brantford community"
+     ]
+    },
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Andrew Welsh, Associate Professor, Department of Criminology; Associate Dean, Faculty of Human and Social Sciences"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to be a registered first-year residence student on the Brantford Campus",
+      "You must be registered in the Criminology program on the Brantford Campus",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peer"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "leadership-brantford",
+   "name": "Leadership",
+   "group": "Residence Learning Communities",
+   "kind": "learningCommunity",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [
+    "Are you in the Leadership program and interested in living in residence with other Leadership students?",
+    "Are you interested in discovering your capacity as a leader while living in residence?",
+    "Are you passionate about developing your interpersonal skills and ability to work with people?",
+    "Are you looking to participate in a residence community that explores the importance of collaboration and inclusive leadership?"
+   ],
+   "summary": "The Leadership Residence Learning Community (RLC) is a program-specific community offered to students in the Leadership program. The Leadership RLC is designed to extend learning beyond the classroom by integrating academic concepts with meaningful social and experiential opportunities throughout the year. Through intentional programming developed in collaboration with faculty partners and the Learning Cluster Advisor, an upper year Leadership student, students will engage in a variety of events, discussions, and hands-on experiences focused on leadership theories, teamwork, and community impact. Participants have the opportunity to apply leadership principles in real-world contexts while building strong connections with peers. By living and learning together, students cultivate a supportive community.",
+   "sections": [
+    {
+     "title": "Good fit if you",
+     "items": [
+      "Are a student on the Laurier Brantford Campus",
+      "Want to connect with peers and professionals who work in dynamic team settings and hold leadership roles on campus and in the community",
+      "Would enjoy working with an upper year Leadership student and faculty member in a residence setting to explore the importance of relationships and leadership"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "You will have the opportunity to engage in the FYLP Leadership Certificate as practice-based learning of key leadership pillars (values, choices, collaboration, and resiliency).",
+      "Engage with various campus and community leaders who are making an impact in the Brantford region.",
+      "Explore leadership clubs, associations, and initiatives on the Brantford Campus to join and participate in.",
+      "Have many networking opportunities and chances to get involved with the broader Brantford community."
+     ]
+    },
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Lisa Kuron, Assistant Professor, Leadership"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to be a registered first-year student on the Brantford Campus",
+      "You need to be interested in developing your leadership skills and exploring your values",
+      "You need to be a team-oriented person and willing to learn from peers, mentors and faculty"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "design-makers-brantford",
+   "name": "Design Makers",
+   "group": "Learning Clusters",
+   "kind": "learningCluster",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [
+    "Are you the friend who likes to ‘design’ and make new things?",
+    "Do you want to be a community-builder in your residence and bring people together?",
+    "Do you want to design and create to make a positive difference?"
+   ],
+   "summary": "As a first-year student in the Design Makers Learning Cluster, you will connect with peers over a shared passion for creation, innovation and design. Complimenting your coursework in the Game Design and Development or User Experience Design programs, you will explore different ways that games create excitement, can be used as educational tools, and build community. With the guidance of the Learning Cluster Advisor, an upper-year student in the Game Design and Development or User Experience Design programs, you will combine your interest in design, people, gaming and technology and learn how you can create positive experiences through the creation of products, services or the environment.",
+   "sections": [
+    {
+     "title": "Good fit if you",
+     "items": [
+      "Are a residence student on the Laurier Brantford Campus",
+      "Are registered in one of the following programs: Game Design and Development or User Experience Design programs OR have an interest in designing and creating things to solve real-word pain points",
+      "Would enjoy working with a Game Design and Development or User Experience Design faculty member in a residence setting",
+      "Want to connect with professionals and leaders in the Game Design or and User Experience industry"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Career-focused learning focused on human experiences and design solutions",
+      "Design your own games with other students in the Learning Cluster",
+      "Connect with upper-year students, alumni & professionals in the fiel"
+     ]
+    },
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Layne Beckner Grime, Instructor, User Experience Desig"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to be a registered first-year residence student on the Brantford Campus",
+      "You must either be registered in the Game Design Development program or the User Experience Design program",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "laurier-sussex-law-brantford",
+   "name": "Laurier-Sussex Law",
+   "group": "Learning Clusters",
+   "kind": "learningCluster",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [
+    "Are you an aspiring lawyer who's planning on studying law overseas through the Laurier-Sussex pathway?",
+    "Do you want an early start at getting to know the classmates who are planning on going abroad with you?"
+   ],
+   "summary": "As a first-year student in the Laurier-Sussex Law Learning Cluster, you will meet classmates who are also interested in studying law overseas at the University of Sussex. In addition to getting to know one another, you will also hear from other students who are currently overseas and learn more about what the program is like from people who are participating themselves. With the guidance of the Learning Cluster Advisor, an upper-year Laurier-Sussex Law student, first-year students will develop strategies to develop confidence in case studies, assignments, midterms and final exams, and learn key strategies to be a successful pre-law student. Please note that being in this Laurier-Sussex Learning Cluster does not automatically enroll you in the Laurier-Sussex program.",
+   "sections": [
+    {
+     "title": "Good fit if you",
+     "items": [
+      "Are a residence student on the Laurier Brantford Campus",
+      "Are registered in one of the following programs: Criminology, Human Rights, English, History or Law and Society",
+      "You plan to complete your Bachelor of Arts (BA) degree from Laurier and a Bachelor of Law (LLB) from the University of Sussex in the United Kingdom. Please note that acceptance into the Laurier-Sussex Law Learning Cluster does not confirm your enrolment in the LLB pathway. Questions about the LLB Pathway should be directed to the campus partner"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Connect with local legal agencies and organizations",
+      "Engage with upper student year students from the program who are already at Sussex"
+     ]
+    },
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Cassandra Schmiedendorf, Sussex Partnerships Coordinator",
+      "Nicole Zarazua, Sussex Partnerships Coordinator"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to be a registered first-year residence student on the Brantford Campus",
+      "You must be registered in one of the following programs: Criminology, Human Rights, English, History or Law and Society",
+      "Your intention is to complete your Bachelor of Arts (BA) degree from Laurier and a Bachelor of Law (LLB) from the University of Sussex in the United Kingdom",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peers"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "social-work-bsw-brantford",
+   "name": "Social Work (BSW)",
+   "group": "Learning Clusters",
+   "kind": "learningCluster",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [
+    "Are you registered in the Bachelor of Social Work program at Laurier?",
+    "Are you passionate about human rights and social justice that empowers members of society?"
+   ],
+   "summary": "The Social Work (BSW) Learning Cluster is a program-specific experience offered to Laurier-Brantford students enrolled in the BSW program and living in residence. With the guidance of the Learning Cluster Advisor, an upper-year BSW student, first-year students will work together throughout the year to build community, focus on the balance of academic and social programming, and connect students to campus and community resources. The Learning Cluster’s facilitated learning experiences are designed to inspire, challenge, and develop first-year students by providing tools for success in the program, and explore the practice-based learning of BSW, which includes the principles of human rights and social justice to empower members of society, particularly those who are disadvantaged by the social dynamics of class, race, gender, age, ability etc.",
+   "sections": [
+    {
+     "title": "Good fit if you",
+     "items": [
+      "Are a residence student on the Laurier Brantford Campus",
+      "Are a student in the BSW program",
+      "Would enjoy working with a BSW faculty member in a residence setting",
+      "Are interested in participating in monthly academic and social activities, specifically designed to enhance development as a future Social Worker"
+     ]
+    },
+    {
+     "title": "What you’ll do",
+     "items": [
+      "Engage with alumni of the BSW program",
+      "Get to know local organizations and businesses in the Brantford regio",
+      "Explore career opportunities beyond the BSW program"
+     ]
+    },
+    {
+     "title": "Faculty & campus partners",
+     "items": [
+      "Dr. Ian DeGeer, Lecturer, Social Work"
+     ]
+    },
+    {
+     "title": "How to apply",
+     "items": [
+      "You need to be a registered first-year residence student on the Brantford Campus",
+      "You must be registered in the BSW program on the Brantford Campus",
+      "You need to be an active member of the community who positively contributes to the growth and support of your peer"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/living-learning-program.html",
+   "branch": "residence"
+  },
+  {
+   "id": "extended-quiet-hour-study-environment",
+   "name": "Extended Quiet Hour Study Environment",
+   "group": "Themed Environments",
+   "kind": "themedEnvironment",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "We are committed to providing every student with the right to a reasonably quiet living environment.\n\nOur regular \"quiet hours\" are in effect Sunday to Thursday from 11 p.m. to 10 a.m., and Friday and Saturday from 1 a.m. to 10 a.m.\n\nIn the Extended Quiet Hour Study Environment community, the \"quiet hours\" are extended and will commence at 10 p.m. every night until 10 a.m. the next morning.\n\nThe Extended Quiet Hour Study Environment community is a place which seeks to maintain an environment conducive for sleep and study at all times. It is not designed to be anti-social, but rather composed of individuals who are committed to respecting the schedules of all students in their community.",
+   "sections": [],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/themed-environments.html",
+   "branch": "residence"
+  },
+  {
+   "id": "substance-free-environment",
+   "name": "Substance-Free Environment",
+   "group": "Themed Environments",
+   "kind": "themedEnvironment",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "At Laurier, we promote responsible and safe behaviours and are committed to upholding provincial legislation regarding the use of alcohol and cannabis. Beyond that, the Department of Residence supports and encourages substance-free living as a way to help residents succeed academically and socially.\n\nThe Substance-Free Environment requires that the following community standards be upheld by its residents:",
+   "sections": [
+    {
+     "title": "Community standards",
+     "items": [
+      "Alcohol, and associated drinking paraphernalia (posters, clothing and other related merchandise) are not permitted within the community.",
+      "Cannabis, and associated paraphernalia (posters, bongs, grinders, clothing and other related merchandise) are not permitted within the community.",
+      "Disruptive behaviour, resulting from the use of alcohol and/or cannabis is not permitted within the community.",
+      "Guests who visit the community are required to follow the same guidelines as residents (as they relate to the possession and/or use of alcohol and cannabis, and all other residence policies)."
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/themed-environments.html",
+   "branch": "residence"
+  },
+  {
+   "id": "house-council-waterloo",
+   "name": "House Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "Each residence community's House Council is comprised of first-year students from your residence community. With the support of the House Council Advisor and residence staff, House Council serves as a planning and management body for major social and academic-based events and activities for your entire residence. Being a part of House Council allows students to develop in our five departmental learning goals and develop programming that will bring together their entire residence community.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Fundraisers",
+      "End of Year Banquet",
+      "Career Development Workshops",
+      "Chicopee Snow Tubing",
+      "Transition to Second Year Events"
+     ]
+    },
+    {
+     "title": "Structure",
+     "items": [
+      "The House Council of each building is made up of:",
+      "A council president",
+      "A vice-president of training and development",
+      "A vice-president of marketing and communications",
+      "A vice-president of finance and administratio",
+      "A community representative from each community",
+      "The house council advisor",
+      "One representative from each Campus Council: Community Outreach, Diversity & Equity, Athletic & Wellness, Arts, Academic Initiatives, and Sustainability."
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One president per building",
+      "One vice-president of training and development",
+      "One vice-president of marketing and communications",
+      "One vice-president of operations",
+      "One community representative per floor"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly House Council meeting, held Wednesday nights",
+      "One additional weekly meeting for council president/vice-presidents",
+      "House Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "arts-council-waterloo",
+   "name": "Arts Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "Arts Council is comprised of first-year students from across campus whose aim is to provide students with the opportunity to share their love for many different forms of art (i.e. theatre, art, food, music, poetry and dance). Students involved in this program will work together throughout the year to organize and implement their own events while exploring the arts through activities and workshops. This is a great learning and developmental experience for those interested in the arts and who want to meet other students with similar interests.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Dancing with the Dons",
+      "Laurier’s Got Talent",
+      "Wilf's Open Mic Night",
+      "Bob Ross Paint Night"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One representative per building",
+      "One LOCUS representative"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting, held Tuesday nights",
+      "One weekly House Council meeting, held Wednesday nights",
+      "Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "athletic-wellness-council-waterloo",
+   "name": "Athletic & Wellness Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Athletic & Wellness Council is comprised of first-year students from across campus whose primary goal is to promote a healthy and active lifestyle in first year. The council facilitates weekly competitive and recreational leagues, monthly tournaments, weekly health and wellness activities, recreational trips, professional sport trips and charitable initiatives. Participating in these events promotes a healthy lifestyle, personal wellness as well as residence pride and unity.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Weekly League Play",
+      "Res Rumble Charity Basketball Game",
+      "Blue Mountain Ski Trip",
+      "Trips to professional sports games"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One representative per building",
+      "One LOCUS representative"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting, held Tuesday nights",
+      "One weekly House Council meeting, held Wednesday nights",
+      "Weekly league play held Thursday nights",
+      "Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "community-outreach-council-waterloo",
+   "name": "Community Outreach Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Community Outreach Council is comprised of first-year students on and off campus and aims to connect the students of Wilfrid Laurier University to the Kitchener-Waterloo community. Students involved in this council will collaborate on planning, executing and promoting residence-wide events and programming that enable first-year students the opportunity to “reach out” and feel more closely connected with the community.\n\nStudents will have an opportunity to learn and grow alongside a group of like-minded individuals through volunteering. This council promotes equality, generosity and giving the students of Wilfrid Laurier University a chance to create a sense of home in their community.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Clothing Drive Fashion Show",
+      "Gift-Wrapping Fundraiser for Epilepsy Waterloo Regio",
+      "Fly High & Tie Dye - KidsAbility Fundraiser",
+      "Hot Chocolate Social"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One representative per building",
+      "One LOCUS representative"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting, held Tuesday nights",
+      "One weekly House Council meeting, held Wednesday nights",
+      "Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "diversity-equity-council-waterloo",
+   "name": "Diversity & Equity Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Diversity & Equity Council is comprised of first-year students from across campus who aim to unify the first-year student experience and the Centre for Student Equity, Diversity and Inclusion through creating integrated programming and providing increased access to campus resources. Students involved in this council will collaborate on planning, promoting, and executing campus-wide events and programming that enables the first year community to explore diversity-related topics. These students also assist and lead their respective House Councils in creating an inclusive environment within residence. The Diversity & Equity Council provides an opportunity for students to meet and interact with like-minded peers, and it is a great learning and developmental experience.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Diverse Holiday Celebratio",
+      "“Be” Diversity Fair",
+      "International Women’s Day",
+      "Slam Poetry Coffee House"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One representative per building",
+      "One LOCUS representative"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting, held Tuesday nights",
+      "One weekly House Council meeting, held Wednesday nights",
+      "Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "sustainability-council-waterloo",
+   "name": "Sustainability Council",
+   "group": "Councils · Waterloo",
+   "kind": "council",
+   "campus": "Waterloo",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Sustainability Council is comprised of first-year students from across campus who aim to unify Residence Life and the Sustainability office through creating integrated programming and providing increased access to campus resources. Students involved in this council will collaborate on planning, promoting, and executing residence-wide events and programming that enable the first year community to engage in sustainable activities and learn about their environmental impact. This council promotes environmental awareness, reducing consumption and making the Laurier campus a greener place.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Sustainability's Energy Consumption Challenge",
+      "Pop Tab Carnival Extravaganz",
+      "Green Screen Documentary",
+      "Campus Clean Up"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One representative per building",
+      "One LOCUS representative"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting, held Tuesday nights",
+      "One weekly House Council meeting, held Wednesday nights",
+      "Council events, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "art-hawks-brantford",
+   "name": "Art Hawks",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [],
+   "summary": "Art Hawks is a student council comprised of first-year students both on and off campus that provide first-year student peers with the opportunity to connect over their love of the arts. This can be theatre, art, food, music, poetry, dance, or much more. Students involved in this program will work together throughout the year to organize and implement their own events while exploring the arts through activities and workshops. Students will discover that Art Hawks is a great way to find and build a community that shares similar interests, and immerses themselves in learning opportunities alongside friends.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Tote bag painting night",
+      "Coffee houses",
+      "Stand-up comedy shows",
+      "Residence-decorating competitions",
+      "Dance classes with KAOS"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "athletic-and-wellness-council-brantford",
+   "name": "Athletic and Wellness Council",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Athletic and Wellness Council (AWC) is a student council comprised of first-year students both on and off campus whose primary goal is to promote a healthy lifestyle that is comprised of physical health, mental health, and mindfulness. Initiatives undertaken by AWC have previously included health and wellness activities, recreational trips, charitable initiatives and professional sport trips. AWC works to use wellness and active recreation as a tool to relieve stress, socialize, and grow.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Free cooking classes",
+      "Neon Dodgeball Tournament",
+      "Professional sports trips",
+      "Health and wellness classes"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "brantford-residence-council-brantford",
+   "name": "Brantford Residence Council",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [],
+   "summary": "Brantford Residence Council (BRC) aims to bring first-year students living in different residence buildings together through a variety of social events. BRC creates a sense of campus-wide community through facilitating events that are uniquely shaped according to the voice of the first-year population.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Campus-Wide Scavenger Hunt",
+      "Valentine’s Candy Grams",
+      "Residence Haunted House",
+      "Gala in the Dark"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "diversity-and-equity-council-brantford",
+   "name": "Diversity and Equity Council",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [],
+   "summary": "The Diversity and Equity Council (DEC) is comprised of first-year students from across campus who aim to enhance the first-year student experience through creating impactful EDI-focused programming and providing increased access to campus resources and partners. Students involved in this council will collaborate on planning, promoting, and executing campus-wide programming that address and explore the first-year community’s EDI needs and interests.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Black History Month trivia and movie nights",
+      "Dumpling Making",
+      "Boba Nights",
+      "Spooky Stories from across the globe",
+      "Multicultural games nights"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "sustainability-and-social-change-council-brantford",
+   "name": "Sustainability and Social Change Council",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": false,
+   "questions": [],
+   "summary": "A First-Year Leadership Program council on the Brantford campus. See the Laurier page for this year’s details.",
+   "sections": [
+    {
+     "title": "Past events",
+     "items": [
+      "Recycled Boat Building Competitio",
+      "Re-energizing Statio",
+      "Sustainability documentary Screening",
+      "Sustainability Scavenger Hunt",
+      "Earth Hour Dinner"
+     ]
+    },
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "upper-year-leadership-council-brantford",
+   "name": "Upper Year Leadership Council",
+   "group": "Councils · Brantford",
+   "kind": "council",
+   "campus": "Brantford",
+   "isNew": true,
+   "questions": [],
+   "summary": "A First-Year Leadership Program council on the Brantford campus. See the Laurier page for this year’s details.",
+   "sections": [
+    {
+     "title": "Positions",
+     "items": [
+      "One council president",
+      "One vice-president of operations",
+      "One vice-president of marketing and engagement",
+      "One vice-president of training and development",
+      "One community representative per residence"
+     ]
+    },
+    {
+     "title": "Time commitment",
+     "items": [
+      "One weekly council meeting",
+      "One weekly executive team meeting (for president and vice-presidents)",
+      "One event per month, as schedule"
+     ]
+    }
+   ],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html",
+   "branch": "locus"
+  },
+  {
+   "id": "leadership-certificate",
+   "name": "Leadership Certificate",
+   "group": "Leadership Certificate",
+   "kind": "certificate",
+   "campus": null,
+   "isNew": false,
+   "questions": [],
+   "summary": "The Department of Residence Leadership Certificate is a component of the First-Year Leadership Program that is comprised of a series of interactive workshops that cumulate in a capstone project which encourages first-year students to explore their own leadership style and understand the impact that they can have on the greater community.\n\nParticipation in the program will require roughly 10 hours of participation where students will engage in a series of workshops in addition to a final capstone. Workshops are offered in both the fall and winter terms, focused on Values, Choices, Collaboration and Resiliency. Students that complete the Leadership Certificate are eligible to receive credit by adding the experience to their Laurier Experience Record (LER).",
+   "sections": [],
+   "url": "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html#leadership-certificate",
+   "branch": "locus"
+  }
+ ]
+}

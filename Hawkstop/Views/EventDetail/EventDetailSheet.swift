@@ -26,7 +26,7 @@ struct EventDetailSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 54
+    @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 66
     @ScaledMetric(relativeTo: .headline) private var registrationHeight = 56
     @State private var notice: EventNotice?
     @State private var sharingEvent: CampusEvent?
@@ -234,16 +234,16 @@ struct EventDetailSheet: View {
 
     private func quickAction(_ title: String, symbol: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 if title == "Hawk Points" {
                     HStack(spacing: 3) {
                         Text("+\(event.hawkPoints)")
                         FASymbol(symbol)
-                    }.font(.openSans(.headline))
+                    }.font(.openSans(.title3))
                 } else {
-                    FASymbol(symbol).font(.openSans(.headline))
+                    FASymbol(symbol).font(.openSans(.title3))
                 }
-                Text(title).font(.openSans(.caption, weight: .semibold))
+                Text(title).font(.openSans(.footnote, weight: .semibold))
             }.frame(maxWidth: .infinity)
         }
         .buttonStyle(SizedGlassButtonStyle(height: quickActionHeight, cornerRadius: 12, tint: .white, neutral: true))
@@ -279,7 +279,7 @@ struct EventDetailSheet: View {
                             Text(host.organizer.abbreviation).font(.openSans(.caption, weight: .bold))
                         }
                     }.frame(width: 26, height: 26).clipShape(Circle())
-                    HStack(spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(host.organizer.name)
                             .font(.openSans(.subheadline, weight: .medium))
                             .foregroundStyle(.white.opacity(0.85))
@@ -288,6 +288,7 @@ struct EventDetailSheet: View {
                         FASymbol("chevron.right")
                             .font(.openSans(.caption2))
                             .foregroundStyle(.white.opacity(0.4))
+                            .alignmentGuide(.firstTextBaseline) { $0.height * 0.72 }
                             .fixedSize()
                     }
                     .layoutPriority(1)
@@ -297,7 +298,7 @@ struct EventDetailSheet: View {
             .layoutPriority(1)
 
             Button { store.toggleFollow(host.organizer) } label: {
-                Text(following ? "Following" : "Follow").font(.openSans(.caption, weight: .semibold)).frame(minHeight: 24)
+                Text(following ? "Following" : "Follow").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
             }.buttonStyle(DetailFollowButtonStyle())
                 .fixedSize()
                 .accessibilityLabel("\(following ? "Unfollow" : "Follow") \(host.organizer.name)")
@@ -411,9 +412,20 @@ struct EventDetailSheet: View {
         guard let source = event.source else { return "Demo event" }
         return "Source: \(event.calendarBranch.title) · Updated \(source.importedAt). Check the original listing for updates."
     }
+    private var registrationIsClosed: Bool {
+        event.authoredDetails == nil && event.calendarBranch == .studentsUnion && !event.ticketAvailability.canRegister
+    }
+
     private var registrationButtonTitle: String {
         if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
+        if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
         if event.calendarBranch != .studentsUnion { return "View event" }
+        switch event.ticketAvailability {
+        case .closed: return "Registration closed"
+        case .soldOut: return "Sold out"
+        case .reserved: return "Tickets reserved"
+        case .open, .unknown: break
+        }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
@@ -436,22 +448,44 @@ struct EventDetailSheet: View {
                 return
             }
             store.register(for: event)
-            if let url = event.ticketURL ?? event.source?.url { openURL(url) } else { notice = .registration }
+            let destination = (event.prefersMeetingLink ? event.meetingURL : nil) ?? event.ticketURL ?? event.source?.url
+            if let url = destination { openURL(url) } else { notice = .registration }
         } label: {
             HStack(spacing: 10) {
-                FAIcon(.ticket, size: 18)
+                if event.prefersMeetingLink {
+                    FASymbol("video.fill").font(.system(size: 18, weight: .semibold))
+                } else {
+                    FAIcon(addsToCalendar ? .calendarPlus : (registrationIsClosed ? .lock : .ticket), size: 18)
+                }
                 Text(registrationButtonTitle)
-                FASymbol("arrow.up.right")
-                    .font(.openSans(.subheadline, weight: .semibold))
+                if !addsToCalendar && !registrationIsClosed {
+                    FASymbol("arrow.up.right")
+                        .font(.openSans(.subheadline, weight: .semibold))
+                }
             }
             .font(.openSans(.headline, weight: .bold))
             .padding(.horizontal, 30)
         }
-        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))
-        .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
+        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: registrationIsClosed ? .white : HawkstopColors.laurierGold, prominent: !registrationIsClosed, neutral: registrationIsClosed))
+        .shadow(color: registrationIsClosed ? .clear : HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
         .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
-        .accessibilityHint("Opens the organizer’s original listing and current ticket availability")
+        .disabled(registrationIsClosed)
+        .accessibilityHint(registrationHint)
     }
+
+    private var registrationHint: String {
+        if addsToCalendar { return "Adds this event to your calendar" }
+        switch event.ticketAvailability {
+        case .closed: return "Online sales are currently closed"
+        case .soldOut: return "Tickets are sold out"
+        case .reserved: return "All tickets are reserved"
+        case .open, .unknown:
+            if event.prefersMeetingLink { return "Opens the online meeting link" }
+            return "Opens the organizer’s original listing and current ticket availability"
+        }
+    }
+
+    private var addsToCalendar: Bool { event.authoredDetails != nil && event.ticketURL == nil }
 
     private func openDirections() {
         maps.openDirections(to: event.venue)

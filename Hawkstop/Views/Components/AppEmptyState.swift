@@ -26,13 +26,27 @@ struct AppEmptyState: View {
 struct ProfileAvatar: View {
     @AppStorage("profileName") private var name = "Harry"
     @AppStorage("profileAvatarColorIndex") private var colorIndex = -1
+    @AppStorage("profilePhotoFilename") private var photoFilename = ""
     var size: CGFloat = 34
+    @State private var photo: UIImage?
     private let colors: [Color] = [Color(red: 0.36, green: 0.28, blue: 0.72), Color(red: 0.1, green: 0.47, blue: 0.53), Color(red: 0.72, green: 0.29, blue: 0.32), Color(red: 0.2, green: 0.42, blue: 0.7), Color(red: 0.48, green: 0.32, blue: 0.53)]
     var body: some View {
-        Circle().fill(colors[max(0, colorIndex) % colors.count])
-            .overlay(Text(ProfileIdentity.initials(for: name)).font(.brand(size: size * 0.36, weight: .semibold, design: .rounded)).foregroundStyle(.white))
-            .frame(width: size, height: size).accessibilityHidden(true)
-            .onAppear { if colorIndex < 0 { colorIndex = Int.random(in: colors.indices) } }
+        Group {
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFill()
+            } else {
+                Circle().fill(colors[max(0, colorIndex) % colors.count])
+                    .overlay(Text(ProfileIdentity.initials(for: name)).font(.brand(size: size * 0.36, weight: .semibold, design: .rounded)).foregroundStyle(.white))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+        .onAppear { if colorIndex < 0 { colorIndex = Int.random(in: colors.indices) } }
+        .task(id: photoFilename) {
+            let filename = photoFilename
+            photo = await Task.detached { ProfilePhotoStorage.loadImage(filename: filename) }.value
+        }
     }
 }
 
@@ -46,7 +60,7 @@ struct ProfileToolbarItem: ToolbarContent {
         }
     }
     private var profileLink: some View {
-        NavigationLink { SettingsView() } label: { ProfileAvatar() }
-            .buttonStyle(.plain).accessibilityLabel("Settings and profile")
+        NavigationLink { ProfileView() } label: { ProfileAvatar() }
+            .buttonStyle(.plain).accessibilityLabel("Profile and settings")
     }
 }

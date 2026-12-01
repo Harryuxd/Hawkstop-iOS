@@ -72,15 +72,15 @@ struct CampusMapView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: campus) { _, _ in showAll() }
         .task(id: venues.map(\.id)) {
-            for venue in venues {
-                guard !Task.isCancelled else { return }
-                await maps.load(venue)
-            }
+            guard !Task.isCancelled else { return }
+            await maps.preload(venues)
         }
         .task(id: clusterInput) {
             let input = clusterInput
-            // Coalesce location results and zoom changes instead of rebuilding pins for every result.
-            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            // The first set of pins appears immediately. Later pans wait so zoom changes do not rebuild on every frame.
+            if !clusters.isEmpty {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            }
             let updated = input.makeClusters()
             guard !Task.isCancelled else { return }
             if clusters != updated { clusters = updated }

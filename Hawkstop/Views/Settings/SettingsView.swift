@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PhotosUI
 import HawkstopKit
 
 public enum AppAppearance: String, CaseIterable, Identifiable {
@@ -100,36 +101,192 @@ struct ProfileView: View {
     @AppStorage("profileName") private var name = "Harry"
     @AppStorage("profileBio") private var bio = ""
     @AppStorage("profileCampus") private var campus = "Waterloo"
+    @AppStorage("profilePhotoFilename") private var photoFilename = ""
+    @AppStorage("profileInterests") private var interestsData = ""
+    @State private var backdrop: UIImage?
+    @State private var showSettings = false
+    @State private var showEdit = false
+
+    private var interests: [String] { ProfileInterests.decode(interestsData) }
+    private var savedCount: Int { store.savedEvents.count }
+    private var followingCount: Int { store.followedIDs.count + store.followedCategoryIDs.count }
+    private let primaryText = Color.white
+    private let secondaryText = Color.white.opacity(0.7)
+    /// Bundled campus photo used as the backdrop until the student adds their own picture.
+    private var campusImageName: String { "campus-" + campus.lowercased() }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ProfileAvatar(size: 82).padding(.top, 12)
-                Text(name.isEmpty ? "Your Profile" : name).font(.brand(.largeTitle, weight: .bold))
-                if !bio.isEmpty { Text(bio).foregroundStyle(HawkstopColors.textSecondary) }
-                HStack(spacing: 8) {
-                    FAIcon(.building, size: 14, color: HawkstopColors.textSecondary)
-                    Text(campus + " Campus").foregroundStyle(HawkstopColors.textSecondary)
+            VStack(spacing: 22) {
+                ProfileAvatar(size: 120)
+                    .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 3))
+                    .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
+                    .padding(.top, 12)
+                VStack(spacing: 12) {
+                    Text(name.isEmpty ? "Your Profile" : name)
+                        .font(.brand(.largeTitle, weight: .bold))
+                        .foregroundStyle(primaryText)
+                        .multilineTextAlignment(.center)
+                    if !bio.isEmpty {
+                        Text(bio)
+                            .font(.brand(.subheadline))
+                            .foregroundStyle(secondaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                    campusPill
                 }
-                HStack(spacing: 20) {
-                    Text("\(store.savedEvents.count) saved")
-                    Text("\(store.followedIDs.count + store.followedCategoryIDs.count) following")
-                }.font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
-                Divider()
-                AppEmptyState(title: "Nothing Here, Yet", message: "Your public campus story will appear here.", icon: .ticket)
-            }.padding(20)
-        }.background { CampusBackground() }
-            .navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { NavigationLink("Edit") { EditProfileView() } } }
+                statRow
+                interestsSection
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .background { backdropBackground }
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { showEdit = true } label: { Label("Edit profile", systemImage: "pencil") }
+                    Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                } label: {
+                    Image(systemName: "ellipsis").foregroundStyle(.white).accessibilityLabel("More")
+                }
+            }
+        }
+        .navigationDestination(isPresented: $showEdit) { EditProfileView() }
+        .navigationDestination(isPresented: $showSettings) { SettingsView() }
+        .task(id: photoFilename) {
+            let filename = photoFilename
+            backdrop = await Task.detached { ProfilePhotoStorage.loadImage(filename: filename) }.value
+        }
+    }
+
+    private var backdropBackground: some View {
+        Group {
+            if let backdrop {
+                Image(uiImage: backdrop).resizable().scaledToFill()
+            } else {
+                Image(campusImageName).resizable().scaledToFill()
+            }
+        }
+        .overlay(.black.opacity(0.4))
+        .overlay(LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+        .blur(radius: 30)
+        .scaleEffect(1.15)
+        .clipped()
+        .ignoresSafeArea()
+        .background(Color.black.ignoresSafeArea())
+        .accessibilityHidden(true)
+    }
+
+    private var campusPill: some View {
+        HStack(spacing: 7) {
+            FAIcon(.locationDot, size: 13, color: secondaryText)
+            Text(campus + " Campus").font(.brand(.subheadline, weight: .medium)).foregroundStyle(secondaryText)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(.white.opacity(0.12), in: Capsule())
+        .overlay(Capsule().stroke(.white.opacity(0.18)))
+    }
+
+    private var statRow: some View {
+        HStack(spacing: 0) {
+            statColumn(value: savedCount, label: "Saved")
+            Divider().overlay(.white.opacity(0.25)).frame(height: 40)
+            statColumn(value: followingCount, label: "Following")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+    }
+
+    private func statColumn(value: Int, label: String) -> some View {
+        VStack(spacing: 5) {
+            Text(label)
+                .font(.brand(.caption))
+                .foregroundStyle(secondaryText)
+            Text(value.formatted(.number.grouping(.automatic)))
+                .font(.brand(.title2, weight: .bold))
+                .foregroundStyle(primaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(value) \(label.lowercased())")
+    }
+
+    @ViewBuilder private var interestsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Interests")
+                .font(.brand(.headline))
+                .foregroundStyle(primaryText)
+            if interests.isEmpty {
+                NavigationLink { EditProfileView() } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "plus")
+                        Text("Add an interest")
+                    }
+                    .font(.brand(.subheadline, weight: .medium))
+                    .foregroundStyle(secondaryText)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.white.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(.white.opacity(0.18)))
+                }
+                .buttonStyle(.plain)
+            } else {
+                TagFlowLayout(spacing: 10) {
+                    ForEach(interests, id: \.self) { interest in
+                        interestChip(for: interest)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func interestChip(for key: String) -> some View {
+        let option = ProfileInterests.option(for: key)
+        return HStack(spacing: 7) {
+            if let option { FAIcon(option.icon, size: 13, color: .white) }
+            Text(option?.label ?? key.capitalized)
+                .font(.brand(.subheadline, weight: .medium))
+                .foregroundStyle(primaryText)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(.white.opacity(0.12), in: Capsule())
+        .overlay(Capsule().stroke(.white.opacity(0.18)))
     }
 }
 
-private struct EditProfileView: View {
+struct EditProfileView: View {
     @AppStorage("profileName") private var name = "Harry"
     @AppStorage("profileBio") private var bio = ""
     @AppStorage("profileCampus") private var campus = "Waterloo"
+    @AppStorage("profilePhotoFilename") private var photoFilename = ""
+    @AppStorage("profileInterests") private var interestsData = ""
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var loadingPhoto = false
+    @State private var photoError = false
+
+    private var interests: [String] { ProfileInterests.decode(interestsData) }
+
     var body: some View {
         Form {
-            Section { ProfileAvatar(size: 72).frame(maxWidth: .infinity).padding(12) }
+            Section {
+                VStack(spacing: 14) {
+                    ProfileAvatar(size: 96)
+                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                        Label(photoFilename.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.badge.plus")
+                            .frame(minHeight: 44)
+                    }
+                    if loadingPhoto { ProgressView("Loading photo…") }
+                    if !photoFilename.isEmpty {
+                        Button("Remove Photo", role: .destructive) { removePhoto() }
+                            .frame(minHeight: 44)
+                    }
+                }.frame(maxWidth: .infinity).padding(.vertical, 8)
+            }
             Section("About You") {
                 TextField("Name", text: $name).textContentType(.name)
                 TextField("Bio", text: $bio, axis: .vertical).lineLimit(3...5)
@@ -137,8 +294,64 @@ private struct EditProfileView: View {
                     ForEach(["Waterloo", "Brantford", "Milton"], id: \.self) { Text($0) }
                 }
             }
+            Section {
+                ForEach(ProfileInterests.catalog) { option in
+                    let selected = interests.contains(option.id)
+                    Button {
+                        interestsData = ProfileInterests.encode(ProfileInterests.toggling(option.id, in: interests))
+                    } label: {
+                        HStack(spacing: 12) {
+                            FAIcon(option.icon, size: 16, color: HawkstopColors.accent).frame(width: 24)
+                            Text(option.label).foregroundStyle(HawkstopColors.textPrimary)
+                            Spacer()
+                            if selected {
+                                Image(systemName: "checkmark").foregroundStyle(HawkstopColors.accent).fontWeight(.semibold)
+                            }
+                        }
+                    }
+                    .disabled(!selected && interests.count >= ProfileInterests.maxCount)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            } header: {
+                Text("Interests")
+            } footer: {
+                Text("Pick up to \(ProfileInterests.maxCount). They appear on your profile.")
+            }
             Section { Text("Changes save automatically on this iPhone.").font(.brand(.footnote)).foregroundStyle(.secondary) }
-        }.navigationTitle("Edit Profile").navigationBarTitleDisplayMode(.inline)
+        }
+        .navigationTitle("Edit Profile").navigationBarTitleDisplayMode(.inline)
+        .task(id: selectedPhoto) { await loadPhoto() }
+        .alert("Couldn’t load photo", isPresented: $photoError) {
+            Button("OK", role: .cancel) { }
+        } message: { Text("Try choosing another photo from your library.") }
+    }
+
+    private func removePhoto() {
+        let previous = photoFilename
+        photoFilename = ""
+        selectedPhoto = nil
+        ProfilePhotoStorage.remove(previous)
+    }
+
+    private func loadPhoto() async {
+        guard let selectedPhoto else { return }
+        loadingPhoto = true
+        defer { loadingPhoto = false }
+        do {
+            guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
+                  !Task.isCancelled,
+                  let image = UIImage(data: data),
+                  let thumbnail = await image.byPreparingThumbnail(ofSize: CGSize(width: 1024, height: 1024)),
+                  let jpeg = thumbnail.jpegData(compressionQuality: 0.85) else {
+                if !Task.isCancelled { photoError = true }
+                return
+            }
+            let previous = photoFilename
+            photoFilename = try ProfilePhotoStorage.save(jpeg)
+            ProfilePhotoStorage.remove(previous)
+        } catch {
+            if !Task.isCancelled { photoError = true }
+        }
     }
 }
 

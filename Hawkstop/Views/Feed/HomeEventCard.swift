@@ -18,6 +18,7 @@ struct HomeEventCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(alignment: .topLeading) { dateBadge.padding(8) }
                     .padding([.top, .horizontal], 9)
+                    .allowsHitTesting(false)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(event.title)
@@ -44,12 +45,15 @@ struct HomeEventCard: View {
                 .padding(.top, 15).padding(.leading, 14).padding(.trailing, 13).padding(.bottom, 8)
             }
             .frame(width: 237, height: 289, alignment: .topLeading)
-            .background(HomeEventCard.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: .black.opacity(0.04), radius: 2, y: 4)
-            .shadow(color: Color(hex: 0x505588).opacity(0.06), radius: 15, y: 8)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(HomeEventCard.surface)
+                    .shadow(color: .black.opacity(0.04), radius: 2, y: 4)
+                    .shadow(color: Color(hex: 0x505588).opacity(0.06), radius: 15, y: 8)
+            }
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HomeEventCardButtonStyle())
         .overlay(alignment: .topTrailing) { bookmark.padding(17) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(event.title), \(event.hostSummary), \(place), \(time)")
@@ -64,10 +68,9 @@ struct HomeEventCard: View {
             Text(event.startDate.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_CA"))).uppercased())
                 .font(.openSans(size: 10, weight: .medium))
         }
-        .foregroundStyle(HawkstopColors.laurierPurple)
+        .foregroundStyle(HawkstopColors.laurierPurpleLight)
         .frame(width: 45, height: 45)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .background(.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -75,8 +78,7 @@ struct HomeEventCard: View {
         Button { store.toggleSave(event) } label: {
             Image(isSaved ? "card-bookmark-saved" : "card-bookmark")
                 .frame(width: 30, height: 30)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .background(.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -86,8 +88,12 @@ struct HomeEventCard: View {
 
     private func detailRow(icon: String, text: String) -> some View {
         HStack(spacing: 5) {
-            if icon == "card-map-pin" { HomeCardLocationPin() }
-            else { Image(icon).frame(width: 16, height: 16) }
+            if icon == "card-map-pin" { HomeCardLocationPin(color: HawkstopColors.textSecondary) }
+            else {
+                Image(icon).renderingMode(.template)
+                    .foregroundStyle(HawkstopColors.textSecondary)
+                    .frame(width: 16, height: 16)
+            }
             Text(text)
                 .font(.openSans(size: 13, weight: .bold))
                 .foregroundStyle(HawkstopColors.textSecondary)
@@ -100,8 +106,7 @@ struct HomeEventCard: View {
         if !event.venue.hasPhysicalLocation && event.venue.latitude == nil {
             return event.venue.name.localizedCaseInsensitiveContains("online") ? "Online" : event.venue.name
         }
-        let name = event.buildingName.isEmpty ? event.venue.name : event.buildingName
-        return name.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? name
+        return event.shortPlace
     }
 
     private var time: String {
@@ -126,6 +131,14 @@ struct HomeEventCard: View {
                                 Color(hex: 0xE0457B), Color(hex: 0x00A39A), HawkstopColors.studentsUnion]
         let hash = organizerID.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
         return palette[Int(hash % UInt32(palette.count))]
+    }
+}
+
+/// A tap opens the event. The system button highlight was outlining the poster on a long press.
+private struct HomeEventCardButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onTapGesture { configuration.trigger() }
     }
 }
 

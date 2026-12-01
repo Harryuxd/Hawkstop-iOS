@@ -13,7 +13,11 @@ public struct EventPoster: View {
 
     public var body: some View {
         ZStack {
-            if let url = event.remotePosterURL {
+            if let effect = event.liveShaderEffect {
+                MetalLiveShaderView(effect: effect)
+            } else if let url = event.remotePosterURL, url.isAnimatedPoster {
+                AnimatedPosterImage(url: url)
+            } else if let url = event.remotePosterURL {
                 GeometryReader { geometry in
                     RemoteImage(url: url, maxPixelSize: maxPixelSize) { PosterPlaceholder(event: event) }
                         .frame(width: geometry.size.width, height: geometry.size.height).clipped()
@@ -163,24 +167,24 @@ public struct EventRow: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 5) {
                         if event.source != nil { HostLogos(event: event, size: 14) }
-                        Text(event.hostSummary).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
+                        Text(event.hostSummary).font(.openSans(size: 13, weight: .bold)).foregroundStyle(HomeEventCard.accent(for: event.organizer.id)).lineLimit(1)
                         Spacer(minLength: 4)
                         if !event.priceLabel.isEmpty {
-                            Text(event.priceLabel).font(.brand(.caption2, weight: .medium)).lineLimit(1)
+                            Text(event.priceLabel).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
                                 .foregroundStyle(HawkstopColors.textSecondary)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(HawkstopColors.cardStroke, lineWidth: 1))
                         }
                     }
-                    Text(event.title).font(.brand(.subheadline, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
+                    Text(event.title).font(.openSans(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(2).multilineTextAlignment(.leading)
                     HStack(spacing: 5) {
-                        FAIcon(.clock, size: 12, color: HawkstopColors.textSecondary).frame(width: 13)
-                        Text(timeText).font(.brand(.caption)).lineLimit(1)
+                        FAIcon(.clock, size: 13, color: HawkstopColors.textSecondary).frame(width: 16)
+                        Text(timeText).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
                     }.foregroundStyle(HawkstopColors.textSecondary)
                     HStack(spacing: 5) {
                         FAOutlinePin(size: 13, color: HawkstopColors.textSecondary)
-                        Text(event.buildingName).font(.brand(.caption)).lineLimit(1)
+                        Text(event.shortPlace).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
                     }.foregroundStyle(HawkstopColors.textSecondary)
                     EventTagRow(tags: event.displayTags)
                 }.frame(maxWidth: .infinity, alignment: .leading)

@@ -89,6 +89,8 @@ struct EventWeatherBadge: View {
     let event: CampusEvent
     @Binding var hasForecast: Bool
     @State private var forecast: EventForecast?
+    /// Reserve the badge's height before the async forecast arrives, so it fades in without shifting the title down.
+    @ScaledMetric(relativeTo: .title3) private var reservedHeight = 66
 
     var body: some View {
         // A ZStack, not a Group: an empty Group renders nothing, so its `.task` would never start.
@@ -107,15 +109,23 @@ struct EventWeatherBadge: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Forecast \(forecast.condition), \(forecast.celsius) degrees Celsius")
-                .transition(.opacity)
+                .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .top)))
             }
         }
-        .animation(.easeOut(duration: 0.25), value: forecast)
+        .frame(minHeight: expectsForecast ? reservedHeight : 0, alignment: .top)
+        .animation(.easeInOut(duration: 0.4), value: forecast)
         .task(id: "\(event.id)|\(coordinate.map { "\($0.latitude),\($0.longitude)" } ?? "")") {
             guard event.isUpcoming(), let coordinate else { forecast = nil; hasForecast = false; return }
             forecast = await EventWeatherCache.shared.forecast(for: event, at: coordinate)
             hasForecast = forecast != nil
         }
+    }
+
+    /// Mirrors the fetch's preconditions so we only hold space for events that can actually show a forecast.
+    private var expectsForecast: Bool {
+        guard event.isUpcoming(), coordinate != nil else { return false }
+        let horizon = Calendar.current.startOfDay(for: .now).addingTimeInterval(10 * 86_400)
+        return event.startDate < horizon
     }
 
     private var coordinate: CLLocationCoordinate2D? {

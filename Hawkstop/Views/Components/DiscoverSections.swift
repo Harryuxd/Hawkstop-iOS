@@ -133,8 +133,8 @@ struct CampusBranchSection: View {
                     HStack(spacing: 14) {
                         CampusBranchMark(branch: branch, size: 66, square: true)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(branch.title).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary)
-                            Text(branch.summary).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
+                            Text(branch.title).font(.openSans(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
+                            Text(branch.summary).font(.openSans(size: 15)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         FASymbol("chevron.right").font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
                     }.contentShape(Rectangle())

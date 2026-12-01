@@ -68,6 +68,15 @@ public enum LaurierPlaces {
         }
     }
 
+    /// A bare room number beside a known building, such as `105` at Grand River Hall, becomes `GRH 105`.
+    public static func roomLabel(for name: String, context: String, campus: String? = nil) -> String? {
+        let room = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard room.range(of: #"^\d{2,4}[A-Za-z]?$"#, options: .regularExpression) != nil else { return nil }
+        let campusFilter = campus.flatMap { ["Waterloo", "Brantford", "Milton"].contains($0) ? $0 : nil }
+        guard let code = find(in: [context], campus: campusFilter)?.place.code else { return nil }
+        return "\(code) \(room)"
+    }
+
     public static func match(in texts: [String]) -> LaurierPlace? { find(in: texts)?.place }
 
     /// Picks the building named in a location line. Longer titles win over a code that also appears,

@@ -14,9 +14,9 @@ enum CreatedEventsStorage {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try JSONEncoder().encode(value).write(to: directory.appendingPathComponent(name), options: .atomic)
     }
-    static func savePoster(_ data: Data) throws -> String {
+    static func savePoster(_ data: Data, fileExtension: String = "jpg") throws -> String {
         try FileManager.default.createDirectory(at: posters, withIntermediateDirectories: true)
-        let name = UUID().uuidString + ".jpg"
+        let name = UUID().uuidString + "." + fileExtension
         try data.write(to: posters.appendingPathComponent(name), options: .atomic)
         return name
     }

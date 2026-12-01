@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 import HawkstopKit
 
@@ -14,7 +15,7 @@ struct CreateEventView: View {
     @FocusState private var focusedField: String?
     let editing: Bool
     let onSaved: (CampusEvent) -> Void
-    private enum Panel: String, Identifiable, Hashable { case cover, description, location, tags, audience, bring, start, end; var id: Self { self } }
+    private enum Panel: String, Identifiable, Hashable { case cover, description, location, tags, audience, bring; var id: Self { self } }
     private let tagChoices = ["Food", "Gaming", "Free stuff", "Music", "Sports", "Competitive", "Party / Dance", "Arts & Crafts", "Social", "Learning", "Wellness", "Volunteering"]
 
     init(branch: CampusBranch = .residence, editing draft: EventDraft? = nil, onSaved: @escaping (CampusEvent) -> Void) {
@@ -45,9 +46,11 @@ struct CreateEventView: View {
                         Link("Photo by " + credit.photographer + " on Pexels", destination: credit.photoURL)
                             .font(.brand(.caption)).frame(maxWidth: .infinity)
                     }
-                    TextField("Event Name", text: $draft.title, axis: .vertical)
+                    TextField("Event Name", text: $draft.title)
                         .focused($focusedField, equals: "name")
-                        .font(.brand(.title3, weight: .semibold)).lineLimit(1...2).padding(.horizontal, 16).padding(.vertical, 13).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                        .submitLabel(.done)
+                        .onSubmit { focusedField = nil }
+                        .font(.brand(.title3, weight: .semibold)).padding(.horizontal, 16).padding(.vertical, 13).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                         .contentShape(Rectangle())
                         .simultaneousGesture(TapGesture().onEnded { focusedField = "name" })
                     group {
@@ -96,9 +99,16 @@ struct CreateEventView: View {
                     Label("Saved on this iPhone. These events aren’t published to other students yet.", systemImage: "iphone")
                         .font(.brand(.caption)).foregroundStyle(.white.opacity(0.7))
                     Button(action: save) {
-                        HStack { if saving { ProgressView() }; Text(editing ? "Save Changes" : "Create Event").font(.brand(.headline)) }
-                            .frame(maxWidth: .infinity).padding(18).foregroundStyle(.black).background(.white, in: Capsule())
-                    }.disabled(saving)
+                        HStack(spacing: 10) {
+                            if saving { ProgressView().tint(.black) } else { FAIcon(editing ? .calendar : .calendarPlus, size: 18) }
+                            Text(editing ? "Save Changes" : "Create Event")
+                        }
+                        .font(.openSans(.headline, weight: .bold))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: HawkstopColors.laurierGold, prominent: true))
+                    .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
+                    .disabled(saving)
                 }.padding(20).padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -157,21 +167,18 @@ struct CreateEventView: View {
         let minutes = Int(draft.end.timeIntervalSince(draft.start) / 60)
         return "DURATION · \(minutes / 60)h \(minutes % 60)m · Toronto time"
     }
-    private func dateText(_ date: Date) -> String {
-        var format = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()
-        format.timeZone = TimeZone(identifier: "America/Toronto")!
-        return date.formatted(format)
-    }
     private func dateRow(_ label: String, selection: Binding<Date>, symbol: String) -> some View {
-        Button { focusedField = nil; panel = label == "Start" ? .start : .end } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).font(.caption).foregroundStyle(.white.opacity(0.6))
-                Text(label).foregroundStyle(.white.opacity(0.7))
-                Spacer(minLength: 8)
-                Text(dateText(selection.wrappedValue))
-                    .multilineTextAlignment(.trailing)
-            }.font(.brand(.subheadline)).frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 16).padding(.vertical, 4).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(label + " date and time")
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.caption).foregroundStyle(.white.opacity(0.6))
+            Text(label).foregroundStyle(.white.opacity(0.7))
+            Spacer(minLength: 8)
+            DatePicker(label, selection: selection, displayedComponents: [.date, .hourAndMinute])
+                .datePickerStyle(.compact)
+                .labelsHidden()
+                .environment(\.timeZone, TimeZone(identifier: "America/Toronto")!)
+        }
+        .font(.brand(.subheadline)).frame(maxWidth: .infinity, minHeight: 52).padding(.horizontal, 16).padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
     }
     private func group<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0, content: content)
@@ -212,18 +219,6 @@ struct CreateEventView: View {
 
     @ViewBuilder private func panelView(_ panel: Panel) -> some View {
         switch panel {
-        case .start, .end:
-            DatePicker(panel == .start ? "Start" : "End", selection: panel == .start ? Binding(get: { draft.start }, set: { value in
-                let duration = max(900, draft.end.timeIntervalSince(draft.start))
-                draft.start = value
-                draft.end = value.addingTimeInterval(duration)
-            }) : $draft.end, displayedComponents: [.date, .hourAndMinute])
-            .datePickerStyle(.wheel).labelsHidden()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .environment(\.timeZone, TimeZone(identifier: "America/Toronto")!)
-            .navigationTitle(panel == .start ? "Start Date & Time" : "End Date & Time")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         case .cover: EventCoverPicker(draft: $draft)
         case .description: RichDescriptionEditor(title: "Event Description", text: $draft.description)
         case .bring: RichDescriptionEditor(title: "What to Bring", text: $draft.whatToBring)
@@ -287,17 +282,46 @@ struct CreateEventView: View {
 private struct DraftLocationPicker: View {
     @Binding var draft: EventDraft
     @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
+    @State private var search = PlaceSearch()
+    @State private var resolving = false
+    @FocusState private var nameFocused: Bool
+
+    private var query: String { draft.venueName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var laurierMatches: [LaurierPlace] {
+        LaurierPlaces.all.filter { place in
+            draft.campuses.contains(place.campus) && (query.isEmpty || (place.name + (place.code ?? "")).localizedCaseInsensitiveContains(query))
+        }
+    }
+
     var body: some View {
         List {
-                Section("Custom Location") {
-                    TextField("Building or venue name", text: $draft.venueName)
-                    TextField("Street address", text: $draft.address)
+            Section("Custom Location") {
+                TextField("Building or venue name", text: $draft.venueName)
+                    .focused($nameFocused)
+                    .submitLabel(.done)
+                    .onSubmit { nameFocused = false }
+                TextField("Street address", text: $draft.address)
+            }.listRowBackground(Color.white.opacity(0.08))
+            if nameFocused, !query.isEmpty, !search.results.isEmpty {
+                Section("Apple Maps") {
+                    ForEach(search.results, id: \.self) { result in
+                        Button { choose(result) } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "mappin.circle.fill").font(.title3).foregroundStyle(.red)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(result.title)
+                                    if !result.subtitle.isEmpty {
+                                        Text(result.subtitle).font(.brand(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                }
+                            }
+                        }.disabled(resolving)
+                    }
                 }.listRowBackground(Color.white.opacity(0.08))
+            }
+            if !laurierMatches.isEmpty {
                 Section("Laurier Buildings") {
-                    ForEach(LaurierPlaces.all.filter { place in
-                        draft.campuses.contains(place.campus) && (query.isEmpty || (place.name + (place.code ?? "")).localizedCaseInsensitiveContains(query))
-                    }) { place in
+                    ForEach(laurierMatches) { place in
                         Button {
                             draft.venueName = place.name
                             draft.address = place.venue.streetAddress
@@ -305,9 +329,73 @@ private struct DraftLocationPicker: View {
                         } label: { VStack(alignment: .leading) { Text(place.name); Text(place.campus + (place.code.map { " · " + $0 } ?? "")).font(.brand(.caption)).foregroundStyle(.secondary) } }
                     }
                 }.listRowBackground(Color.white.opacity(0.08))
-            }.scrollContentBackground(.hidden)
-                .searchable(text: $query, prompt: "Search campus buildings")
-                .navigationTitle("Choose Location").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Choose Location").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .onChange(of: draft.venueName, initial: true) { _, _ in
+            guard nameFocused || draft.venueName.isEmpty else { return }
+            search.update(query: query, near: draft.campuses.first)
+        }
+        .onChange(of: nameFocused) { _, focused in
+            if focused { search.update(query: query, near: draft.campuses.first) }
+        }
+    }
+
+    private func choose(_ result: MKLocalSearchCompletion) {
+        resolving = true
+        Task {
+            let place = await search.resolve(result)
+            draft.venueName = place.name
+            draft.address = place.address
+            resolving = false
+            dismiss()
+        }
+    }
+}
+
+@MainActor @Observable
+private final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
+    private(set) var results: [MKLocalSearchCompletion] = []
+    @ObservationIgnored private let completer = MKLocalSearchCompleter()
+
+    override init() {
+        super.init()
+        completer.delegate = self
+        completer.resultTypes = [.pointOfInterest, .address]
+    }
+
+    func update(query: String, near campus: String?) {
+        guard !query.isEmpty else { results = []; completer.cancel(); return }
+        let center = switch campus {
+        case "Brantford": CLLocationCoordinate2D(latitude: 43.1394, longitude: -80.2644)
+        case "Milton": CLLocationCoordinate2D(latitude: 43.5183, longitude: -79.8774)
+        default: CLLocationCoordinate2D(latitude: 43.4738, longitude: -80.5275)
+        }
+        completer.region = MKCoordinateRegion(center: center, latitudinalMeters: 25_000, longitudinalMeters: 25_000)
+        completer.queryFragment = query
+    }
+
+    func resolve(_ completion: MKLocalSearchCompletion) async -> (name: String, address: String) {
+        let fallback = (completion.title, completion.subtitle)
+        guard let item = try? await MKLocalSearch(request: MKLocalSearch.Request(completion: completion)).start().mapItems.first else { return fallback }
+        let name = item.name ?? completion.title
+        let address: String?
+        if #available(iOS 26, *) {
+            address = item.address?.shortAddress ?? item.address?.fullAddress
+        } else {
+            address = item.placemark.title
+        }
+        return (name, address.flatMap { $0.isEmpty ? nil : $0 } ?? completion.subtitle)
+    }
+
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        MainActor.assumeIsolated { results = Array(self.completer.results.prefix(6)) }
+    }
+
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        MainActor.assumeIsolated { results = [] }
     }
 }

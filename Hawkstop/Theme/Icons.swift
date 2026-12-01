@@ -51,7 +51,7 @@ struct FAGlyph: Hashable, Sendable {
         "plus": FAGlyph(0xf067), "plus.circle": FAGlyph(0xf055),
         "bookmark": FAGlyph(0xf02e, .regular), "bookmark.fill": FAGlyph(0xf02e), "bookmark.slash": FAGlyph(0xf02e, .regular),
         "message.fill": FAGlyph(0xf27a), "phone.bubble.fill": FAGlyph(0xf232, .brands),
-        "camera": FAGlyph(0xf030), "link": FAGlyph(0xf0c1),
+        "camera": FAGlyph(0xf030), "video.fill": FAGlyph(0xf03d), "link": FAGlyph(0xf0c1),
         "list.bullet": FAGlyph(0xf03a), "rectangle.3.group.fill": FAGlyph(0xf5fd), "scoreboard": FAGlyph(0xf009),
         "square.grid.2x2": FAGlyph(0xf00a), "photo.on.rectangle": FAGlyph(0xf302), "circle": FAGlyph(0xf111, .regular),
         "sportscourt": FAGlyph(0xf091), "sportscourt.fill": FAGlyph(0xf091),

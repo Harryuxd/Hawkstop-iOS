@@ -14,7 +14,7 @@ struct PosterViewer: View {
 
     var body: some View {
         GeometryReader { geometry in
-            RemoteImage(url: event.remotePosterURL, maxPixelSize: 2400, contentMode: .fit) { PosterPlaceholder(event: event) }
+            poster(fitting: geometry.size)
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .scaleEffect(scale)
                 .offset(offset)
@@ -55,6 +55,17 @@ struct PosterViewer: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder private func poster(fitting size: CGSize) -> some View {
+        if let effect = event.liveShaderEffect {
+            let side = min(size.width, size.height)
+            MetalLiveShaderView(effect: effect).frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 24))
+        } else if let url = event.remotePosterURL, url.isAnimatedPoster {
+            AnimatedPosterImage(url: url, contentMode: .fit)
+        } else {
+            RemoteImage(url: event.remotePosterURL, maxPixelSize: 2400, contentMode: .fit) { PosterPlaceholder(event: event) }
+        }
     }
 
     private var magnify: some Gesture {

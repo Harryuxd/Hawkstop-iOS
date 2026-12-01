@@ -5,6 +5,8 @@ import HawkstopKit
 public enum HawkstopColors {
     // Official Wilfrid Laurier University brand colors
     public static let laurierPurple = Color(hex: 0x330072)
+    /// Lighter Laurier purple, the one used for the team mark. Accents use this; the home header stays the primary purple.
+    public static let laurierPurpleLight = Color(hex: 0x4B1B9C)
     public static let laurierGold = Color(hex: 0xF2A900)
     public static let laurierRed = Color(hex: 0xEE2737)
 
@@ -71,7 +73,7 @@ public enum HawkstopColors {
     /// Laurier purple disappears on dark surfaces, so controls and icons switch to gold in dark mode.
     public static var accent: Color {
         Color(uiColor: UIColor { trait in
-            UIColor(trait.userInterfaceStyle == .dark ? laurierGold : laurierPurple)
+            UIColor(trait.userInterfaceStyle == .dark ? laurierGold : laurierPurpleLight)
         })
     }
 

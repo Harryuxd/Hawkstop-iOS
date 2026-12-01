@@ -203,6 +203,7 @@ public struct CategoryClubDetailView: View {
                 Text("Overview").font(.brand(.headline))
                 ExpandableOverviewText(text: branch.summary)
             }
+            ResidenceProgramsSection(branch: branch)
         }
         if let members = organizerProfile?.members, !members.isEmpty {
             CommitteeList(members: members)

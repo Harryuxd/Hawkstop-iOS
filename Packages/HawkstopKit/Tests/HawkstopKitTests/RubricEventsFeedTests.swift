@@ -18,15 +18,44 @@ private let rubricDetailFixture = #"""
     #expect(first.calendarBranch == .studentsUnion)
     #expect(first.endDate.timeIntervalSince(first.startDate) == 6 * 3_600)
     #expect(first.venue.latitude == 43.47469)
+    #expect(first.venue.name == "75 University Ave W")
+    #expect(first.venue.city == "Waterloo")
+    #expect(first.venue.streetAddress == "Waterloo, ON N2L 3C5")
     #expect(first.description.contains("& support education."))
     #expect(!first.description.contains("<p>"))
     #expect(first.remotePosterURL == nil) // A Rubric stock pattern is not an event poster.
     #expect(first.remoteLogoURL?.lastPathComponent == "350c6a48-c0c0-4329-8834-39124361c941.png")
+    #expect(first.source?.registrationStatus == "Offline")
+    #expect(first.ticketAvailability == .closed)
     #expect(!first.displayTags.contains("Other"))
     let trivia = try #require(events.last)
     #expect(trivia.categories == [.hobbies, .social])
     #expect(trivia.remotePosterURL?.lastPathComponent == "4d054ba4-1122-4bc4-9ad4-8e3f18803d57.png")
     #expect(trivia.endDate == trivia.startDate) // Search has no end time; do not invent a duration.
+}
+
+@Test func rubricFeedReadsCityFromTheAddressWhenTheClubOmitsIt() throws {
+    let search = rubricSearchFixture.replacingOccurrences(of: "The Citizens Foundation - Laurier Chapter (TCF) (Waterloo)", with: "For The Girls")
+    let detail = rubricDetailFixture.replacingOccurrences(
+        of: "75 University Ave W, Waterloo, ON N2L 3C5, Canada",
+        with: "Laurier Athletic Complex, University Avenue West, Waterloo, ON, Canada")
+    let events = try RubricEventsFeed.parse(searchData: Data(search.utf8), detailsByID: ["86168": Data(detail.utf8)])
+    let event = try #require(events.first)
+    #expect(event.venue.name == "Laurier Athletic Complex")
+    #expect(event.venue.streetAddress == "University Avenue West, Waterloo, ON")
+    #expect(event.venue.city == "Waterloo")
+    #expect(event.organizer.campus == "Laurier")
+}
+
+@Test func rubricFeedPrefersTicketStatusOverEventStatus() throws {
+    let openSales = rubricDetailFixture.replacingOccurrences(of: "\"ticketStatus\":\"Offline\"", with: "\"ticketStatus\":\"Available\"")
+    let events = try RubricEventsFeed.parse(searchData: Data(rubricSearchFixture.utf8), detailsByID: ["86168": Data(openSales.utf8)])
+    let first = try #require(events.first)
+    #expect(first.source?.registrationStatus == "Available")
+    #expect(first.ticketAvailability == .open)
+    #expect(TicketAvailability(rubricStatus: "Sold") == .soldOut)
+    #expect(TicketAvailability(rubricStatus: "Reserved") == .reserved)
+    #expect(TicketAvailability(rubricStatus: "Listed") == .unknown)
 }
 
 @Test func rubricFeedRejectsWrongUniversityAndHidesDrafts() throws {

@@ -39,6 +39,7 @@ public enum LaurierEventsFeed {
                 streetAddress: location.map(plainText) ?? "", city: campus)
             let price = details.first(where: { $0.icon.contains("dollar") }).map { plainText($0.text) } ?? ""
             let ticket = details.first { $0.icon.contains("ticket") && safeURL(plainText($0.link ?? "")) != nil }
+            let meeting = details.compactMap { meetingLink(in: $0.link ?? "") }.first ?? meetingLink(in: row.description ?? "")
             let occurrences = occurrenceStarts(row: row, start: start, dates: dates, now: now)
             for occurrence in occurrences {
                 let suffix = row.recurringEvent == "true" ? "-\(Int(occurrence.timeIntervalSince1970))" : ""
@@ -57,6 +58,7 @@ public enum LaurierEventsFeed {
                 event.calendarBranch = .laurier
                 event.remotePosterURL = row.image.flatMap { safeURL(plainText($0.url)) }
                 event.isAllDay = row.allDay == "true" || row.startDate.count == 10
+                event.meetingURL = meeting
                 output.append(event)
             }
         }
@@ -72,6 +74,7 @@ public enum LaurierEventsFeed {
         public var posterURL: URL?
         public var description: String?
         public var actionURL: URL?
+        public var meetingURL: URL?
     }
 
     public static func fetchPage(_ url: URL, session: URLSession = .shared) async throws -> PageDetails {
@@ -86,7 +89,12 @@ public enum LaurierEventsFeed {
 
     public static func parsePage(_ html: String, url: URL) -> PageDetails {
         var details = PageDetails()
-        let content = section(of: html, from: #"class="[^"]*content-detail[^"]*""#, to: #"<div[^>]*class="[^"]*sidebar-detail"#) ?? ""
+        var content = section(of: html, from: #"class="[^"]*content-detail[^"]*""#, to: #"<div[^>]*class="[^"]*sidebar-detail"#) ?? ""
+        // The page appends an empty related-events widget after the write-up. Its events load in the browser, so the HTML only contributes the heading.
+        if let marker = content.range(of: #"class="[^"]*\brelated-events\b"#, options: .regularExpression),
+           let start = content[..<marker.lowerBound].range(of: "<div", options: .backwards) {
+            content = String(content[..<start.lowerBound])
+        }
         if let src = firstGroup(#"<img[^>]+src="([^"]+)""#, in: content), let poster = URL(string: src, relativeTo: url)?.absoluteURL,
            safeURL(poster.absoluteString) != nil {
             details.posterURL = poster
@@ -94,6 +102,7 @@ public enum LaurierEventsFeed {
         let action = firstGroup(#"<a[^>]+class="[^"]*call__action[^"]*"[^>]*href="([^"]+)""#, in: content)
             ?? firstGroup(#"<a[^>]+href="([^"]+)"[^>]*class="[^"]*call__action"#, in: content)
         details.actionURL = action.flatMap { URL(string: plainText($0), relativeTo: url)?.absoluteURL }.flatMap { safeURL($0.absoluteString) }
+        details.meetingURL = meetingLink(in: html)
 
         var body = content
             .replacingOccurrences(of: #"(?s)^.*?</h1>"#, with: "", options: .regularExpression)
@@ -114,7 +123,7 @@ public enum LaurierEventsFeed {
                 lines.append(text)
             }
         }
-        body = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        body = descriptionWithoutRelatedEvents(lines.joined(separator: "\n"))
         details.description = body.isEmpty ? nil : body
         return details
     }
@@ -123,8 +132,9 @@ public enum LaurierEventsFeed {
     public static func applying(_ page: PageDetails, to event: CampusEvent) -> CampusEvent {
         let summary = event.description
         let description = page.description.map { full in
-            full.count >= summary.count || summary.hasPrefix("See the official") ? full : summary
-        } ?? summary
+            let cleaned = descriptionWithoutRelatedEvents(full)
+            return cleaned.count >= summary.count || summary.hasPrefix("See the official") ? cleaned : descriptionWithoutRelatedEvents(summary)
+        } ?? descriptionWithoutRelatedEvents(summary)
         var updated = CampusEvent(id: event.id, title: event.title, subtitle: event.subtitle, description: description,
             category: event.category, startDate: event.startDate, endDate: event.endDate, venue: event.venue,
             buildingName: event.buildingName, roomNumber: event.roomNumber, organizer: event.organizer,
@@ -139,7 +149,17 @@ public enum LaurierEventsFeed {
         updated.additionalCategories = event.additionalCategories
         updated.calendarBranch = event.calendarBranch
         updated.athletics = event.athletics
+        updated.meetingURL = page.meetingURL ?? event.meetingURL
         return updated
+    }
+
+    /// Drops a "Related Events" heading the page widget leaves behind, including copies already stored from an earlier parse.
+    static func descriptionWithoutRelatedEvents(_ text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        if let index = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Related Events") == .orderedSame }) {
+            lines = Array(lines[..<index])
+        }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func section(of html: String, from start: String, to end: String) -> String? {
@@ -179,6 +199,22 @@ public enum LaurierEventsFeed {
         case "wellness": .wellness
         default: nil
         }
+    }
+
+    /// Zoom, Teams, Google Meet, and Webex links published on a Laurier listing.
+    static func meetingLink(in text: String) -> URL? {
+        let decoded = plainText(text)
+        guard let regex = try? NSRegularExpression(pattern: #"https?://[^\s<>"']+"#) else { return nil }
+        let range = NSRange(decoded.startIndex..., in: decoded)
+        for match in regex.matches(in: decoded, range: range) {
+            guard let slice = Range(match.range, in: decoded) else { continue }
+            var raw = String(decoded[slice])
+            while let last = raw.last, ".,);".contains(last) { raw.removeLast() }
+            guard let url = safeURL(raw), let host = url.host?.lowercased() else { continue }
+            let services = ["zoom.us", "teams.microsoft.com", "teams.live.com", "meet.google.com", "webex.com"]
+            if services.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return url }
+        }
+        return nil
     }
 
     private static func safeURL(_ string: String) -> URL? {

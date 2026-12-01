@@ -105,8 +105,10 @@ public enum RubricEventsFeed {
         guard let id = item.eventID, item.sortindex > 0, !item.title.isEmpty else { return nil }
         let detail = envelope?.success == true ? envelope?.eventDetails : nil
         guard detail?.draft != true else { return nil }
-        let status = detail?.eventStatus ?? envelope?.ticketStatus ?? "Listed"
-        guard !status.localizedCaseInsensitiveContains("cancel") else { return nil }
+        let eventStatus = detail?.eventStatus ?? ""
+        guard !eventStatus.localizedCaseInsensitiveContains("cancel") else { return nil }
+        // The public event page shows "Online sales are currently closed" from ticketStatus, not eventStatus.
+        let status = envelope?.ticketStatus ?? (eventStatus.isEmpty ? "Listed" : eventStatus)
         let start = Date(timeIntervalSince1970: item.sortindex)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -118,15 +120,11 @@ public enum RubricEventsFeed {
         let collaborators = envelope?.collaboratorDetails ?? []
         let listedName = collaborators.first { $0.societyId == societyID }?.societyName
         let name = clean(listedName ?? detail?.eventOrganizer ?? strippingCampus(item.societyname))
-        let campus: String
-        if item.societyname.localizedCaseInsensitiveContains("Brantford") { campus = "Brantford" }
-        else if item.societyname.localizedCaseInsensitiveContains("Milton") { campus = "Milton" }
-        else if item.societyname.localizedCaseInsensitiveContains("Waterloo") { campus = "Waterloo" }
-        else { campus = "Laurier" }
+        let campus = campusName(in: item.societyname)
         let address = clean(detail?.eventAddress ?? "")
-        let venueName = address.isEmpty ? "Location on event page" : address
+        let place = venuePlace(address: address, campus: campus)
         let venue = CampusVenue(id: "rubric-venue-" + (detail?.eventLatitude ?? item.eventID ?? id) + "-" + (detail?.eventLongitude ?? ""),
-            name: venueName, streetAddress: address, city: campus,
+            name: place.name, streetAddress: place.street, city: place.city,
             latitude: detail?.eventLatitude.flatMap(Double.init), longitude: detail?.eventLongitude.flatMap(Double.init))
         let organizer = Organizer(id: "rubric-club-\(societyID)", name: name,
             abbreviation: ProfileIdentity.initials(for: name), department: "Laurier student organization", campus: campus)
@@ -137,7 +135,7 @@ public enum RubricEventsFeed {
         var event = CampusEvent(id: "rubric-" + id, title: title, subtitle: name,
             description: detail.map { clean($0.eventDescription ?? placeholderDescription) } ?? placeholderDescription,
             category: categories.first ?? .campus, startDate: start, endDate: end, venue: venue,
-            buildingName: venueName, roomNumber: nil, organizer: organizer, attendeeCount: 0,
+            buildingName: place.name, roomNumber: nil, organizer: organizer, attendeeCount: 0,
             priceLabel: clean(item.info ?? ""), ticketURL: url,
             tags: tag.lowercased() == "other" ? [] : [tag], hawkPoints: 0,
             source: EventSource(url: url, posterAsset: "branch-studentsUnion", logoAsset: "branch-studentsUnion",
@@ -158,6 +156,31 @@ public enum RubricEventsFeed {
             }
         if hosts.count > 1 { event.collaborators = hosts }
         return event
+    }
+
+    /// Club listings put the campus in the society name. "Laurier" only means the listing never named one.
+    static func campusName(in societyName: String) -> String {
+        if societyName.localizedCaseInsensitiveContains("Brantford") { return "Brantford" }
+        if societyName.localizedCaseInsensitiveContains("Milton") { return "Milton" }
+        if societyName.localizedCaseInsensitiveContains("Waterloo") { return "Waterloo" }
+        return "Laurier"
+    }
+
+    /// Splits a Rubric address so the place name and the city are separate. A generic campus yields to a city written in the address.
+    static func venuePlace(address: String, campus: String) -> (name: String, street: String, city: String) {
+        let parts = address.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let cities = ["Waterloo", "Brantford", "Milton", "Kitchener", "Toronto"]
+        let namedCity = parts.compactMap { part in cities.first { part.localizedCaseInsensitiveContains($0) } }.first
+        let city = campus == "Laurier" ? (namedCity ?? campus) : campus
+        var body = parts
+        if body.last?.localizedCaseInsensitiveCompare("Canada") == .orderedSame { body.removeLast() }
+        guard let name = body.first, !name.isEmpty else {
+            return (address.isEmpty ? "Location on event page" : address, address, city)
+        }
+        let street = body.count > 1 ? body.dropFirst().joined(separator: ", ") : address
+        let campus = ["Waterloo", "Brantford", "Milton"].first { city.localizedCaseInsensitiveContains($0) }
+        let label = LaurierPlaces.roomLabel(for: name, context: street, campus: campus) ?? name
+        return (label, street, city)
     }
 
     private static func strippingCampus(_ name: String) -> String {

@@ -31,6 +31,29 @@ private let observedFeed = #"""
     #expect(events.map(\.id) == again.map(\.id))
 }
 
+@Test func universityFeedExtractsZoomAndTeamsLinks() throws {
+    let payload = #"""
+    {"events":[
+      {"id":"zoom","title":"Providing Feedback to Students","url":"https://events.wlu.ca/2026/dec/aspire.html","startDate":"2026-12-01T12:00-0500","filter1":["Online"],"additionDetails":[{"icon":"fas fa-users","text":"Register here to join on Zoom","link":"https://wilfrid-laurier.zoom.us/meeting/register/abc"}]},
+      {"id":"teams","title":"Teams Session","url":"https://events.wlu.ca/2026/dec/teams.html","startDate":"2026-12-01T13:00-0500","filter1":["Online"],"description":"Join at https://teams.microsoft.com/l/meetup-join/abc"},
+      {"id":"room","title":"Talk","url":"https://events.wlu.ca/2026/dec/talk.html","startDate":"2026-12-01T14:00-0500","filter1":["Brantford"],"additionDetails":[{"icon":"fas fa-building","text":"Senate and Board Chamber (OM206)","link":"https://wilfrid-laurier.zoom.us/j/93556356080"}]}
+    ]}
+    """#
+    let events = try LaurierEventsFeed.parse(data: Data(payload.utf8))
+    let zoom = try #require(events.first { $0.id == "wlu-zoom" })
+    #expect(zoom.meetingURL?.absoluteString == "https://wilfrid-laurier.zoom.us/meeting/register/abc")
+    #expect(zoom.meetingButtonTitle == "Register on Zoom")
+    #expect(zoom.prefersMeetingLink)
+    #expect(zoom.ticketURL?.host == "events.wlu.ca")
+    let teams = try #require(events.first { $0.id == "wlu-teams" })
+    #expect(teams.meetingURL?.host == "teams.microsoft.com")
+    #expect(teams.meetingButtonTitle == "Join on Teams")
+    let room = try #require(events.first { $0.id == "wlu-room" })
+    #expect(room.meetingURL?.host == "wilfrid-laurier.zoom.us")
+    #expect(room.meetingButtonTitle == "Join on Zoom")
+    #expect(!room.prefersMeetingLink)
+}
+
 @Test func universityFeedRejectsInvalidEnvelope() {
     #expect(throws: (any Error).self) { try LaurierEventsFeed.parse(data: Data("<html>unavailable</html>".utf8)) }
 }
@@ -51,6 +74,19 @@ private let observedFeed = #"""
     #expect(!events.isEmpty)
     #expect(events.allSatisfy { $0.calendarBranch == .laurier })
     print("Live Laurier feed: \(events.count) mapped occurrences, \(events.filter { $0.remotePosterURL != nil }.count) with artwork")
+}
+
+@Test func laurierEventPageOmitsTheRelatedEventsWidget() {
+    let html = #"""
+    <div class="col-xs-12 col-sm-8 content-detail">
+    <h1>Providing Feedback to Students</h1>
+    <p>For teaching assistants, recognizing how and when to provide feedback.</p>
+    <div class="mt-5 related-events desktop"><div class="section-title"><h2 class="title">Related Events</h2></div></div>
+    </div>
+    <div class="sidebar-detail"></div>
+    """#
+    let page = LaurierEventsFeed.parsePage(html, url: URL(string: "https://events.wlu.ca/2026/dec/aspire.html")!)
+    #expect(page.description == "For teaching assistants, recognizing how and when to provide feedback.")
 }
 
 @Test func laurierEventPageAddsPosterWriteUpAndRegistration() throws {

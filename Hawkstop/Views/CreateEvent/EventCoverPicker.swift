@@ -74,6 +74,8 @@ struct DraftCover: View {
     var body: some View {
         if let effect = MetalShaderEffect.from(coverID: draft.templateID) {
             MetalLiveShaderView(effect: effect)
+        } else if let url = CreatedEventsStorage.posterURL(draft.posterFilename), url.isAnimatedPoster {
+            AnimatedPosterImage(url: url)
         } else if let url = CreatedEventsStorage.posterURL(draft.posterFilename) {
             RemoteImage(url: url, maxPixelSize: 1200) { fallback }
         } else if UIImage(named: draft.templateID) != nil {
@@ -98,6 +100,8 @@ struct EventCoverPicker: View {
     @State private var source = CoverSource.covers
     @State private var pexels = PexelsCoverStore()
     private enum CoverSource: String, CaseIterable { case covers = "Hawkstop Covers", photos = "Photos" }
+    /// Replaces a previous shader cover's ID so the photo, not the shader, is what the event shows.
+    private static let photoTemplateID = "photo"
     private var collections: [String] {
         ["All", "Shaders", "Laurier Spirit", "Organizers", "Music & Party", "Abstract", "Food & Drink", "Tech & Gaming"]
     }
@@ -140,13 +144,24 @@ struct EventCoverPicker: View {
             loading = true
             defer { loading = false }
             do {
-                guard let data = try await photo.loadTransferable(type: Data.self),
-                      let image = UIImage(data: data),
+                guard let data = try await photo.loadTransferable(type: Data.self) else {
+                    error = "Couldn’t load that image. Try another photo."; return
+                }
+                if AnimatedPosterEncoder.isGIF(data),
+                   let gif = await Task.detached(priority: .userInitiated, operation: { AnimatedPosterEncoder.posterGIF(from: data) }).value {
+                    draft.posterFilename = try CreatedEventsStorage.savePoster(gif, fileExtension: "gif")
+                    draft.templateID = Self.photoTemplateID
+                    draft.pexelsPhoto = nil
+                    dismiss()
+                    return
+                }
+                guard let image = UIImage(data: data),
                       let thumbnail = await image.byPreparingThumbnail(ofSize: CGSize(width: 1600, height: 1600)),
                       let jpeg = thumbnail.jpegData(compressionQuality: 0.88) else {
                     error = "Couldn’t load that image. Try another photo."; return
                 }
                 draft.posterFilename = try CreatedEventsStorage.savePoster(jpeg)
+                draft.templateID = Self.photoTemplateID
                 draft.pexelsPhoto = nil
                 dismiss()
             } catch { self.error = "Couldn’t save the cover. Please try again." }
@@ -283,6 +298,7 @@ struct EventCoverPicker: View {
         do {
             let filename = try CreatedEventsStorage.savePoster(jpeg)
             draft.posterFilename = filename
+            draft.templateID = Self.photoTemplateID
             draft.pexelsPhoto = photo
             dismiss()
         } catch { self.error = "Couldn’t save the cover. Please try again." }

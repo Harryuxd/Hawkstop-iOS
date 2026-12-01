@@ -2,7 +2,7 @@ import SwiftUI
 import HawkstopKit
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case home = "Home", discover = "Discover", calendar = "Calendar", bucket = "Bucket", sports = "Sports", campus = "Campus", places = "Places", safety = "Safety"
+    case home = "Home", discover = "Discover", calendar = "Calendar", bucket = "Bucket", sports = "Sports", campus = "Campus", safety = "Safety"
     var id: Self { self }
 
     var faIcon: FontAwesomeIcon {
@@ -13,7 +13,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .bucket: .listCheck
         case .sports: .personRunning
         case .campus: .map
-        case .places: .building
         case .safety: .shield
         }
     }
@@ -27,6 +26,9 @@ struct RootTabView: View {
     @State private var selectedEvent: CampusEvent?
     @State private var streakStore = StreakStore.shared
     @State private var showingStreakCelebration = false
+
+    /// Selected tab: Laurier purple in light mode, white in dark mode for contrast on dark surfaces.
+    static let activeTabColor = HawkstopColors.dynamic(light: UIColor(HawkstopColors.laurierPurpleLight), dark: .white)
 
     /// `-HawkstopInitialTab Calendar` opens a tab directly for profiling.
     private static var launchTab: AppTab {
@@ -50,6 +52,7 @@ struct RootTabView: View {
                         }
                     }
                 }
+                .tint(Self.activeTabColor)
             } else {
                 TabView(selection: $tab) {
                     ForEach(AppTab.allCases) { item in
@@ -72,12 +75,17 @@ struct RootTabView: View {
         .sensoryFeedback(.selection, trigger: tab)
         .task {
             await store.refresh()
+            await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
             let check = streakStore.checkDailyLogin()
             if check.awarded {
                 showingStreakCelebration = true
             }
         }
         #if DEBUG
+        .task {
+            // `-HawkstopShowStreak YES` opens the streak celebration for design review.
+            if UserDefaults.standard.bool(forKey: "HawkstopShowStreak") { showingStreakCelebration = true }
+        }
         .task {
             // `-HawkstopTabTour YES` cycles tabs so tab-switch hitches can be profiled without UI automation.
             guard UserDefaults.standard.bool(forKey: "HawkstopTabTour") else { return }
@@ -91,6 +99,7 @@ struct RootTabView: View {
             if phase == .active {
                 Task {
                     await store.refresh()
+                    await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
                     let check = streakStore.checkDailyLogin()
                     if check.awarded {
                         showingStreakCelebration = true
@@ -114,7 +123,6 @@ struct RootTabView: View {
         case .bucket: BucketListView()
         case .sports: SportsView { selectedEvent = $0 }
         case .campus: CampusMapView { selectedEvent = $0 }
-        case .places: CampusPlacesView()
         case .safety: SafetyView()
         }
     }
@@ -124,10 +132,10 @@ struct RootTabView: View {
             ForEach(AppTab.allCases) { item in
                 Button { tab = item } label: {
                     VStack(spacing: 5) {
-                        FAIcon(item.faIcon, size: 19, color: tab == item ? HawkstopColors.laurierGold : HawkstopColors.textSecondary)
+                        FAIcon(item.faIcon, size: 19, color: tab == item ? Self.activeTabColor : HawkstopColors.textSecondary)
                         Text(item.rawValue).font(.brand(.caption2, weight: .semibold))
                     }
-                    .foregroundStyle(tab == item ? HawkstopColors.laurierGold : HawkstopColors.textSecondary)
+                    .foregroundStyle(tab == item ? Self.activeTabColor : HawkstopColors.textSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 54)
                     .contentShape(Rectangle())

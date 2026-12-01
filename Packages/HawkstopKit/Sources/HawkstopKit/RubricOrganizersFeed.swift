@@ -111,12 +111,12 @@ public enum RubricOrganizersFeed {
                   let date = card["formatteddate"] as? String, let start = eventDate(date),
                   !(card["eventStatus"] as? String ?? "").localizedCaseInsensitiveContains("cancel") else { return nil }
             let address = RubricEventsFeed.clean(card["subtitle"] as? String ?? "")
-            let venueName = address.isEmpty ? "Location on event page" : address
+            let place = RubricEventsFeed.venuePlace(address: address, campus: profile.organizer.campus)
             let source = URL(string: "https://campus.hellorubric.com/?eid=\(id)")!
             var event = CampusEvent(id: "rubric-" + id, title: RubricEventsFeed.clean(title), subtitle: profile.organizer.name,
                 description: RubricEventsFeed.placeholderDescription, category: .campus, startDate: start, endDate: start,
-                venue: CampusVenue(id: "rubric-venue-" + id + "-", name: venueName, streetAddress: address, city: profile.organizer.campus),
-                buildingName: venueName, roomNumber: nil, organizer: profile.organizer, attendeeCount: 0,
+                venue: CampusVenue(id: "rubric-venue-" + id + "-", name: place.name, streetAddress: place.street, city: place.city),
+                buildingName: place.name, roomNumber: nil, organizer: profile.organizer, attendeeCount: 0,
                 priceLabel: RubricEventsFeed.clean(card["info"] as? String ?? ""), ticketURL: source, tags: [], hawkPoints: 0,
                 source: EventSource(url: source, posterAsset: "branch-studentsUnion", logoAsset: "branch-studentsUnion",
                     registrationStatus: "Listed", contactEmail: profile.links.first { $0.id == "email" }?.url.path ?? "",

@@ -10,6 +10,8 @@ import Testing
     #expect(resolved.longitude == -80.262634)
     #expect(LaurierPlaces.match(in: ["MDC, Brantford"])?.code == "MDC")
     #expect(LaurierPlaces.match(in: ["Meet at GRH"])?.name == "Grand River Hall")
+    #expect(LaurierPlaces.roomLabel(for: "105", context: "Grand River Hall, Colborne Street, Brantford, ON", campus: "Brantford") == "GRH 105")
+    #expect(LaurierPlaces.roomLabel(for: "75 University Ave W", context: "Waterloo, ON", campus: "Waterloo") == nil)
     #expect(LaurierPlaces.match(in: ["Grand River Hall Residence lounge"])?.code == "GRH")
     #expect(LaurierPlaces.match(in: ["Research and Academic Centre – East"])?.code == "RCE")
     #expect(LaurierPlaces.match(in: ["Research and Academic Centre - West lobby"])?.code == "RCW")

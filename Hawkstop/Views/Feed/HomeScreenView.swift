@@ -6,6 +6,8 @@ import HawkstopKit
 public struct HomeScreenView: View {
     @Environment(EventStore.self) private var store
     @AppStorage("profileName") private var profileName = "Harry"
+    @AppStorage("profilePhotoFilename") private var profilePhotoFilename = ""
+    @State private var profilePhoto: UIImage?
     @State private var category: EventCategory?
     @State private var visibleRows = 20
     @State private var query = ""
@@ -176,17 +178,29 @@ public struct HomeScreenView: View {
     }
 
     private var profile: some View {
-        NavigationLink { SettingsView() } label: {
-            Text(ProfileIdentity.initials(for: profileName))
-                .font(.brand(size: 16, weight: .medium))
-                .foregroundStyle(HawkstopColors.laurierPurple)
-                .frame(width: 36, height: 36)
-                .background(.white, in: Circle())
-                .frame(width: 44, height: 44, alignment: .leading)
-                .contentShape(Rectangle())
+        NavigationLink { ProfileView() } label: {
+            Group {
+                if let profilePhoto {
+                    Image(uiImage: profilePhoto).resizable().scaledToFill()
+                } else {
+                    Text(ProfileIdentity.initials(for: profileName))
+                        .font(.brand(size: 16, weight: .medium))
+                        .foregroundStyle(HawkstopColors.laurierPurple)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.white)
+                }
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(Circle())
+            .frame(width: 44, height: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Profile and settings")
+        .task(id: profilePhotoFilename) {
+            let filename = profilePhotoFilename
+            profilePhoto = await Task.detached { ProfilePhotoStorage.loadImage(filename: filename) }.value
+        }
     }
 
     private var campusPicker: some View {
@@ -246,6 +260,8 @@ public struct HomeScreenView: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 4)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
     }
 
     private func sectionHeader(_ title: String, events: [CampusEvent]) -> some View {
@@ -299,9 +315,11 @@ private struct HomeChip: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 41)
-            .background(isSelected ? HawkstopColors.laurierGold : HomeChip.surface, in: Capsule())
+            .background {
+                Capsule().fill(isSelected ? HawkstopColors.laurierGold : HomeChip.surface)
+                    .shadow(color: .black.opacity(0.06), radius: 6, y: 3)
+            }
             .overlay(Capsule().stroke(isSelected ? .clear : HawkstopColors.cardStroke, lineWidth: 1))
-            .shadow(color: .black.opacity(0.06), radius: 6, y: 3)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -384,8 +402,7 @@ struct HomeEventListRow: View {
     }
 
     private var place: String {
-        let name = event.buildingName.isEmpty ? event.venue.name : event.buildingName
-        return name.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? name
+        return event.shortPlace
     }
 }
 

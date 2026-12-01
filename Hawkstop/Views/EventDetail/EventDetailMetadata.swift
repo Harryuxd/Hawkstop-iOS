@@ -16,6 +16,7 @@ struct EventDetailMetadata: View {
 /// Compact date and location facts below the host, following the supplied reference.
 struct EventDetailFacts: View {
     @Environment(VenueMapStore.self) private var maps
+    @Environment(\.openURL) private var openURL
     let event: CampusEvent
     private let eventTimeZone = TimeZone(identifier: "America/Toronto")!
 
@@ -32,11 +33,14 @@ struct EventDetailFacts: View {
                 }
             }.accessibilityElement(children: .combine)
 
-            Button { maps.openDirections(to: venue) } label: {
+            Button {
+                if event.prefersMeetingLink, let url = event.meetingURL { openURL(url) }
+                else { maps.openDirections(to: venue) }
+            } label: {
                 HStack(alignment: .center, spacing: 14) {
-                    factIcon("globe.americas.fill")
+                    factIcon("mappin.and.ellipse")
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(venue.streetAddress.isEmpty ? event.buildingName : venue.name)
+                        Text(event.shortPlace)
                             .font(.openSans(.subheadline, weight: .semibold))
                             .lineLimit(1).truncationMode(.tail)
                         Text(locationSubtitle)
@@ -48,10 +52,10 @@ struct EventDetailFacts: View {
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!venue.hasPhysicalLocation)
+            .disabled(!venue.hasPhysicalLocation && !event.prefersMeetingLink)
             .foregroundStyle(.white)
-            .accessibilityLabel("\(venue.streetAddress), \(venue.city)")
-            .accessibilityHint("Opens walking directions in Apple Maps")
+            .accessibilityLabel(event.prefersMeetingLink ? "Online, \(event.meetingServiceName ?? "meeting")" : "\(venue.streetAddress), \(venue.city)")
+            .accessibilityHint(event.prefersMeetingLink ? "Opens the online meeting" : "Opens walking directions in Apple Maps")
         }
     }
 
@@ -71,8 +75,27 @@ struct EventDetailFacts: View {
 
     private var locationSubtitle: String {
         let street = venue.streetAddress
-        if street.isEmpty || street.caseInsensitiveCompare(venue.name) == .orderedSame { return venue.city }
-        return "\(street), \(venue.city)"
+        let city = venue.city == "Laurier" ? cityNamed(in: street + " " + venue.name) ?? venue.city : venue.city
+        if street.isEmpty || street.caseInsensitiveCompare(venue.name) == .orderedSame {
+            if let service = event.meetingServiceName, venue.name.localizedCaseInsensitiveCompare("online") == .orderedSame {
+                return service
+            }
+            return addressRemainder(street.isEmpty ? venue.name : street) ?? city
+        }
+        if city.isEmpty || street.localizedCaseInsensitiveContains(city) { return street }
+        return "\(street), \(city)"
+    }
+
+    /// Older imports stored the whole address as both the name and the street, then put the generic campus on the second line.
+    private func addressRemainder(_ address: String) -> String? {
+        var parts = address.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if parts.last?.caseInsensitiveCompare("Canada") == .orderedSame { parts.removeLast() }
+        guard parts.count > 1 else { return nil }
+        return parts.dropFirst().joined(separator: ", ")
+    }
+
+    private func cityNamed(in text: String) -> String? {
+        ["Waterloo", "Brantford", "Milton"].first { text.localizedCaseInsensitiveContains($0) }
     }
 
     private var timeLabel: String {

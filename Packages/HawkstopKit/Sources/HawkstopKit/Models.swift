@@ -44,6 +44,8 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public let attendeeCount: Int
     public let priceLabel: String
     public let ticketURL: URL?
+    /// A Zoom, Teams, Meet, or Webex link taken from the listing. Separate from the official event page.
+    public var meetingURL: URL? = nil
     public var tags: [String]
     public let hawkPoints: Int
     public var source: EventSource? = nil
@@ -94,6 +96,50 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public var categories: [EventCategory] {
         var seen = Set<EventCategory>()
         return ([category] + additionalCategories).filter { seen.insert($0).inserted }
+    }
+
+    /// Online listings open the meeting link. An in-person event keeps its event page even when a stream link is attached.
+    public var prefersMeetingLink: Bool {
+        guard meetingURL != nil else { return false }
+        let place = [venue.name, venue.streetAddress, venue.city].joined(separator: " ")
+        return place.localizedCaseInsensitiveContains("online") || place.localizedCaseInsensitiveContains("virtual")
+    }
+
+    public var meetingButtonTitle: String? {
+        guard let url = meetingURL, let host = url.host?.lowercased() else { return nil }
+        if host == "zoom.us" || host.hasSuffix(".zoom.us") {
+            return url.path.lowercased().contains("register") ? "Register on Zoom" : "Join on Zoom"
+        }
+        if host == "teams.microsoft.com" || host.hasSuffix(".teams.microsoft.com") || host == "teams.live.com" || host.hasSuffix(".teams.live.com") {
+            return "Join on Teams"
+        }
+        if host == "meet.google.com" || host.hasSuffix(".meet.google.com") { return "Join on Google Meet" }
+        if host == "webex.com" || host.hasSuffix(".webex.com") { return "Join on Webex" }
+        return nil
+    }
+
+    public var meetingServiceName: String? {
+        guard let title = meetingButtonTitle else { return nil }
+        if title.contains("Zoom") { return "Zoom" }
+        if title.contains("Teams") { return "Microsoft Teams" }
+        if title.contains("Google") { return "Google Meet" }
+        if title.contains("Webex") { return "Webex" }
+        return nil
+    }
+
+    /// A room number listed on its own picks up the building code named in the rest of the address.
+    public var shortPlace: String {
+        let name = buildingName.isEmpty ? venue.name : buildingName
+        let head = name.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? name
+        let context = [venue.streetAddress, venue.name, buildingName].joined(separator: ", ")
+        let campus = ["Waterloo", "Brantford", "Milton"].first { venue.city.localizedCaseInsensitiveContains($0) }
+        return LaurierPlaces.roomLabel(for: head, context: context, campus: campus) ?? head
+    }
+
+    /// Rubric's event page keys the buy button off `ticketStatus`, stored here as `registrationStatus`.
+    /// `Offline` is the "Online sales are currently closed" state. Search rows that have not loaded details stay `.unknown`.
+    public var ticketAvailability: TicketAvailability {
+        TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
     }
 
     /// Useful labels only; source placeholders never become visible event tags.
@@ -168,6 +214,23 @@ public struct AthleticsFixture: Hashable, Sendable, Codable {
         self.gameID = gameID; self.sport = sport; self.sportCode = sportCode; self.opponent = opponent
         self.side = side; self.isConference = isConference; self.isMeet = isMeet; self.result = result
     }
+}
+
+/// Whether the organizer is currently selling tickets. Unknown means the source has not said.
+public enum TicketAvailability: Equatable, Sendable {
+    case open, closed, soldOut, reserved, unknown
+
+    public init(rubricStatus: String) {
+        switch rubricStatus.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "available": self = .open
+        case "offline": self = .closed
+        case "sold": self = .soldOut
+        case "reserved": self = .reserved
+        default: self = .unknown
+        }
+    }
+
+    public var canRegister: Bool { self == .open || self == .unknown }
 }
 
 public struct EventSource: Hashable, Sendable, Codable {
