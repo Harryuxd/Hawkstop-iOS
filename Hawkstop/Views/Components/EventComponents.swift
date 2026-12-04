@@ -342,7 +342,22 @@ struct HostLogos: View {
             }
             .accessibilityHidden(true)
         } else {
-            EventOrganizerLogo(event: event).frame(width: size, height: size).clipShape(Circle())
+            EventOrganizerLogo(event: event).frame(width: size, height: size).organizerLogoCrop(for: event)
+        }
+    }
+}
+
+extension CampusEvent {
+    var usesAthleticsShield: Bool { calendarBranch == .athletics }
+}
+
+extension View {
+    /// The athletics shield keeps its own outline; every other organizer logo crops to a circle on `background`.
+    @ViewBuilder func organizerLogoCrop(for event: CampusEvent?, background: Color = .clear) -> some View {
+        if event?.usesAthleticsShield == true {
+            self
+        } else {
+            self.background(background, in: Circle()).clipShape(Circle())
         }
     }
 }
@@ -350,14 +365,8 @@ struct HostLogos: View {
 struct EventOrganizerLogo: View {
     let event: CampusEvent
     var body: some View {
-        if event.calendarBranch == .athletics {
-            // Inset so the shield's top corners stay inside the circular crops callers apply.
-            GeometryReader { geometry in
-                Image("laurier-shield").resizable().scaledToFit()
-                    .padding(min(geometry.size.width, geometry.size.height) * 0.14)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-            }
-            .background(.white, in: Circle()).clipShape(Circle())
+        if event.usesAthleticsShield {
+            Image("laurier-shield").resizable().scaledToFit()
         } else if event.calendarBranch == .laurier && event.remoteLogoURL == nil {
             LaurierLeafBadge()
         } else {

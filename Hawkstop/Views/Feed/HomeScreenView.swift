@@ -30,6 +30,7 @@ public struct HomeScreenView: View {
     private struct Carousel: Identifiable {
         let title: String
         let events: [CampusEvent]
+        var compact = false
         var id: String { title }
     }
 
@@ -41,10 +42,10 @@ public struct HomeScreenView: View {
                 || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
         }
         return [
+            Carousel(title: "Saved", events: store.savedEvents.filter { $0.isUpcoming() && matches($0) }, compact: true),
             Carousel(title: "Happening today", events: upcoming.filter { calendar.isDateInToday($0.startDate) }),
             Carousel(title: "From clubs you follow", events: followed),
             Carousel(title: "Coming up this week", events: upcoming.filter { !calendar.isDateInToday($0.startDate) && $0.startDate < weekEnd }),
-            Carousel(title: "Saved", events: store.savedEvents.filter { $0.isUpcoming() && matches($0) }),
         ].filter { !$0.events.isEmpty }
     }
 
@@ -65,7 +66,11 @@ public struct HomeScreenView: View {
                 } else {
                     ForEach(carousels(from: upcoming)) { carousel in
                         sectionHeader(carousel.title, events: carousel.events)
-                        HomeEventCardRow(events: Array(carousel.events.prefix(10)), open: open)
+                        if carousel.compact {
+                            HomeCompactCardRow(events: Array(carousel.events.prefix(10)), open: open)
+                        } else {
+                            HomeEventCardRow(events: Array(carousel.events.prefix(10)), open: open)
+                        }
                     }
                     sectionHeader("All upcoming events", events: upcoming)
                     LazyVStack(spacing: 16) {
@@ -76,7 +81,7 @@ public struct HomeScreenView: View {
                             ProgressView().padding().onAppear { visibleRows += 20 }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.top, 16)
+                    .padding(.horizontal, 16).padding(.top, 4)
                 }
             }
             .padding(.bottom, 120)
@@ -278,8 +283,8 @@ public struct HomeScreenView: View {
                     Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7))
                 }
                 .foregroundStyle(HawkstopColors.textSecondary)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(minHeight: 30)
+                .contentShape(Rectangle().inset(by: -7))
             }
             .accessibilityLabel("See all \(title.lowercased())")
         }

@@ -1,5 +1,4 @@
 import SwiftUI
-import MapKit
 import HawkstopKit
 
 public enum EntityDetailType: Hashable, Sendable {
@@ -15,7 +14,6 @@ public struct CategoryClubDetailView: View {
     public let open: (CampusEvent) -> Void
     @State private var query = ""
     @State private var selectedClub: Organizer?
-    @State private var showingMap = false
     @State private var eventPeriod = OrganizerEventPeriod.upcoming
     @State private var unionTab = UnionTab.events
     private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
@@ -97,25 +95,22 @@ public struct CategoryClubDetailView: View {
             VStack(alignment: .leading, spacing: 24) {
                 header
                 if !isCategory { organizerDetails }
-                HStack(spacing: 12) {
-                    Button {
-                        switch type {
-                        case .category(let category): store.toggleFollow(category)
-                        case .club(let club): store.toggleFollow(club)
-                        case .branch(let branch): store.toggleFollow(branch)
-                        }
-                    } label: {
+                Button {
+                    switch type {
+                    case .category(let category): store.toggleFollow(category)
+                    case .club(let club): store.toggleFollow(club)
+                    case .branch(let branch): store.toggleFollow(branch)
+                    }
+                } label: {
+                    if club != nil {
+                        Text(followTitle).font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                    } else {
                         Label(followTitle, symbol: following ? "checkmark" : "plus")
                             .font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 12).padding(.vertical, 5)
-                    }.buttonStyle(FollowButtonStyle(selected: following, tint: followTint))
-                        .accessibilityLabel("\(followAction) \(type.title)")
-                    if club != nil, !allEvents.isEmpty {
-                        Button { showingMap = true } label: {
-                            HStack(spacing: 7) { FAIcon(.map, size: 15); Text("Map").font(.brand(.subheadline, weight: .semibold)) }
-                                .padding(.horizontal, 8).padding(.vertical, 5)
-                        }.hawkstopGlassButton()
                     }
                 }
+                .followButtonStyle(organizer: club != nil, selected: following, tint: followTint)
+                .accessibilityLabel("\(followAction) \(type.title)")
                 if isUnion {
                     UnderlineTabs(titles: UnionTab.allCases.map(\.rawValue), selection: Binding(
                         get: { UnionTab.allCases.firstIndex(of: unionTab) ?? 0 },
@@ -137,8 +132,7 @@ public struct CategoryClubDetailView: View {
                                         HStack(spacing: 12) {
                                             if event.source != nil {
                                                 EventOrganizerLogo(event: event).frame(width: 40, height: 40)
-                                                    .background(.white, in: Circle())
-                                                    .clipShape(Circle())
+                                                    .organizerLogoCrop(for: event, background: .white)
                                             }
                                             Text(event.organizer.name).font(.brand(.subheadline, weight: .medium))
                                                 .foregroundStyle(HawkstopColors.textPrimary)
@@ -177,7 +171,6 @@ public struct CategoryClubDetailView: View {
         } }
         .sheet(isPresented: $creatingEvent) { CreateEventView(branch: branch ?? .residence) { _ in } }
         .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), open: open) }
-        .navigationDestination(isPresented: $showingMap) { EntityEventMap(events: allEvents) }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt)
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.interactively)
@@ -208,7 +201,7 @@ public struct CategoryClubDetailView: View {
         if let members = organizerProfile?.members, !members.isEmpty {
             CommitteeList(members: members)
         }
-        if let profile = organizerProfile {
+        if let profile = organizerProfile, !profile.links.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(profile.links, id: \.id) { link in
@@ -228,10 +221,6 @@ public struct CategoryClubDetailView: View {
                         .accessibilityLabel(link.title)
                         .help(link.title)
                     }
-                    Link(destination: profile.sourceURL) {
-                        Label("Organizer page", systemImage: "arrow.up.right")
-                            .font(.brand(.caption, weight: .semibold))
-                    }.hawkstopGlassButton()
                 }.padding(.vertical, 4)
             }
         }
@@ -329,35 +318,13 @@ public struct CategoryClubDetailView: View {
     }
 }
 
-private struct EntityEventMap: View {
-    @Environment(VenueMapStore.self) private var maps
-    let events: [CampusEvent]
-    private var venues: [CampusVenue] {
-        var seen = Set<String>()
-        return events.map(\.venue).filter(\.hasPhysicalLocation).filter { seen.insert($0.id).inserted }
-    }
-    var body: some View {
-        Map {
-            ForEach(venues) { venue in
-                if let coordinate = maps.coordinate(for: venue) { Marker(venue.name, coordinate: coordinate).tint(HawkstopColors.laurierGold) }
-            }
+private extension View {
+    /// Organizer pages use the event detail's follow control; categories and branches keep the tinted capsule.
+    @ViewBuilder func followButtonStyle(organizer: Bool, selected: Bool, tint: Color) -> some View {
+        if organizer {
+            buttonStyle(DetailFollowButtonStyle()).fixedSize()
+        } else {
+            buttonStyle(FollowButtonStyle(selected: selected, tint: tint))
         }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .safeAreaInset(edge: .bottom) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(venues) { venue in
-                        Button { maps.openDirections(to: venue) } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(venue.name).font(.brand(.headline))
-                                Text("Walking directions").font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
-                            }.padding(16)
-                        }.hawkstopGlassButton(shape: .roundedRectangle(radius: 18))
-                    }
-                }.padding(16)
-            }.background(.regularMaterial)
-        }
-        .navigationTitle("Event locations").navigationBarTitleDisplayMode(.inline)
-        .task { for venue in venues { guard !Task.isCancelled else { return }; await maps.load(venue) } }
     }
 }

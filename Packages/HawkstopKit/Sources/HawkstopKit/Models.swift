@@ -48,6 +48,10 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public var meetingURL: URL? = nil
     /// When sign-up ends: a listed "Register by" date, or the moment the registration form was found inactive.
     public var registrationClosesAt: Date? = nil
+    /// The listing's own text for its ticket or registration link, e.g. "Reserve Tickets".
+    public var ticketLabel: String? = nil
+    /// The external ticket page reported every ticket gone.
+    public var ticketsSoldOut: Bool? = nil
     public var tags: [String]
     public let hawkPoints: Int
     public var source: EventSource? = nil
@@ -107,6 +111,30 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
         return place.localizedCaseInsensitiveContains("online") || place.localizedCaseInsensitiveContains("virtual")
     }
 
+    public var usesEventbrite: Bool {
+        guard let host = ticketURL?.host?.lowercased() else { return false }
+        return host.contains("eventbrite.")
+    }
+
+    /// A short call to action for a ticket or sign-up link that leads somewhere other than the event's own listing.
+    public var ticketButtonTitle: String? {
+        guard let ticketURL, ticketURL != source?.url, let raw = ticketLabel else { return nil }
+        var label = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        for suffix in [" Here", " here", " now", " Now", " Today", " today", " Online", " online"] where label.hasSuffix(suffix) {
+            label = String(label.dropLast(suffix.count))
+        }
+        let lower = label.lowercased()
+        if lower.contains("ticket") {
+            if lower == "tickets" || label.count > 20 { return "Get Tickets" }
+            return label
+        }
+        if lower.contains("regist") || lower.contains("reserve") || lower.contains("rsvp") || lower.contains("sign up") {
+            if label.count <= 22, !lower.contains("(") { return label }
+            return lower.hasPrefix("reserve") ? "Reserve" : "Register"
+        }
+        return nil
+    }
+
     public var meetingButtonTitle: String? {
         guard let url = meetingURL, let host = url.host?.lowercased() else { return nil }
         if host == "zoom.us" || host.hasSuffix(".zoom.us") {
@@ -141,6 +169,7 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     /// Rubric's event page keys the buy button off `ticketStatus`, stored here as `registrationStatus`.
     /// `Offline` is the "Online sales are currently closed" state. Search rows that have not loaded details stay `.unknown`.
     public var ticketAvailability: TicketAvailability {
+        if ticketsSoldOut == true { return .soldOut }
         if let closes = registrationClosesAt, closes <= .now { return .closed }
         return TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
     }

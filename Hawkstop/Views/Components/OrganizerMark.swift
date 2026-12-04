@@ -9,13 +9,12 @@ struct OrganizerMark: View {
 
     var body: some View {
         Group {
-            if let url = profile?.logoURL {
+            if let url = profile?.logoURL, event?.usesAthleticsShield != true {
                 RemoteImage(url: url, maxPixelSize: 200, contentMode: .fill) { fallback }
             } else { fallback }
         }
         .frame(width: size, height: size)
-        .background(.white, in: Circle())
-        .clipShape(Circle())
+        .organizerLogoCrop(for: event, background: .white)
         .accessibilityHidden(true)
     }
 

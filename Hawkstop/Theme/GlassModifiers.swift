@@ -164,13 +164,13 @@ struct FollowButtonStyle: ButtonStyle {
     }
 }
 
-/// Follow control on the dark event detail: a quiet white wash in both states; the label carries the state.
+/// Follow control on event and organizer details: a quiet wash in both states; the label carries the state.
 struct DetailFollowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 18).padding(.vertical, 10)
-            .foregroundStyle(.white)
-            .background(.white.opacity(0.1), in: Capsule())
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .background(HawkstopColors.textPrimary.opacity(0.1), in: Capsule())
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)

@@ -153,7 +153,31 @@ struct HomeEventCardRow: View {
                 ForEach(events) { event in HomeEventCard(event: event) { open(event) } }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 20)
+            .padding(.top, 4).padding(.bottom, 28)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollClipDisabled()
+    }
+}
+
+/// Saved events as the compact list-row card, scrolling sideways with the next card peeking in.
+struct HomeCompactCardRow: View {
+    let events: [CampusEvent]
+    let open: (CampusEvent) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(events) { event in
+                    HomeEventListRow(event: event) { open(event) }
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            events.count == 1 ? width - 32 : width - 64
+                        }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4).padding(.bottom, 28)
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned)

@@ -126,7 +126,9 @@ struct EventDetailSheet: View {
                             ToolbarItem(placement: .topBarLeading) {
                                 Button { withAnimation(.snappy) { selectedHost = nil } } label: {
                                     Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
+                                        .foregroundStyle(.white)
                                 }
+                                .tint(.white)
                                 .accessibilityLabel("Back to event")
                             }
                         }
@@ -153,7 +155,9 @@ struct EventDetailSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("detail")).maxY } action: { barBottom = $0 }
     }
 
-    private var showsClaim: Bool { event.authoredDetails == nil }
+    private var showsClaim: Bool {
+        event.authoredDetails == nil && event.calendarBranch != .athletics && (event.isUpcoming() || hasClaimed)
+    }
     private var hasClaimed: Bool { streak.hasClaimed(eventID: event.id) }
     private var claimLimitReached: Bool { !hasClaimed && streak.eventClaimsToday >= StreakStore.dailyEventClaimLimit }
 
@@ -176,7 +180,7 @@ struct EventDetailSheet: View {
 
     @ViewBuilder private var claimPointsAction: some View {
         Button {
-            guard !hasClaimed, !claimLimitReached else { return }
+            guard !hasClaimed, !claimLimitReached, event.isUpcoming() else { return }
             switch streak.claimEventPoints(eventID: event.id, title: event.title) {
             case .claimed(let amount):
                 justClaimed = true
@@ -266,7 +270,8 @@ struct EventDetailSheet: View {
                         } else {
                             Text(host.organizer.abbreviation).font(.openSans(.caption, weight: .bold))
                         }
-                    }.frame(width: 26, height: 26).clipShape(Circle())
+                    }.frame(width: 26, height: 26)
+                        .organizerLogoCrop(for: event.isCollaboration || event.source == nil ? nil : event)
                     HStack(alignment: .top, spacing: 4) {
                         Text(host.organizer.name)
                             .font(.openSans(.subheadline, weight: .medium))
@@ -412,11 +417,14 @@ struct EventDetailSheet: View {
         guard let source = event.source else { return "Demo event" }
         return "Source: \(event.calendarBranch.title) · Updated \(source.importedAt). Check the original listing for updates."
     }
+    private var eventEnded: Bool { !event.isUpcoming() }
+
     private var registrationIsClosed: Bool {
-        event.authoredDetails == nil && !event.ticketAvailability.canRegister
+        eventEnded || (event.authoredDetails == nil && !event.ticketAvailability.canRegister)
     }
 
     private var registrationButtonTitle: String {
+        if eventEnded { return "Event ended" }
         if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
         switch event.ticketAvailability {
         case .closed: return "Registration closed"
@@ -425,7 +433,7 @@ struct EventDetailSheet: View {
         case .open, .unknown: break
         }
         if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
-        if event.calendarBranch != .studentsUnion { return "View event" }
+        if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? "View event" }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
@@ -454,6 +462,12 @@ struct EventDetailSheet: View {
             HStack(spacing: 10) {
                 if event.prefersMeetingLink {
                     FASymbol("video.fill").font(.system(size: 18, weight: .semibold))
+                } else if event.usesEventbrite && !registrationIsClosed {
+                    // Eventbrite orange disappears against Laurier gold without its own backing.
+                    Image("eventbrite-logo").resizable().scaledToFit().frame(height: 15)
+                        .frame(width: 28, height: 28)
+                        .background(.white, in: Circle())
+                        .accessibilityHidden(true)
                 } else {
                     FAIcon(addsToCalendar ? .calendarPlus : (registrationIsClosed ? .lock : .ticket), size: 18)
                 }
@@ -485,6 +499,7 @@ struct EventDetailSheet: View {
     }
 
     private var registrationHint: String {
+        if eventEnded { return "This event has already ended" }
         if addsToCalendar { return "Adds this event to your calendar" }
         switch event.ticketAvailability {
         case .closed: return event.calendarBranch == .studentsUnion ? "Online sales are currently closed" : "Registration for this event has closed"
@@ -492,11 +507,12 @@ struct EventDetailSheet: View {
         case .reserved: return "All tickets are reserved"
         case .open, .unknown:
             if event.prefersMeetingLink { return "Opens the online meeting link" }
+            if event.ticketButtonTitle != nil { return "Opens the ticket or registration page" }
             return "Opens the organizer’s original listing and current ticket availability"
         }
     }
 
-    private var addsToCalendar: Bool { event.authoredDetails != nil && event.ticketURL == nil }
+    private var addsToCalendar: Bool { event.authoredDetails != nil && event.ticketURL == nil && !eventEnded }
 
     private func openDirections() {
         maps.openDirections(to: event.venue)

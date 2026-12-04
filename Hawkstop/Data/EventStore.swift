@@ -232,20 +232,20 @@ final class EventStore {
         defer { isLoadingPages = false }
         var seen = Set<String>()
         var pending = allEvents.filter { $0.calendarBranch == .laurier && $0.isUpcoming() }
-            .compactMap(\.source?.url)
-            .filter { laurierPages[$0.absoluteString]?.isStale() != false && seen.insert($0.absoluteString).inserted }
+            .compactMap { event in event.source.map { (page: $0.url, tickets: event.ticketURL) } }
+            .filter { laurierPages[$0.page.absoluteString]?.isStale(ticketURL: $0.tickets) != false && seen.insert($0.page.absoluteString).inserted }
             .prefix(limit)
         guard !pending.isEmpty else { return }
         await withTaskGroup(of: (String, LaurierEventsFeed.PageDetails?).self) { group in
             var running = 0
-            while running < 4, let url = pending.popFirst() {
-                group.addTask { (url.absoluteString, try? await LaurierEventsFeed.fetchPage(url)) }
+            while running < 4, let next = pending.popFirst() {
+                group.addTask { (next.page.absoluteString, try? await LaurierEventsFeed.fetchPage(next.page, ticketURL: next.tickets)) }
                 running += 1
             }
             for await (key, page) in group {
                 if let page { laurierPages[key] = page }
-                if let url = pending.popFirst() {
-                    group.addTask { (url.absoluteString, try? await LaurierEventsFeed.fetchPage(url)) }
+                if let next = pending.popFirst() {
+                    group.addTask { (next.page.absoluteString, try? await LaurierEventsFeed.fetchPage(next.page, ticketURL: next.tickets)) }
                 }
             }
         }
@@ -367,10 +367,10 @@ final class EventStore {
 
     func details(for event: CampusEvent) async -> CampusEvent {
         if event.calendarBranch == .laurier, let url = event.source?.url {
-            if laurierPages[url.absoluteString]?.isStale() != false {
+            if laurierPages[url.absoluteString]?.isStale(ticketURL: event.ticketURL) != false {
                 loadingDetailIDs.insert(event.id)
                 defer { loadingDetailIDs.remove(event.id) }
-                guard let page = try? await LaurierEventsFeed.fetchPage(url) else { return allEvents.first { $0.id == event.id } ?? withPage(event) }
+                guard let page = try? await LaurierEventsFeed.fetchPage(url, ticketURL: event.ticketURL) else { return allEvents.first { $0.id == event.id } ?? withPage(event) }
                 laurierPages[url.absoluteString] = page
                 applyLaurierPages()
             }
