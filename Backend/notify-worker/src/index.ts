@@ -1,4 +1,5 @@
 import { pexelsCovers } from "./pexels";
+import { recordSave, saveCounts } from "./saves";
 
 /**
  * Hawkstop new-event notifier.
@@ -11,6 +12,7 @@ import { pexelsCovers } from "./pexels";
 
 export interface Env {
   NOTIFY: KVNamespace;
+  SAVES: D1Database;
   APP_KEY: string;
   PEXELS_API_KEY?: string;
   APNS_KEY_P8?: string;
@@ -39,6 +41,8 @@ export default {
     if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
 
     if (url.pathname === "/v1/covers/pexels") return pexelsCovers(request, env);
+    if (url.pathname === "/v1/saves" && request.method === "POST") return recordSave(request, env);
+    if (url.pathname === "/v1/saves/counts" && request.method === "POST") return saveCounts(request, env);
 
     if (url.pathname === "/v1/devices" && request.method === "POST") {
       const body = (await request.json().catch(() => null)) as Partial<Device> | null;

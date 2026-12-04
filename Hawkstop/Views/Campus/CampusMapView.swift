@@ -131,55 +131,61 @@ struct CampusMapView: View {
         return nil
     }
 
-    /// Purple campus header, then the filter pills floating on the map. At full height the sheet covers the pills,
+    /// Location header and filter pills on a frosted fade over the map. At full height the sheet covers the pills,
     /// so they move into the sheet's header instead.
     private var topChrome: some View {
         VStack(spacing: 0) {
             header
             if detent != .large {
                 pills(includesFree: true)
-                    .padding(.top, 8).padding(.bottom, 14)
-                    .background {
-                        Rectangle().fill(.ultraThinMaterial)
-                            .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
-                            .environment(\.colorScheme, .light)
-                            .allowsHitTesting(false)
-                    }
+                    .padding(.top, 10)
                     .transition(.opacity)
             }
         }
+        .padding(.bottom, 18)
+        .background {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+        }
+        .environment(\.colorScheme, .light)
     }
 
     private var header: some View {
-        HStack(spacing: 11.4) {
-            Button(action: back) {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Back")
+        HStack(spacing: 12) {
             Button { campusOpen = true } label: {
-                VStack(alignment: .leading, spacing: 1.7) {
-                    HStack(spacing: 3.5) {
-                        Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                HStack(spacing: 12) {
+                    MapLocationTile()
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 19, weight: .semibold, relativeTo: .title3))
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(MapPalette.meta)
+                        }
+                        .foregroundStyle(MapPalette.ink)
+                        Text("Wilfrid Laurier University")
+                            .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(MapPalette.meta)
                     }
-                    .foregroundStyle(MapPalette.headerTitle)
-                    Text("Wilfrid Laurier University")
-                        .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
-                        .foregroundStyle(MapPalette.headerSubtitle)
+                    .lineLimit(1)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Location, \(MapCampusSheet.title(for: campus))")
             Spacer(minLength: 0)
+            Button(action: back) {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapPalette.ink)
+                    .frame(width: MapLocationTile.size, height: MapLocationTile.size)
+                    .background(.white, in: RoundedRectangle(cornerRadius: MapLocationTile.radius, style: .continuous))
+                    .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close map")
         }
-        .padding(.leading, 19.6).padding(.trailing, 20)
-        .frame(height: 51)
-        .padding(.top, 3).padding(.bottom, 9)
-        .background(HawkstopColors.laurierPurple.ignoresSafeArea(edges: .top))
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
     }
 
     private func pills(includesFree: Bool) -> some View {
@@ -189,7 +195,7 @@ struct CampusMapView: View {
                               showAll: showAll, retry: retryFailedVenues)
                 Button { datesOpen = true } label: {
                     HStack(spacing: 6) {
-                        Text(range.label).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
+                        Text(range.label).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
                         Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
                     }
                     .foregroundStyle(MapPalette.ink)
@@ -207,8 +213,8 @@ struct CampusMapView: View {
                     }
                 }
             }
-            .shadow(color: .black.opacity(includesFree ? 0.1 : 0), radius: 5, y: 1)
-            .padding(.horizontal, 19.5).padding(.vertical, 4)
+            .shadow(color: .black.opacity(includesFree ? 0.08 : 0), radius: 6, y: 2)
+            .padding(.horizontal, 20).padding(.vertical, 6)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
@@ -557,18 +563,44 @@ private enum MapPalette {
     static let muted = Color(hex: 0xC7C7CC)
     static let pillStroke = Color(hex: 0xE8E8E8)
     static let skeleton = Color(hex: 0xEFEFEF)
-    static let headerTitle = Color(hex: 0xE3E3E3)
-    static let headerSubtitle = Color(hex: 0xA4A4A4)
 }
 
 private struct MapPillShape: ViewModifier {
     var isSelected = false
     func body(content: Content) -> some View {
         content
-            .frame(height: 32)
-            .background(isSelected ? MapPalette.ink : MapPalette.sheet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(isSelected ? MapPalette.ink : MapPalette.pillStroke, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(height: 38)
+            .background(isSelected ? MapPalette.ink : .white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isSelected ? MapPalette.ink : MapPalette.pillStroke.opacity(0.6), lineWidth: 0.5))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// The header's location tile: a pin on a small street-map sketch.
+private struct MapLocationTile: View {
+    static let size: CGFloat = 50
+    static let radius: CGFloat = 16
+
+    var body: some View {
+        ZStack {
+            Color(hex: 0xEDEDEA)
+            Canvas { context, size in
+                var roads = Path()
+                roads.move(to: CGPoint(x: size.width * 0.62, y: 0))
+                roads.addLine(to: CGPoint(x: size.width * 0.7, y: size.height))
+                roads.move(to: CGPoint(x: 0, y: size.height * 0.68))
+                roads.addLine(to: CGPoint(x: size.width, y: size.height * 0.6))
+                roads.move(to: CGPoint(x: size.width * 0.1, y: 0))
+                roads.addQuadCurve(to: CGPoint(x: size.width * 0.3, y: size.height), control: CGPoint(x: size.width * 0.32, y: size.height * 0.45))
+                context.stroke(roads, with: .color(.white), lineWidth: 5)
+            }
+            FAIcon(.locationDot, size: 20, color: MapPalette.ink)
+        }
+        .frame(width: Self.size, height: Self.size)
+        .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.radius, style: .continuous).stroke(.white, lineWidth: 2))
+        .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+        .accessibilityHidden(true)
     }
 }
 
@@ -583,7 +615,7 @@ private struct MapFilterPill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
-                Text(title).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
+                Text(title).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(isSelected ? .white : MapPalette.ink)
                     .lineLimit(1)
             }
@@ -620,7 +652,7 @@ private struct MapFilterMenu: View {
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(isFiltering ? .white : MapPalette.ink)
-                .frame(width: 40)
+                .frame(width: 46)
                 .modifier(MapPillShape(isSelected: isFiltering))
         }
         .accessibilityLabel(isFiltering ? "Filters, active" : "Filters")
@@ -666,11 +698,7 @@ private struct MapEventRow: View {
         HStack(spacing: 3.5) {
             FAIcon(.calendar, size: 11, color: MapPalette.meta).frame(width: 12, height: 12)
             Text(timeText).layoutPriority(1)
-            if event.attendeeCount > 0 {
-                Text("·")
-                Image(systemName: "flame.fill").font(.system(size: 10))
-                Text("\(event.attendeeCount)")
-            }
+            TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
                 Image(systemName: "location.fill").font(.system(size: 9))

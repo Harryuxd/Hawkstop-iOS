@@ -97,7 +97,13 @@ struct EventDetailSheet: View {
             }
         }
         .overlay(alignment: .top) { toolbar }
-        .overlay(alignment: .bottom) { floatingRegistration }
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 12) {
+                floatingRegistration
+                floatingSave
+            }
+            .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
+        }
         .appToast(bottomPadding: 110)
         .alert(item: $notice) { item in
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("Got it")))
@@ -158,7 +164,6 @@ struct EventDetailSheet: View {
             HawkstopGlassGroup {
                 HStack(spacing: 10) {
                     if showsClaim { claimPointsAction }
-                    quickAction(isSaved ? "Saved" : "Save", symbol: isSaved ? "bookmark.fill" : "bookmark", selected: isSaved) { store.toggleSave(event) }
                     quickAction("Directions", symbol: "location.fill") { openDirections() }
                     quickAction(calendarSaved ? "Added to Cal" : "Add to Cal", symbol: calendarSaved ? "calendar.badge.checkmark" : "calendar.badge.plus") { addingToCalendar = true }
                 }.padding(.vertical, 6)
@@ -182,9 +187,9 @@ struct EventDetailSheet: View {
         } label: {
             Group {
                 if claimTileClaimable {
-                    HStack(spacing: 4) {
-                        HawkCoin(size: 28, relativeTo: .subheadline)
-                        Text(claimLabel).font(.openSans(.subheadline, weight: .semibold)).lineLimit(1)
+                    HStack(spacing: 6) {
+                        HawkCoin(size: 30, relativeTo: .title3)
+                        Text(claimLabel).font(.openSans(.title3, weight: .bold)).lineLimit(1)
                     }
                 } else {
                     VStack(spacing: 6) {
@@ -295,7 +300,10 @@ struct EventDetailSheet: View {
     private var eventHeading: some View {
         let titleThreshold = sheet.topInset + 36
         return VStack(alignment: .leading, spacing: 16) {
-            EventWeatherBadge(event: event, hasForecast: $hasForecast)
+            HStack(spacing: 8) {
+                EventWeatherBadge(event: event, hasForecast: $hasForecast)
+                TrendingSavesBadge(eventID: event.id)
+            }
             Text(event.title).font(.openSans(.largeTitle, weight: .semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -460,9 +468,20 @@ struct EventDetailSheet: View {
         }
         .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: registrationIsClosed ? .white : HawkstopColors.laurierGold, prominent: !registrationIsClosed, neutral: registrationIsClosed))
         .shadow(color: registrationIsClosed ? .clear : HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
-        .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
         .disabled(registrationIsClosed)
         .accessibilityHint(registrationHint)
+    }
+
+    private var floatingSave: some View {
+        Button { store.toggleSave(event) } label: {
+            FASymbol(isSaved ? "bookmark.fill" : "bookmark")
+                .font(.system(size: 20, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: registrationHeight)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2, tint: .white, neutral: true))
+        .accessibilityLabel(isSaved ? "Saved" : "Save")
+        .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 
     private var registrationHint: String {

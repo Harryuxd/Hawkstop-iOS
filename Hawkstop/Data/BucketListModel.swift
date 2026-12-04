@@ -81,7 +81,6 @@ public enum BucketCampus: String, CaseIterable, Identifiable, Codable, Sendable 
 }
 
 public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendable {
-    case tradition = "Tradition"
     case athletics = "Athletics"
     case social = "Social & Fun"
     case academics = "Academics"
@@ -92,7 +91,6 @@ public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendabl
 
     public var icon: String {
         switch self {
-        case .tradition: "star.fill"
         case .athletics: "figure.run"
         case .social: "person.2.fill"
         case .academics: "book.closed.fill"
@@ -103,7 +101,6 @@ public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendabl
 
     public var color: Color {
         switch self {
-        case .tradition: Color(hex: 0xF2A900)
         case .athletics: Color(hex: 0xEE2737)
         case .social: Color(hex: 0x00A3E0)
         case .academics: Color(hex: 0x330072)

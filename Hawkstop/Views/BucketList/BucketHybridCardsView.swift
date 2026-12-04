@@ -1,7 +1,7 @@
 import SwiftUI
 import HawkstopKit
 
-/// Variant C: Tinder Explore's mosaic and feathered title blur, with Matter's full-colour photos fading into their
+/// A mosaic with feathered title blur and full-colour photos fading into their
 /// own sampled colour. Laurier gold carries completion.
 struct BucketHybridCardsView: View {
     var store: BucketListStore

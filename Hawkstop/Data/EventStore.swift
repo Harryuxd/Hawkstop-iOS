@@ -58,6 +58,7 @@ final class EventStore {
     private(set) var followedIDs: Set<String>
     private(set) var followedCategoryIDs: Set<String>
     private(set) var registeredIDs: Set<String>
+    let saveCounts = EventSaveCounts()
     private let defaults: UserDefaults
 
     /// True until the first live import lands, so screens show skeletons rather than the bundled preview alone.
@@ -137,6 +138,8 @@ final class EventStore {
         let loadUnion = force || unionRefreshedAt.map { Date.now.timeIntervalSince($0) > 900 } != false
         let errors = await load(general: loadGeneral, union: loadUnion, months: months, force: force)
         refreshError = errors.isEmpty ? nil : "Couldn’t refresh " + errors.sorted().joined(separator: " and ") + ". Showing available events."
+        await saveCounts.backfill(saved: savedIDs)
+        await saveCounts.load(ids: events.filter { $0.isUpcoming() }.map(\.id), force: force)
     }
 
     /// Completed games back to September give the Sports screen finals and season records.
@@ -429,6 +432,7 @@ final class EventStore {
         let saving = savedIDs.insert(event.id).inserted
         if !saving { savedIDs.remove(event.id) }
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+        saveCounts.record(event.id, saved: saving)
         toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
         updateReminders(askingPermission: saving)
     }

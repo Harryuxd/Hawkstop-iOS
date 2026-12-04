@@ -81,6 +81,8 @@ struct RootTabView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .safeAreaInset(edge: .bottom) { tabBar }
+            // The keyboard slides over the tab bar instead of lifting it and the pages.
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .alert("Couldn’t open Apple Maps", isPresented: Binding(get: { maps.launchFailed }, set: { maps.launchFailed = $0 })) {
             Button("OK", role: .cancel) { }

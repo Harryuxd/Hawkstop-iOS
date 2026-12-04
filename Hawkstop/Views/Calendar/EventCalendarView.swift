@@ -162,8 +162,8 @@ private enum CalendarPalette {
     static let meta = Color(hex: 0x68645F)
     static let pillStroke = Color(hex: 0xE8E8E8)
     static let handle = Color(hex: 0xE7E7E7)
-    static let headerTitle = Color(hex: 0xE3E3E3)
-    static let headerSubtitle = Color(hex: 0xA4A4A4)
+    static let headerTitle = Color.white.opacity(0.9)
+    static let headerSubtitle = Color.white.opacity(0.65)
 }
 
 /// The card's first-appearance fade: the title, then the filter pills, then the rows, each a beat after the last.
@@ -329,11 +329,7 @@ private struct CalendarEventRow: View {
         HStack(spacing: 3.5) {
             FAIcon(.calendar, size: 11, color: CalendarPalette.meta).frame(width: 12, height: 12)
             Text(timeText).layoutPriority(1)
-            if event.attendeeCount > 0 {
-                Text("·")
-                Image(systemName: "flame.fill").font(.system(size: 10))
-                Text("\(event.attendeeCount)")
-            }
+            TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
                 Image(systemName: "location.fill").font(.system(size: 9))

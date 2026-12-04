@@ -2,56 +2,6 @@ import SwiftUI
 import UIKit
 import HawkstopKit
 
-/// Design exploration: three photo-card layouts for the Experiences tab, switched from a floating button.
-enum BucketCardVariant: String, CaseIterable, Identifiable {
-    case calendar, hybrid, explore
-    var id: Self { self }
-    var title: String {
-        switch self {
-        case .calendar: "Calendar"
-        case .hybrid: "Hybrid"
-        case .explore: "Explore"
-        }
-    }
-    var reference: String {
-        switch self {
-        case .calendar: "Hybrid cards on Calendar's purple header and light card"
-        case .hybrid: "Mosaic layout with photo colour cards"
-        case .explore: "Laurier-tinted mosaic, after Tinder Explore"
-        }
-    }
-    var symbol: String {
-        switch self {
-        case .calendar: "calendar"
-        case .hybrid: "rectangle.3.group.fill"
-        case .explore: "square.grid.2x2"
-        }
-    }
-}
-
-struct BucketVariantButton: View {
-    @Binding var variant: BucketCardVariant
-    var body: some View {
-        Menu {
-            Picker("Layout", selection: $variant) {
-                ForEach(BucketCardVariant.allCases) { item in
-                    Label { Text(item.title); Text(item.reference) } icon: { Image(faSymbol: item.symbol) }.tag(item)
-                }
-            }
-        } label: {
-            FASymbol(variant.symbol).font(.brand(.title3, weight: .semibold))
-                .foregroundStyle(.black)
-                .frame(width: 56, height: 56)
-                .background(HawkstopColors.laurierGold, in: Circle())
-                .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
-        }
-        .menuOrder(.fixed)
-        .accessibilityLabel("Bucket list layout, \(variant.title)")
-        .accessibilityHint("Switch between Calendar, Hybrid and Explore layouts")
-        .sensoryFeedback(.selection, trigger: variant)
-    }
-}
-
 // MARK: - Laurier tints
 
 /// A Laurier brand colour as a duotone: `wash` replaces the photo's highlights, `deep` grounds the text.
@@ -63,7 +13,6 @@ struct LaurierTone {
 extension BucketCategory {
     var laurierTone: LaurierTone {
         switch self {
-        case .tradition: LaurierTone(wash: Color(hex: 0xF6C343), deep: Color(hex: 0x6B4700))
         case .athletics: LaurierTone(wash: Color(hex: 0xF26A6E), deep: Color(hex: 0x6E0E18))
         case .social: LaurierTone(wash: Color(hex: 0xC892DA), deep: Color(hex: 0x4A1D5E))
         case .academics: LaurierTone(wash: Color(hex: 0x8A6BD1), deep: Color(hex: 0x24004F))
@@ -229,7 +178,6 @@ extension View {
 struct BucketCardSection: Identifiable {
     let id: String
     let title: String
-    let subtitle: String?
     let items: [BucketItem]
 }
 
@@ -241,16 +189,14 @@ extension BucketListStore {
             && searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard browsing else {
             let title = selectedCategory?.rawValue ?? (completionFilter == .all ? "All experiences" : completionFilter.rawValue)
-            return [BucketCardSection(id: "all", title: title, subtitle: Self.count(items.count), items: items)]
+            return [BucketCardSection(id: "all", title: title, items: items)]
         }
         return BucketCategory.allCases.compactMap { category in
             let categoryItems = items.filter { $0.category == category }
             guard !categoryItems.isEmpty else { return nil }
-            return BucketCardSection(id: category.rawValue, title: category.rawValue, subtitle: Self.count(categoryItems.count), items: categoryItems)
+            return BucketCardSection(id: category.rawValue, title: category.rawValue, items: categoryItems)
         }
     }
-
-    private static func count(_ n: Int) -> String { n == 1 ? "1 experience" : "\(n) experiences" }
 }
 
 /// One wide card, then up to two rows of two, repeating; a leftover single card goes wide.
@@ -281,19 +227,12 @@ enum BucketMosaic {
 struct BucketSectionHeader: View {
     let section: BucketCardSection
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(section.title)
-                .font(.brand(.headline, weight: .bold))
-                .foregroundStyle(HawkstopColors.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            if let subtitle = section.subtitle {
-                Text(subtitle)
-                    .font(.brand(.subheadline))
-                    .foregroundStyle(HawkstopColors.textSecondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+        Text(section.title)
+            .font(.brand(.headline, weight: .bold))
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -26,26 +26,17 @@ struct BucketSheetView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(store.completedCount) of \(store.totalCount) experienced")
-                    .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(BucketSheetPalette.headerTitle)
-                Spacer(minLength: 8)
-                HStack(spacing: 4) {
-                    HawkCoin(size: 14, relativeTo: .caption).foregroundStyle(HawkstopColors.laurierGold)
-                    Text("\(store.totalPointsEarned) pts")
-                }
-                .font(.openSans(size: 12.8, weight: .semibold, relativeTo: .caption))
-                .foregroundStyle(BucketSheetPalette.headerSubtitle)
-            }
+            Text("\(store.completedCount) of \(store.totalCount) experienced")
+                .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                .foregroundStyle(BucketSheetPalette.headerTitle)
             GeometryReader { geometry in
                 Capsule().fill(.white.opacity(0.14))
                     .overlay(alignment: .leading) {
                         Capsule().fill(HawkstopColors.laurierGold)
-                            .frame(width: max(6, geometry.size.width * store.progressFraction))
+                            .frame(width: max(12, geometry.size.width * store.progressFraction))
                     }
             }
-            .frame(height: 6)
+            .frame(height: 12)
             .animation(.snappy, value: store.progressFraction)
         }
         .padding(.horizontal, 19.6)
@@ -64,6 +55,7 @@ struct BucketSheetView: View {
                 .accessibilityAddTraits(.isHeader)
                 .frame(minHeight: 44)
                 .padding(.top, 9)
+                .padding(.bottom, 12)
             BucketSearchField(query: $store.searchQuery)
                 .padding(.horizontal, 19.5).padding(.bottom, 10)
             filterRow
@@ -129,8 +121,8 @@ enum BucketSheetPalette {
     static let ink = Color(hex: 0x1C1C1C)
     static let meta = Color(hex: 0x68645F)
     static let pillStroke = Color(hex: 0xE8E8E8)
-    static let headerTitle = Color(hex: 0xE3E3E3)
-    static let headerSubtitle = Color(hex: 0xA4A4A4)
+    static let headerTitle = Color.white.opacity(0.9)
+    static let headerSubtitle = Color.white.opacity(0.65)
 }
 
 /// Campus thumbnail and picker on the left, the journey toggle on the right.
@@ -166,15 +158,31 @@ private struct BucketSheetHeader: View {
             }
             .accessibilityLabel("Campus, \(campus.rawValue)")
             Spacer(minLength: 0)
+            HStack(spacing: 5) {
+                HawkCoin(size: 18, relativeTo: .subheadline)
+                Text("\(store.totalPointsEarned)")
+                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11)
+            .frame(height: 40)
+            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .animation(.snappy, value: store.totalPointsEarned)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(store.totalPointsEarned) points")
             Button {
                 withAnimation(.snappy) { viewMode = viewMode == .cards ? .roadmap : .cards }
             } label: {
-                FAIcon(viewMode == .cards ? .map : .listCheck, size: 17, color: .white)
+                Image(systemName: viewMode == .cards ? "chart.bar.xaxis" : "list.bullet")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(viewMode == .cards ? "Show your journey" : "Show experiences")
+            .accessibilityLabel(viewMode == .cards ? "Show your journey" : "Show campus experiences")
         }
         .padding(.leading, 19.6).padding(.trailing, 20)
         .frame(height: 51)
@@ -303,7 +311,6 @@ private struct BucketSheetSortMenu: View {
 private extension BucketCategory {
     var faIcon: FontAwesomeIcon {
         switch self {
-        case .tradition: .star
         case .athletics: .personRunning
         case .social: .users
         case .academics: .book

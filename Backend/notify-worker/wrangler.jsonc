@@ -6,6 +6,7 @@
   "workers_dev": true,
   "triggers": { "crons": ["*/15 * * * *"] },
   "kv_namespaces": [{ "binding": "NOTIFY", "id": "42df0e570c694c6a8f7f510f1cfed6ed" }],
+  "d1_databases": [{ "binding": "SAVES", "database_name": "hawkstop-saves", "database_id": "223a3a62-6061-4439-8bc4-4af339c16715" }],
   "vars": { "APNS_TOPIC": "ca.hawkstop.wlu", "APNS_TEAM_ID": "JCYY9VGSY4" },
   "observability": { "enabled": true }
 }

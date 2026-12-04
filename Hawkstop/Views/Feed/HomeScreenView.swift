@@ -228,20 +228,22 @@ public struct HomeScreenView: View {
         Button {
             showingPointsSheet = true
         } label: {
-            VStack(spacing: 3) {
-                HStack(spacing: 6) {
-                    HawkCoin(size: 15, relativeTo: .footnote).foregroundStyle(Color(hex: 0xF59E0B))
-                        .frame(width: 22, height: 22)
-                        .background(.white.opacity(0.15), in: Circle())
-                    Text("\(streakStore.totalPoints)").font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
-                }
-                Text("Points").font(.openSans(size: 12, weight: .bold, relativeTo: .footnote))
+            HStack(spacing: 5) {
+                HawkCoin(size: 18, relativeTo: .subheadline)
+                Text("\(streakStore.totalPoints)")
+                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
             }
-            .foregroundStyle(Color(hex: 0xF4F4FE))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11)
+            .frame(height: 40)
+            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.snappy, value: streakStore.totalPoints)
         .accessibilityLabel("Points, \(streakStore.totalPoints)")
     }
 

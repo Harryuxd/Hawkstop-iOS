@@ -351,8 +351,13 @@ struct EventOrganizerLogo: View {
     let event: CampusEvent
     var body: some View {
         if event.calendarBranch == .athletics {
-            Image(TeamLogoAsset.laurier).resizable().scaledToFit().padding(3)
-                .background(.white, in: Circle()).clipShape(Circle())
+            // Inset so the shield's top corners stay inside the circular crops callers apply.
+            GeometryReader { geometry in
+                Image("laurier-shield").resizable().scaledToFit()
+                    .padding(min(geometry.size.width, geometry.size.height) * 0.14)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+            }
+            .background(.white, in: Circle()).clipShape(Circle())
         } else if event.calendarBranch == .laurier && event.remoteLogoURL == nil {
             LaurierLeafBadge()
         } else {
