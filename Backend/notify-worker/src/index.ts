@@ -1,5 +1,7 @@
 import { pexelsCovers } from "./pexels";
+import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
+import { resolveTags, type EventInput } from "./tags";
 
 /**
  * Hawkstop new-event notifier.
@@ -15,6 +17,9 @@ export interface Env {
   SAVES: D1Database;
   APP_KEY: string;
   PEXELS_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  DISCORD_REPORT_WEBHOOK?: string;
+  DISCORD_LOCATION_WEBHOOK?: string;
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
@@ -30,6 +35,9 @@ const SEARCH_PAGE = "https://campus.hellorubric.com/search?type=events&country=C
 const SEEN_KEY = "seen:rubric";
 const MAX_SEEN = 6000;
 const MAX_DETAILS_PER_RUN = 40;
+// Keep a single app request fast: classify at most this many uncached events inline; the rest warm via cron.
+const MAX_TAGS_INLINE = 25;
+const MAX_TAGS_REQUEST = 150;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -43,6 +51,30 @@ export default {
     if (url.pathname === "/v1/covers/pexels") return pexelsCovers(request, env);
     if (url.pathname === "/v1/saves" && request.method === "POST") return recordSave(request, env);
     if (url.pathname === "/v1/saves/counts" && request.method === "POST") return saveCounts(request, env);
+    if (url.pathname === "/v1/reports" && request.method === "POST") return reportEvent(request, env);
+    if (url.pathname === "/v1/location-reports" && request.method === "POST") return reportMissingLocation(request, env);
+
+    // Canonical auto-tagging. The app sends event summaries; cached classifications return immediately,
+    // a bounded number of cache misses are classified inline via Groq, and any remainder warm on the cron.
+    if (url.pathname === "/v1/tags/resolve" && request.method === "POST") {
+      const body = (await request.json().catch(() => null)) as { events?: unknown } | null;
+      const raw = Array.isArray(body?.events) ? body!.events : [];
+      const events: EventInput[] = raw
+        .slice(0, MAX_TAGS_REQUEST)
+        .flatMap((item: any) =>
+          item && typeof item.id === "string" && typeof item.title === "string"
+            ? [{
+                id: item.id,
+                title: String(item.title).slice(0, 300),
+                description: typeof item.description === "string" ? item.description.slice(0, 2000) : "",
+                organizer: typeof item.organizer === "string" ? item.organizer.slice(0, 200) : "",
+              }]
+            : [],
+        );
+      if (events.length === 0) return json({ tags: {} });
+      const { resolved } = await resolveTags(env, events, env.GROQ_API_KEY ? MAX_TAGS_INLINE : 0);
+      return json({ tags: resolved });
+    }
 
     if (url.pathname === "/v1/devices" && request.method === "POST") {
       const body = (await request.json().catch(() => null)) as Partial<Device> | null;
@@ -107,6 +139,18 @@ async function checkForNewEvents(env: Env): Promise<void> {
   }
   await env.NOTIFY.put(SEEN_KEY, JSON.stringify(merged));
   console.log(`new events: ${events.map((e) => e.title).join(" | ")}`);
+
+  // Warm the tag cache for newly discovered events so classifications exist before anyone opens the app.
+  if (env.GROQ_API_KEY) {
+    const inputs: EventInput[] = events.map((event) => ({ id: `rubric-${event.id}`, title: event.title, organizer: event.hosts[0]?.name }));
+    try {
+      const { classifiedCount } = await resolveTags(env, inputs, inputs.length);
+      if (classifiedCount > 0) console.log(`tagged ${classifiedCount} new events`);
+    } catch (error) {
+      console.log(`tag warm failed: ${error}`);
+    }
+  }
+
   if (!apnsConfigured(env)) {
     console.log("APNs is not configured; skipping pushes");
     return;

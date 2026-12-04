@@ -76,7 +76,8 @@ struct GoldRushStreakCelebration: View {
             Spacer(minLength: 40)
             ZStack {
                 Circle().fill(pale.opacity(0.55)).frame(width: 170, height: 170).blur(radius: 18)
-                RealisticAnimatedFlameView(size: 150, intensity: 1.1)
+                LaurierHawkView(mood: .spreadWings)
+                    .frame(width: 180, height: 198)
             }
             .frame(height: 190)
             .streakEntrance(shown)

@@ -138,9 +138,9 @@ struct EventTagList: View {
 private struct DetailTagChip: View {
     let tag: String
     var body: some View {
-        let category = EventCategory(rawValue: tag)
+        let icon = EventCategory(rawValue: tag)?.faIcon ?? EventTag(rawValue: tag)?.faIcon ?? .icons
         HStack(spacing: 7) {
-            FAIcon(category?.faIcon ?? .icons, size: 13, color: .white).frame(width: 16)
+            FAIcon(icon, size: 13, color: .white).frame(width: 16)
             Text(tag).font(.openSans(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
@@ -168,7 +168,7 @@ struct EventTagChip: View {
             OutlinedCategoryChip(category: category, compact: true)
         } else {
             HStack(spacing: 5) {
-                FAIcon(.icons, size: 11, color: HawkstopColors.violet)
+                FAIcon(EventTag(rawValue: tag)?.faIcon ?? .icons, size: 11, color: HawkstopColors.violet)
                 Text(tag).font(.openSans(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
                 .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: 8))

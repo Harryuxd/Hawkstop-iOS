@@ -32,6 +32,7 @@ struct FAGlyph: Hashable, Sendable {
         "square.and.arrow.up": FAGlyph(0xe09a),
         "mappin.and.ellipse": FAGlyph(0xf3c5), "mappin.circle.fill": FAGlyph(0xf3c5),
         "location.fill": FAGlyph(0xf124),
+        "ellipsis": FAGlyph(0xf141),
         "figure.walk": FAGlyph(0xf554),
         "ticket": FAGlyph(0xf145), "ticket.fill": FAGlyph(0xf145),
         "star": FAGlyph(0xf005, .regular), "star.fill": FAGlyph(0xf005),

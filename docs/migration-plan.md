@@ -160,7 +160,7 @@ Pre-populated with real Laurier campus events from the live `hawkstop-wlu` datab
 
 #### [NEW] `Hawkstop-iOS/Models/Category.swift`
 10 categories mapped with icons and Laurier secondary color accents:
-* Academic & Career, Arts & Culture, Athletics, Social & Greek Life, Workshops, Hobbies, Campus Life, Music, Technology, Wellness.
+* Academic & Career, Arts & Culture, Athletics, Social, Workshops, Hobbies, Campus Life, Music, Technology, Wellness.
 
 ---
 

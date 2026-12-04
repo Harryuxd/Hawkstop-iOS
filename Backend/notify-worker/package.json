@@ -1,9 +1,11 @@
 {
   "name": "hawkstop-notify",
   "private": true,
+  "type": "module",
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev --test-scheduled",
+    "test": "node --test",
     "types": "wrangler types"
   },
   "devDependencies": {

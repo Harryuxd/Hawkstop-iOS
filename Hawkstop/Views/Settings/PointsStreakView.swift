@@ -195,18 +195,19 @@ public struct PointsStreakView: View {
                         .tracking(0.8)
                         .foregroundStyle(.white.opacity(0.68))
 
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        HawkCoin(size: 52, relativeTo: .largeTitle)
+                    HStack(alignment: .center, spacing: 8) {
+                        HawkCoin(size: 44, relativeTo: .largeTitle)
                             .foregroundStyle(.white)
-                            .alignmentGuide(.firstTextBaseline) { d in d[.bottom] }
-                        Text(store.totalPoints.formatted(.number.grouping(.automatic)))
-                            .font(.brand(size: 42, weight: .heavy))
-                            .foregroundStyle(.white)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text("pts")
-                            .font(.openSans(size: 16, weight: .bold, relativeTo: .callout))
-                            .foregroundStyle(.white.opacity(0.7))
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(store.totalPoints.formatted(.number.grouping(.automatic)))
+                                .font(.brand(size: 42, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                            Text("pts")
+                                .font(.openSans(size: 16, weight: .bold, relativeTo: .callout))
+                                .foregroundStyle(.white.opacity(0.7))
+                        }
                     }
                 }
 

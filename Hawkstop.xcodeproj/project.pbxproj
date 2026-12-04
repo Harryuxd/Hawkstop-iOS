@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F0AA52D656A3D75867F784B /* HawkstopKit in Frameworks */ = {isa = PBXBuildFile; productRef = 38A007151ABE87CC01A5B6E9 /* HawkstopKit */; };
+		A72E11AA0000000000000001 /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A72E11AA0000000000000002 /* RiveRuntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4F0AA52D656A3D75867F784B /* HawkstopKit in Frameworks */,
+				A72E11AA0000000000000001 /* RiveRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -67,6 +69,7 @@
 			name = Hawkstop;
 			packageProductDependencies = (
 				38A007151ABE87CC01A5B6E9 /* HawkstopKit */,
+				A72E11AA0000000000000002 /* RiveRuntime */,
 			);
 			productName = Hawkstop;
 			productReference = 7D1043473D55BFA90E8530D3 /* Hawkstop.app */;
@@ -92,6 +95,7 @@
 			mainGroup = B28B7AF69320201D1CF206EB;
 			packageReferences = (
 				582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "Packages/HawkstopKit" */,
+				A72E11AA0000000000000003 /* XCRemoteSwiftPackageReference "rive-ios" */,
 			);
 			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
 			projectDirPath = "";
@@ -228,6 +232,10 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ca.hawkstop.wlu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -253,6 +261,10 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ca.hawkstop.wlu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -291,11 +303,27 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A72E11AA0000000000000003 /* XCRemoteSwiftPackageReference "rive-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rive-app/rive-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.31.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		38A007151ABE87CC01A5B6E9 /* HawkstopKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "Packages/HawkstopKit" */;
 			productName = HawkstopKit;
+		};
+		A72E11AA0000000000000002 /* RiveRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A72E11AA0000000000000003 /* XCRemoteSwiftPackageReference "rive-ios" */;
+			productName = RiveRuntime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

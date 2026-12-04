@@ -26,7 +26,8 @@ struct AddToCalendarSheet: UIViewControllerRepresentable {
         entry.notes = (event.authoredDetails == nil ? event.description : RichMarkdown.readableText(event.description)) + (event.isTimeTBA ? "\n\nTime to be announced. Check the organizer’s listing." : "")
         if let authored = event.authoredDetails {
             if authored.attendance.contains(.virtual) { entry.notes = (entry.notes ?? "") + "\n\nJoin online: " + authored.virtualLink }
-            if !authored.whatToBring.isEmpty { entry.notes = (entry.notes ?? "") + "\n\nBring: " + RichMarkdown.readableText(authored.whatToBring) }
+            let bring = (authored.bringItems ?? []) + (authored.whatToBring.isEmpty ? [] : [RichMarkdown.readableText(authored.whatToBring)])
+            if !bring.isEmpty { entry.notes = (entry.notes ?? "") + "\n\nBring: " + bring.joined(separator: ", ") }
         }
         if !schedule.isAllDay && event.endDate <= event.startDate {
             entry.notes = (entry.notes ?? "") + "\n\nEnd time wasn’t provided. Adjust the suggested one-hour duration as needed."

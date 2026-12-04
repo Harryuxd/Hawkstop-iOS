@@ -2,7 +2,7 @@ import Foundation
 
 public enum EventCategory: String, CaseIterable, Identifiable, Sendable, Hashable, Codable {
     case academic = "Academic & Career", arts = "Arts & Culture", athletics = "Athletics"
-    case social = "Social & Greek Life", workshops = "Workshops", hobbies = "Hobbies"
+    case social = "Social", workshops = "Workshops", hobbies = "Hobbies"
     case campus = "Campus Life", music = "Music", technology = "Technology", wellness = "Wellness"
     public var id: String { rawValue }
     public var symbol: String {
@@ -19,6 +19,92 @@ public enum EventCategory: String, CaseIterable, Identifiable, Sendable, Hashabl
         case .wellness: "leaf.fill"
         }
     }
+}
+
+/// The locked, human-friendly vocabulary of event sub-tags. Browse/filter chips use `EventCategory`;
+/// these add the concrete flavour of an event ("Free Food", "Trivia & Games") beneath its categories.
+/// Groq classifies events into this fixed set so the app never accumulates hundreds of raw source strings.
+public enum EventTag: String, CaseIterable, Identifiable, Sendable, Hashable, Codable {
+    case freeFood = "Free Food"
+    case freeStuffMerch = "Free Stuff & Merch"
+    case networking = "Networking"
+    case careerCoop = "Career & Co-op"
+    case casePitch = "Case & Pitch Comp"
+    case clubMeeting = "Club Meeting"
+    case partyNightlife = "Party & Nightlife"
+    case triviaGames = "Trivia & Games"
+    case artsCrafts = "Arts & Crafts"
+    case liveMusic = "Live Music"
+    case fitnessRec = "Fitness & Rec"
+    case varsityGame = "Varsity Game"
+    case codingTech = "Coding & Tech"
+    case studyCram = "Study & Cram"
+    case mentalHealth = "Mental Health"
+    case volunteering = "Volunteering"
+    case culturalFaith = "Cultural & Faith"
+    case outdoorsTrips = "Outdoors & Trips"
+
+    public var id: String { rawValue }
+
+    public var faIcon: FontAwesomeIcon {
+        switch self {
+        case .freeFood: .utensils
+        case .freeStuffMerch: .wallet
+        case .networking: .users
+        case .careerCoop: .briefcase
+        case .casePitch: .certificate
+        case .clubMeeting: .comments
+        case .partyNightlife: .champagneGlasses
+        case .triviaGames: .gamepad
+        case .artsCrafts: .palette
+        case .liveMusic: .music
+        case .fitnessRec: .personRunning
+        case .varsityGame: .trophy
+        case .codingTech: .laptopCode
+        case .studyCram: .book
+        case .mentalHealth: .heartPulse
+        case .volunteering: .handHoldingHeart
+        case .culturalFaith: .star
+        case .outdoorsTrips: .map
+        }
+    }
+
+    /// Maps a raw source/legacy/author tag onto the canonical vocabulary, or `nil` when the string is a
+    /// browse category, a placeholder ("Other"), or too generic to keep. Keeps messy feed strings out of the UI.
+    public static func normalize(_ raw: String) -> EventTag? {
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return nil }
+        // Browse categories and placeholders are not sub-tags.
+        if EventCategory(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines)) != nil { return nil }
+        if ["other", "others", "uncategorized", "general", "music", "wellness", "hobbies",
+            "academics and research", "arts and culture", "support and development",
+            "class/workshop", "workshops", "show/performance", "sport/competition"].contains(key) { return nil }
+        if let exact = aliases[key] { return exact }
+        // Canonical labels pass straight through.
+        return EventTag(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private static let aliases: [String: EventTag] = [
+        "food": .freeFood, "food & drink": .freeFood, "free food": .freeFood, "snacks": .freeFood,
+        "merch": .freeStuffMerch, "free stuff": .freeStuffMerch, "giveaway": .freeStuffMerch,
+        "networking": .networking, "conferences": .networking, "mixer": .networking,
+        "industry/career": .careerCoop, "information sessions": .careerCoop, "business": .careerCoop,
+        "career": .careerCoop, "co-op": .careerCoop,
+        "competition": .casePitch, "competitive": .casePitch, "hackathon": .casePitch, "case": .casePitch,
+        "party/bbq/social": .partyNightlife, "ball/dinner/gala": .partyNightlife,
+        "party / dance": .partyNightlife, "party": .partyNightlife, "social": .partyNightlife,
+        "quiz/trivia": .triviaGames, "gaming": .triviaGames, "games": .triviaGames,
+        "arts & crafts": .artsCrafts, "pottery": .artsCrafts, "crafts": .artsCrafts,
+        "live music": .liveMusic, "concert": .liveMusic, "open mic": .liveMusic,
+        "sports": .fitnessRec, "sports and recreation": .fitnessRec, "fitness": .fitnessRec, "yoga": .fitnessRec,
+        "trip/camp": .outdoorsTrips, "outdoors": .outdoorsTrips, "trip": .outdoorsTrips,
+        "learning": .studyCram, "study": .studyCram, "tutoring": .studyCram,
+        "volunteering": .volunteering, "community": .volunteering, "charity": .volunteering,
+        "coding": .codingTech, "tech": .codingTech,
+        "mental health": .mentalHealth, "de-stress": .mentalHealth, "mindfulness": .mentalHealth,
+        "cultural": .culturalFaith, "faith": .culturalFaith, "club meeting": .clubMeeting,
+        "varsity": .varsityGame,
+    ]
 }
 
 public struct Organizer: Identifiable, Hashable, Sendable, Codable {
@@ -174,16 +260,23 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
         return TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
     }
 
-    /// Useful labels only; source placeholders never become visible event tags.
+    /// Canonical labels only: browse categories first, then curated sub-tags. Raw source strings
+    /// ("Party/BBQ/Social", "Information Sessions") are normalized or dropped so no stray tags leak into the UI.
     public var displayTags: [String] {
         var seen = Set<String>()
-        let labels = categories.map(\.rawValue) + tags
-        return labels.compactMap { value in
-            let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            let key = text.lowercased()
-            guard !text.isEmpty, !["other", "others", "uncategorized"].contains(key), seen.insert(key).inserted else { return nil }
-            return text
+        var output: [String] = []
+        func append(_ label: String) {
+            let key = label.lowercased()
+            if seen.insert(key).inserted { output.append(label) }
         }
+        for category in categories { append(category.rawValue) }
+        for tag in tags {
+            let text = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            if let category = EventCategory(rawValue: text) { append(category.rawValue) }
+            else if let canonical = EventTag.normalize(text) { append(canonical.rawValue) }
+        }
+        return output
     }
 }
 

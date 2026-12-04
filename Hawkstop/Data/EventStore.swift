@@ -24,6 +24,11 @@ final class EventStore {
     private var detailedAt: [String: Date] = [:]
     private(set) var loadingDetailIDs: Set<String> = []
     private var knownTags: [String: CampusEvent] = [:]
+    /// Canonical categories/sub-tags resolved by the Groq worker, keyed by event ID, applied in `merged()`.
+    @ObservationIgnored private var resolvedTags: [String: ResolvedEventTags] = [:]
+    /// The content signature last sent for each event, so a changed title/description re-tags exactly once.
+    @ObservationIgnored private var tagSignatures: [String: String] = [:]
+    @ObservationIgnored private var isTaggingInFlight = false
     private(set) var createdDrafts: [EventDraft] = []
     private var remoteEvents: [CampusEvent] = []
     @ObservationIgnored private let bundled: [CampusEvent]
@@ -96,6 +101,11 @@ final class EventStore {
             organizerProfiles = snapshot.pages
         }
         createdDrafts = CreatedEventsStorage.read([EventDraft].self, name: "created-events.json") ?? []
+        if let data = try? Data(contentsOf: Self.tagsURL), let snapshot = try? JSONDecoder().decode(TagCacheSnapshot.self, from: data),
+           snapshot.version == Self.tagCacheVersion {
+            resolvedTags = snapshot.tags
+            tagSignatures = snapshot.signatures
+        }
         allEvents = merged()
         applyCampus()
     }
@@ -114,6 +124,14 @@ final class EventStore {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Hawkstop/laurier-pages.json")
     }
+
+    private static var tagsURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/event-tags.json")
+    }
+
+    /// Bump whenever the server taxonomy, model, or prompt changes so devices discard stale tags and re-resolve.
+    private static let tagCacheVersion = 3
 
     private static var torontoCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -205,6 +223,7 @@ final class EventStore {
             }
         }
         cache.write(remoteEvents, to: Self.cacheURL)
+        if general || union { Task { await enrichTags() } }
         if general { Task { await loadLaurierPages() } }
         if union { Task { await loadUnionDetails() } }
         if general || union {
@@ -250,6 +269,7 @@ final class EventStore {
             }
         }
         applyLaurierPages()
+        await enrichTags()
     }
 
     private static func hasDetail(_ event: CampusEvent) -> Bool {
@@ -284,6 +304,7 @@ final class EventStore {
         }
         applyUnionDetails(batch)
         cache.write(remoteEvents, to: Self.cacheURL)
+        await enrichTags()
         await notifications.scheduleReminders(for: savedEvents)
     }
 
@@ -307,7 +328,22 @@ final class EventStore {
         var seen = Set<String>()
         remoteEvents = remoteEvents.reversed().filter { seen.insert($0.id).inserted }.reversed()
         return (fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) })
+            .map(applyingResolvedTags)
             .sorted { $0.startDate < $1.startDate }
+    }
+
+    /// Overlays Groq's canonical categories and sub-tags onto a source event. Athletics and locally created
+    /// events keep their on-device tags, so they are never looked up here.
+    private func applyingResolvedTags(_ event: CampusEvent) -> CampusEvent {
+        guard event.athletics == nil, event.authoredDetails == nil,
+              let resolved = resolvedTags[event.id], !resolved.categories.isEmpty else { return event }
+        var event = event
+        event.category = resolved.categories.first ?? event.category
+        event.additionalCategories = Array(resolved.categories.dropFirst())
+        // Groq's classification is authoritative: replace the messy source subtitle tag rather than merging it,
+        // so a source "Party/BBQ/Social" can't leak back in after the model deliberately left it off.
+        event.tags = resolved.tags.map(\.rawValue)
+        return event
     }
 
     func saveCreatedEvent(_ draft: EventDraft) throws -> CampusEvent {
@@ -382,7 +418,7 @@ final class EventStore {
         loadingDetailIDs.insert(event.id)
         defer { loadingDetailIDs.remove(event.id) }
         do {
-            let detailed = restoreKnownTags(try await RubricEventsFeed.fetchDetails(for: event))
+            let detailed = applyingResolvedTags(restoreKnownTags(try await RubricEventsFeed.fetchDetails(for: event)))
             if let index = allEvents.firstIndex(where: { $0.id == detailed.id }) {
                 remoteEvents.removeAll { $0.id == detailed.id }; remoteEvents.append(detailed)
                 allEvents[index] = detailed
@@ -488,6 +524,58 @@ final class EventStore {
     func backgroundRefresh() async {
         await refresh(force: true)
     }
+
+    // MARK: Auto-tagging
+
+    /// Sends events whose title/description changed since their last classification to the Groq worker and
+    /// applies the returned canonical categories and sub-tags. Cached results return immediately; uncached
+    /// events are classified a bounded number at a time and the rest are retried on the next pass (the cron
+    /// warms them in the meantime). Failures leave the existing deterministic tags untouched.
+    func enrichTags() async {
+        guard !isTaggingInFlight else { return }
+        let pending = allEvents
+            .filter { $0.athletics == nil && $0.authoredDetails == nil && $0.isUpcoming() }
+            .filter { tagSignatures[$0.id] != Self.tagSignature($0) }
+            .sorted { $0.startDate < $1.startDate }
+        guard !pending.isEmpty else { return }
+        isTaggingInFlight = true
+        defer { isTaggingInFlight = false }
+        let batch = Array(pending.prefix(150))
+        guard let resolved = try? await EventTaggingService.resolve(batch, appKey: PushRegistration.appKey), !resolved.isEmpty else { return }
+        let signatures = Dictionary(batch.map { ($0.id, Self.tagSignature($0)) }, uniquingKeysWith: { _, latest in latest })
+        for (id, tags) in resolved {
+            resolvedTags[id] = tags
+            if let signature = signatures[id] { tagSignatures[id] = signature }
+        }
+        saveTags()
+        allEvents = merged()
+    }
+
+    /// A stable FNV-1a signature of the fields that drive a classification, matching the worker's hash inputs.
+    private static func tagSignature(_ event: CampusEvent) -> String {
+        var hash: UInt64 = 1_469_598_103_934_665_603
+        for byte in (event.title + "|" + event.description.prefix(600)).utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1_099_511_628_211
+        }
+        return String(hash, radix: 16)
+    }
+
+    private func saveTags() {
+        let snapshot = TagCacheSnapshot(version: Self.tagCacheVersion, tags: resolvedTags, signatures: tagSignatures)
+        let url = Self.tagsURL
+        Task.detached {
+            guard let data = try? JSONEncoder().encode(snapshot) else { return }
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+}
+
+private struct TagCacheSnapshot: Codable, Sendable {
+    var version: Int
+    var tags: [String: ResolvedEventTags]
+    var signatures: [String: String]
 }
 
 /// Encodes and writes the cache away from the main actor. Snapshots are versioned so an older one never overwrites a newer one.

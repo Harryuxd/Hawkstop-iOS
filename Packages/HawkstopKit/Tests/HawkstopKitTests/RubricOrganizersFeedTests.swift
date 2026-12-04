@@ -55,7 +55,10 @@ private let organizerReferenceDate = Date(timeIntervalSince1970: 1_793_743_200) 
     let iso = ISO8601DateFormatter()
     #expect(coOp.startDate == iso.date(from: "2026-10-21T22:00:00Z"))
     #expect(coOp.endDate == coOp.startDate)
-    #expect(coOp.buildingName == "L1 Lounge, 1 Market Street, Brantford, ON, Canada")
+    // The landing-page subtitle is a full address; venuePlace splits it into a clean building name plus street and city.
+    #expect(coOp.buildingName == "L1 Lounge")
+    #expect(coOp.venue.streetAddress == "1 Market Street, Brantford, ON")
+    #expect(coOp.venue.city == "Brantford")
     #expect(coOp.tags.isEmpty) // Landing-page subtitles are venue labels, not event categories.
     #expect(coOp.source?.url.absoluteString == "https://campus.hellorubric.com/?eid=85355")
     #expect(page.events.first?.id == "rubric-48448") // Source sortindex is a rank, not a Unix timestamp.

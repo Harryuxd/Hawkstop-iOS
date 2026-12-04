@@ -46,11 +46,17 @@ public struct StudentOfferItem: Identifiable, Codable, Sendable, Equatable {
         return location == "Global"
     }
 
-    private static let excludesCanada = #"(not (be )?available in canada|not in canada|excluding canada|except canada)"#
-    private static let restrictedElsewhere = #"((available|valid|open) (to|in|for) (the )?(US|U\.S\.|United States|UK|India)( students| residents)? only|(US|U\.S\.|UK|India) (students|residents) only|\.edu (email )?(address )?(is )?required|requires? an? \.edu|must have an? \.edu)"#
+    private static let excludesCanada = try! NSRegularExpression(
+        pattern: #"(not (be )?available in canada|not in canada|excluding canada|except canada)"#,
+        options: .caseInsensitive
+    )
+    private static let restrictedElsewhere = try! NSRegularExpression(
+        pattern: #"((available|valid|open) (to|in|for) (the )?(US|U\.S\.|United States|UK|India)( students| residents)? only|(US|U\.S\.|UK|India) (students|residents) only|\.edu (email )?(address )?(is )?required|requires? an? \.edu|must have an? \.edu)"#,
+        options: .caseInsensitive
+    )
 
-    private static func matches(_ pattern: String, _ text: String) -> Bool {
-        text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+    private static func matches(_ regex: NSRegularExpression, _ text: String) -> Bool {
+        regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
     public var logoURL: URL? {
@@ -88,7 +94,7 @@ private struct LossyOfferList: Decodable {
 @MainActor @Observable
 public final class StudentOffersStore {
     public static let shared = StudentOffersStore()
-    private static let endpoint = URL(string: "https://www.studentoffers.co/api/v1/offers")!
+    private static let endpoint = URL(string: "https://www.studentoffers.co/api/offers")!
 
     public private(set) var offers: [StudentOfferItem] = []
     public private(set) var isLoading = false
@@ -101,7 +107,7 @@ public final class StudentOffersStore {
     }
 
     public init() {
-        loadCached()
+        Task { await loadCached() }
     }
 
     public var categories: [String] {
@@ -154,8 +160,10 @@ public final class StudentOffersStore {
                 if offers.isEmpty { errorMessage = "Couldn’t load student offers right now." }
                 return
             }
-            let decoded = try JSONDecoder().decode(LossyOfferList.self, from: data).items
-            let filtered = Self.prioritize(decoded.filter(\.isEligibleForCanada))
+            let filtered = try await Task.detached(priority: .userInitiated) {
+                let decoded = try JSONDecoder().decode(LossyOfferList.self, from: data).items
+                return Self.prioritize(decoded.filter(\.isEligibleForCanada))
+            }.value
             self.offers = filtered
             self.loadedAt = .now
             self.errorMessage = nil
@@ -167,7 +175,7 @@ public final class StudentOffersStore {
         }
     }
 
-    private static func prioritize(_ items: [StudentOfferItem]) -> [StudentOfferItem] {
+    nonisolated private static func prioritize(_ items: [StudentOfferItem]) -> [StudentOfferItem] {
         items.sorted { a, b in
             if a.isCanadaSpecific != b.isCanadaSpecific {
                 return a.isCanadaSpecific
@@ -184,11 +192,15 @@ public final class StudentOffersStore {
         }
     }
 
-    private func loadCached() {
-        guard let data = try? Data(contentsOf: cacheURL),
-              let cached = try? JSONDecoder().decode([StudentOfferItem].self, from: data),
-              !cached.isEmpty else { return }
-        self.offers = cached.filter(\.isEligibleForCanada)
+    private func loadCached() async {
+        let url = cacheURL
+        let cached = await Task.detached(priority: .userInitiated) { () -> [StudentOfferItem] in
+            guard let data = try? Data(contentsOf: url),
+                  let cached = try? JSONDecoder().decode([StudentOfferItem].self, from: data) else { return [] }
+            return cached.filter(\.isEligibleForCanada)
+        }.value
+        guard !cached.isEmpty, offers.isEmpty else { return }
+        self.offers = cached
     }
 
     private func saveCache(_ items: [StudentOfferItem]) {

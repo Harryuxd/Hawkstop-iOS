@@ -22,6 +22,8 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     public var registrationLink = ""
     public var audience = "All students"
     public var whatToBring = ""
+    /// Preset items such as OneCard or Laptop. Optional so drafts saved before presets existed still decode.
+    public var bringItems: [String]?
     public var instagramLink = ""
     public var templateID = "checker"
     /// Relative to Application Support/Hawkstop/created-posters, never a container-specific absolute path.
@@ -48,7 +50,27 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
             errors.append("Enter a valid \(name) URL beginning with https:// or http://.")
         }
         if tags.isEmpty { errors.append("Select at least one event tag.") }
+        if categories.isEmpty { errors.append("Select an event category.") }
+        if audiences.isEmpty { errors.append("Select a target audience.") }
         return errors
+    }
+
+    public static let allStudents = "All students"
+    public static let audienceGroups = ["Residence students", "First-year students", "Upper-year students", "Graduate students", "LOCUS / FYLP participants"]
+    public static let allCampuses = ["Brantford", "Waterloo", "Milton"]
+    public static let bringPresets = ["OneCard", "Laptop", "Notebook & pen", "Water bottle", "Cash", "Athletic wear"]
+
+    /// Audience groups the event targets. `All students` stands for every group, and is stored as that one phrase.
+    public var audiences: [String] {
+        get {
+            let trimmed = audience.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed == Self.allStudents { return Self.audienceGroups }
+            return trimmed.components(separatedBy: ", ").filter { !$0.isEmpty }
+        }
+        set {
+            let chosen = Self.audienceGroups.filter(newValue.contains)
+            audience = chosen.count == Self.audienceGroups.count ? Self.allStudents : chosen.joined(separator: ", ")
+        }
     }
 
     public static func webURL(_ text: String) -> URL? {

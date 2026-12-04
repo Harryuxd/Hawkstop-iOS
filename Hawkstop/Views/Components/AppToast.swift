@@ -1,7 +1,7 @@
 import SwiftUI
 import HawkstopKit
 
-/// A short confirmation shown at the bottom of whichever screen is on top.
+/// A short confirmation that drops in at the top of whichever screen is on top.
 struct AppToast: Identifiable, Equatable {
     let id = UUID()
     let message: String
@@ -11,14 +11,14 @@ struct AppToast: Identifiable, Equatable {
 private struct AppToastOverlay: ViewModifier {
     @Environment(EventStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var bottomPadding: CGFloat
+    var topPadding: CGFloat
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
+        content.overlay(alignment: .top) {
             if let toast = store.toast {
                 ToastCapsule(toast: toast)
-                    .padding(.bottom, bottomPadding)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .padding(.top, topPadding)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .task(id: toast.id) {
                         AccessibilityNotification.Announcement(toast.message).post()
                         try? await Task.sleep(for: .seconds(2))
@@ -38,21 +38,23 @@ private struct ToastCapsule: View {
             Image(systemName: toast.symbol).font(.system(size: 15, weight: .semibold))
             Text(toast.message).font(.brand(.subheadline, weight: .semibold))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(HawkstopColors.laurierPurple)
         .padding(.horizontal, 18).padding(.vertical, 12)
 
-        if #available(iOS 26, *) {
-            label.glassEffect(.regular.tint(HawkstopColors.laurierPurple.opacity(0.55)), in: .capsule)
-        } else {
-            label.background(HawkstopColors.laurierPurple.opacity(0.85), in: Capsule())
-                .background(.ultraThinMaterial, in: Capsule())
+        Group {
+            if #available(iOS 26, *) {
+                label.glassEffect(.regular.tint(HawkstopColors.laurierGold), in: .capsule)
+            } else {
+                label.background(HawkstopColors.laurierGold, in: Capsule())
+            }
         }
+        .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
     }
 }
 
 extension View {
-    /// `bottomPadding` keeps the toast clear of a tab bar or a floating action button.
-    func appToast(bottomPadding: CGFloat = 96) -> some View {
-        modifier(AppToastOverlay(bottomPadding: bottomPadding))
+    /// `topPadding` keeps the toast clear of a screen's own top bar.
+    func appToast(topPadding: CGFloat = 8) -> some View {
+        modifier(AppToastOverlay(topPadding: topPadding))
     }
 }
