@@ -434,9 +434,8 @@ final class EventStore {
         } catch { return event }
     }
 
-    /// Athletics stays on every campus: the Golden Hawks play for the whole university.
     private func applyCampus() {
-        events = campus == .all ? allEvents : allEvents.filter { $0.athletics != nil || campus.includes($0.organizer) }
+        events = campus == .all ? allEvents : allEvents.filter { campus.includes($0) }
         index = EventIndex(events)
     }
 
