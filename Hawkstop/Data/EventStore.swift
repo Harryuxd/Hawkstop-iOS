@@ -230,7 +230,7 @@ final class EventStore {
         var seen = Set<String>()
         var pending = allEvents.filter { $0.calendarBranch == .laurier && $0.isUpcoming() }
             .compactMap(\.source?.url)
-            .filter { laurierPages[$0.absoluteString] == nil && seen.insert($0.absoluteString).inserted }
+            .filter { laurierPages[$0.absoluteString]?.isStale() != false && seen.insert($0.absoluteString).inserted }
             .prefix(limit)
         guard !pending.isEmpty else { return }
         await withTaskGroup(of: (String, LaurierEventsFeed.PageDetails?).self) { group in
@@ -364,10 +364,10 @@ final class EventStore {
 
     func details(for event: CampusEvent) async -> CampusEvent {
         if event.calendarBranch == .laurier, let url = event.source?.url {
-            if laurierPages[url.absoluteString] == nil {
+            if laurierPages[url.absoluteString]?.isStale() != false {
                 loadingDetailIDs.insert(event.id)
                 defer { loadingDetailIDs.remove(event.id) }
-                guard let page = try? await LaurierEventsFeed.fetchPage(url) else { return event }
+                guard let page = try? await LaurierEventsFeed.fetchPage(url) else { return allEvents.first { $0.id == event.id } ?? withPage(event) }
                 laurierPages[url.absoluteString] = page
                 applyLaurierPages()
             }
@@ -431,6 +431,10 @@ final class EventStore {
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
         toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
         updateReminders(askingPermission: saving)
+    }
+
+    func showToast(_ message: String, symbol: String) {
+        toast = AppToast(message: message, symbol: symbol)
     }
 
     func dismissToast(_ shown: AppToast) {

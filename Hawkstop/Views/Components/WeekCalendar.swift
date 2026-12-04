@@ -79,7 +79,16 @@ struct WeekCalendar<Label: View>: View {
         }
         .onChange(of: date) { _, value in
             guard weeks.indices.contains(weekIndex), !weeks[weekIndex].contains(value) else { return }
-            reload(around: value)
+            if let neighbour = [weekIndex - 1, weekIndex + 1].first(where: { weeks.indices.contains($0) && weeks[$0].contains(value) }) {
+                withAnimation(.smooth(duration: 0.3)) { scrollPosition.scrollTo(id: weeks[neighbour].id) }
+            } else {
+                reload(around: value)
+            }
+        }
+        // Re-centre once a page settles on an end week, so the next step either way can slide too.
+        .onScrollPhaseChange { _, phase in
+            guard phase == .idle, !isLocked, weekIndex != 1, weeks.indices.contains(weekIndex) else { return }
+            reload(around: weeks[weekIndex].days.first?.date ?? date)
         }
     }
 

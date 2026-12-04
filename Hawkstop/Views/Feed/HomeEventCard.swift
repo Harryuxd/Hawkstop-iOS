@@ -66,7 +66,7 @@ struct HomeEventCard: View {
             Text(event.startDate.formatted(.dateTime.day().locale(Locale(identifier: "en_CA"))))
                 .font(.openSans(size: 18, weight: .bold))
             Text(event.startDate.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_CA"))).uppercased())
-                .font(.openSans(size: 10, weight: .medium))
+                .font(.openSans(size: 12, weight: .medium, relativeTo: .caption))
         }
         .foregroundStyle(HawkstopColors.laurierPurpleLight)
         .frame(width: 45, height: 45)

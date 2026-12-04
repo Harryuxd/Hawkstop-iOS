@@ -230,7 +230,7 @@ public struct HomeScreenView: View {
         } label: {
             VStack(spacing: 3) {
                 HStack(spacing: 6) {
-                    Image(systemName: "flame.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xF59E0B))
+                    HawkCoin(size: 15, relativeTo: .footnote).foregroundStyle(Color(hex: 0xF59E0B))
                         .frame(width: 22, height: 22)
                         .background(.white.opacity(0.15), in: Circle())
                     Text("\(streakStore.totalPoints)").font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))

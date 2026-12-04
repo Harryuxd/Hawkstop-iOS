@@ -75,6 +75,18 @@ public enum LaurierEventsFeed {
         public var description: String?
         public var actionURL: URL?
         public var meetingURL: URL?
+        /// The registration button's text, e.g. "Register by November 20".
+        public var actionTitle: String?
+        /// The registration form itself reported that it no longer takes responses.
+        public var formClosed: Bool?
+        public var fetchedAt: Date?
+
+        /// Pages saved before the button text was kept, and registration forms that may have closed since, are fetched again.
+        public func isStale(at now: Date = .now) -> Bool {
+            guard actionURL != nil else { return false }
+            if actionTitle == nil { return true }
+            return formClosed != true && fetchedAt.map { now.timeIntervalSince($0) > 6 * 3600 } ?? true
+        }
     }
 
     public static func fetchPage(_ url: URL, session: URLSession = .shared) async throws -> PageDetails {
@@ -84,7 +96,57 @@ public enum LaurierEventsFeed {
         guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
             throw URLError(.badServerResponse)
         }
-        return parsePage(String(decoding: data, as: UTF8.self), url: url)
+        var page = parsePage(String(decoding: data, as: UTF8.self), url: url)
+        page.fetchedAt = .now
+        if let form = page.actionURL, isQualtricsForm(form) {
+            page.formClosed = await qualtricsFormClosed(form, session: session)
+        }
+        return page
+    }
+
+    static func isQualtricsForm(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return host == "qualtrics.com" || host.hasSuffix(".qualtrics.com")
+    }
+
+    /// Qualtrics serves an inactive survey as a normal page whose message says it "is not currently active".
+    static func qualtricsFormClosed(_ url: URL, session: URLSession) async -> Bool? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await session.data(for: request),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+        return isInactiveQualtrics(String(decoding: data, as: UTF8.self))
+    }
+
+    static func isInactiveQualtrics(_ html: String) -> Bool {
+        html.contains("InactiveSurvey") || html.localizedCaseInsensitiveContains("survey is not currently active")
+    }
+
+    /// "Register by November 20" closes at the end of that day in Toronto. A date without a year takes the event's year,
+    /// or the previous year when that would land well after the event.
+    public static func registrationDeadline(in text: String, eventStart: Date) -> Date? {
+        let pattern = #"(?i)\b(?:register|registration|rsvp|sign[- ]?up|apply|deadline)\b[^.\n]{0,40}?\b(?:by|before|until|closes?(?: on)?|deadline(?: is)?:?)\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let monthRange = Range(match.range(at: 1), in: text), let dayRange = Range(match.range(at: 2), in: text),
+              let month = monthNumber(String(text[monthRange])), let day = Int(text[dayRange]) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        let eventYear = calendar.component(.year, from: eventStart)
+        func endOfDay(_ year: Int) -> Date? {
+            calendar.date(from: DateComponents(year: year, month: month, day: day)).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+        }
+        if let yearRange = Range(match.range(at: 3), in: text), let year = Int(text[yearRange]) { return endOfDay(year) }
+        guard let candidate = endOfDay(eventYear) else { return nil }
+        return candidate.timeIntervalSince(eventStart) > 31 * 86400 ? endOfDay(eventYear - 1) : candidate
+    }
+
+    private static func monthNumber(_ name: String) -> Int? {
+        let months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+        let key = name.lowercased()
+        guard key.count >= 3, let index = months.firstIndex(where: { $0.hasPrefix(key) }) else { return nil }
+        return index + 1
     }
 
     public static func parsePage(_ html: String, url: URL) -> PageDetails {
@@ -102,6 +164,10 @@ public enum LaurierEventsFeed {
         let action = firstGroup(#"<a[^>]+class="[^"]*call__action[^"]*"[^>]*href="([^"]+)""#, in: content)
             ?? firstGroup(#"<a[^>]+href="([^"]+)"[^>]*class="[^"]*call__action"#, in: content)
         details.actionURL = action.flatMap { URL(string: plainText($0), relativeTo: url)?.absoluteURL }.flatMap { safeURL($0.absoluteString) }
+        if details.actionURL != nil {
+            details.actionTitle = firstGroup(#"<a[^>]+call__action[^>]*>(.*?)</a>"#, in: content)
+                .map { plainText($0).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+        }
         details.meetingURL = meetingLink(in: html)
 
         var body = content
@@ -150,6 +216,12 @@ public enum LaurierEventsFeed {
         updated.calendarBranch = event.calendarBranch
         updated.athletics = event.athletics
         updated.meetingURL = page.meetingURL ?? event.meetingURL
+        if page.formClosed == true {
+            updated.registrationClosesAt = page.fetchedAt ?? .distantPast
+        } else {
+            updated.registrationClosesAt = registrationDeadline(in: page.actionTitle ?? "", eventStart: event.startDate)
+                ?? registrationDeadline(in: description, eventStart: event.startDate)
+        }
         return updated
     }
 

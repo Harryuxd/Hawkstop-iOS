@@ -116,10 +116,13 @@ struct GoldRushStreakCelebration: View {
             }
             .padding(.horizontal, 18).padding(.top, 40)
 
-            Text("+\(points) Golden Hawk Points today · +\(tomorrowPoints) tomorrow")
-                .font(.brand(size: 15, weight: .bold))
-                .foregroundStyle(.white.opacity(0.95))
-                .padding(.top, 22)
+            HStack(spacing: 6) {
+                HawkCoin(size: 18, relativeTo: .subheadline)
+                Text("+\(points) Golden Hawk Points today · +\(tomorrowPoints) tomorrow")
+            }
+            .font(.brand(size: 15, weight: .bold))
+            .foregroundStyle(.white.opacity(0.95))
+            .padding(.top, 22)
 
             Spacer(minLength: 24)
             ShareLink(item: "I’m on a \(streak)-day streak on Hawkstop 🔥 Laurier events, every day.") {

@@ -7,64 +7,58 @@ struct BucketDetailSheet: View {
     var store: BucketListStore
     @Environment(\.eventSheet) private var sheet
     @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .headline) private var actionHeight = 56
     @State private var editingMemory = false
+    @State private var titleScrolledAway = false
+    @State private var barBottom: CGFloat = 0
     private var completed: Bool { store.isCompleted(item) }
     private var photo: BucketPhoto { item.photo(for: store.selectedCampus ?? .waterloo) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                hero
+            VStack(alignment: .leading, spacing: 24) {
+                DetailHeroArtwork { Image(photo.assetName).resizable().scaledToFill() }
+                    .accessibilityElement()
+                    .accessibilityLabel(photo.caption)
+                    .accessibilityAddTraits(.isImage)
                 VStack(alignment: .leading, spacing: 26) {
                     heading
                     information
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("The experience").font(.brand(.headline, weight: .bold))
-                        Text(item.description).font(.brand(.body))
-                            .foregroundStyle(HawkstopColors.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !item.tips.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label("Make it happen", systemImage: "lightbulb")
-                                .font(.brand(.headline, weight: .bold))
-                            Text(item.tips).font(.brand(.subheadline))
-                                .foregroundStyle(HawkstopColors.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }.detailPanel()
-                    }
                     if completed || store.reflection(for: item) != nil || store.proofImageURL(for: item) != nil {
                         memory
                     }
                     if let source = item.sourceURL {
                         Link(destination: source) {
                             HStack {
-                                Label("Explore this experience", systemImage: "arrow.up.right.square")
+                                Label("Explore this experience", symbol: "arrow.up.right")
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.caption)
-                            }.font(.brand(.subheadline, weight: .semibold)).frame(minHeight: 44)
+                                FASymbol("chevron.right").font(.openSans(.caption2)).foregroundStyle(.white.opacity(0.4))
+                            }.font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 44)
                         }
-                        .foregroundStyle(HawkstopColors.textPrimary)
+                        .foregroundStyle(.white)
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(photo.caption).font(.brand(.caption))
+                        Label(photo.caption, symbol: "info.circle")
                         Link("Photo: \(photo.credit)", destination: photo.sourceURL)
-                            .font(.brand(.caption)).frame(minHeight: 44, alignment: .leading)
+                            .frame(minHeight: 44, alignment: .leading)
                     }
-                    .foregroundStyle(HawkstopColors.textSecondary)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-                .padding(.bottom, sheet.bottomInset + 115)
+                    .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65)).tint(.white.opacity(0.65))
+                }.padding(.horizontal, 24).padding(.bottom, 110)
             }
             .padding(.top, sheet.topInset)
             .eventSheetScroll()
         }
+        .font(.openSans(.body))
+        .coordinateSpace(name: "detail")
         .scrollIndicators(.hidden)
-        .background {
-            PosterDetailBackdrop { Image(photo.assetName).resizable().scaledToFill() }
+        .background { backdrop }
+        .overlay(alignment: .top) {
+            if titleScrolledAway {
+                DetailBarBackdrop(barBottom: barBottom) { backdrop }
+                    .transition(.opacity)
+            }
         }
-        .overlay(alignment: .top) { toolbar.padding(.top, sheet.topInset + 8) }
+        .overlay(alignment: .top) { toolbar }
         .overlay(alignment: .bottom) { completionAction }
         .sheet(isPresented: $editingMemory) { BucketCompletionSheet(item: item, store: store) }
         .sensoryFeedback(.selection, trigger: completed)
@@ -73,75 +67,87 @@ struct BucketDetailSheet: View {
         .accessibilityAction(.escape) { close() }
     }
 
-    private var hero: some View {
-        GeometryReader { geometry in
-            Image(photo.assetName)
-                .resizable().scaledToFill()
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
-                .mask {
-                    LinearGradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .white, location: 0.15),
-                        .init(color: .white, location: 0.65),
-                        .init(color: .clear, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-        }
-        .frame(height: 320)
-        .accessibilityLabel(photo.caption)
+    private var backdrop: some View {
+        PosterDetailBackdrop { Image(photo.assetName).resizable().scaledToFill() }
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let titleThreshold = sheet.topInset + 36
+        return VStack(alignment: .leading, spacing: 16) {
             Label(item.category.rawValue, systemImage: item.category.icon)
-                .font(.brand(.subheadline, weight: .semibold))
-                .foregroundStyle(HawkstopColors.textSecondary)
-            Text(item.title)
-                .font(.brand(.largeTitle, weight: .bold))
+                .font(.openSans(.subheadline, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.68))
+            Text(item.title).font(.openSans(.largeTitle, weight: .semibold))
+                .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: Bool.self) { $0.frame(in: .named("detail")).maxY < titleThreshold } action: { away in
+                    withAnimation(.snappy(duration: 0.25)) { titleScrolledAway = away }
+                }
             if let date = store.completedDate(for: item), completed {
-                Label("Experienced \(date.formatted(date: .abbreviated, time: .omitted))", systemImage: "checkmark.circle.fill")
-                    .font(.brand(.subheadline, weight: .semibold))
+                Label("Experienced \(date.formatted(date: .abbreviated, time: .omitted))", symbol: "checkmark.circle.fill")
+                    .font(.openSans(.subheadline, weight: .semibold))
+                    .foregroundStyle(HawkstopColors.laurierGold)
+            }
+            facts.padding(.top, 8)
+        }
+    }
+
+    private var facts: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            fact(item.campus == .all ? "Waterloo & Brantford" : item.campus.rawValue, subtitle: "Campus & community") {
+                FASymbol("mappin.and.ellipse")
+            }
+            fact(item.year.shortTitle, subtitle: "Suggested year · go at your own pace") { FASymbol("graduationcap") }
+            fact("\(item.points) points", subtitle: "For your personal bucket list") { HawkCoin(size: 27) }
+        }
+    }
+
+    /// Mirrors `EventDetailFacts` rows: a quiet 27pt icon column beside a bold line and a muted line.
+    private func fact<Icon: View>(_ title: String, subtitle: String, @ViewBuilder icon: () -> Icon) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            icon()
+                .font(.openSans(size: 27, weight: .regular))
+                .foregroundStyle(.white.opacity(0.42))
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.openSans(.subheadline, weight: .semibold))
+                Text(subtitle).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
             }
         }
-        .foregroundStyle(HawkstopColors.textPrimary)
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .combine)
     }
 
     private var information: some View {
-        VStack(spacing: 16) {
-            metadata(item.campus == .all ? "Waterloo & Brantford" : item.campus.rawValue, subtitle: "Campus & community", icon: "mappin.and.ellipse")
-            metadata(item.year.shortTitle, subtitle: "Suggested year · go at your own pace", icon: "graduationcap")
-            metadata("\(item.points) points", subtitle: "For your personal bucket list", icon: "sparkles")
-        }
-        .detailPanel()
-    }
-
-    private func metadata(_ title: String, subtitle: String, icon: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Group {
-                if icon == "mappin.and.ellipse" { FAIcon(.locationDot, size: 20) }
-                else { Image(systemName: icon).font(.title3) }
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("About the Experience").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text(item.description).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: 28)
-            .foregroundStyle(HawkstopColors.textSecondary)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.brand(.subheadline, weight: .semibold))
-                Text(subtitle).font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
+            if !item.tips.isEmpty {
+                Divider().overlay(.white.opacity(0.12))
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Make It Happen").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                    Text(item.tips).font(.openSans(.subheadline)).lineSpacing(4).foregroundStyle(.white.opacity(0.88))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 0)
-        }.accessibilityElement(children: .combine)
+        }.detailPanel()
     }
 
     private var memory: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Your memory").font(.brand(.headline, weight: .bold))
+                Text("Your Memory").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Edit") { editingMemory = true }
-                    .font(.brand(.subheadline, weight: .semibold)).frame(minHeight: 44)
+                Button { editingMemory = true } label: {
+                    Text("Edit").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                }
+                .buttonStyle(DetailFollowButtonStyle())
+                .accessibilityLabel("Edit memory")
             }
             if let image = store.proofImage(for: item) {
                 Image(uiImage: image).resizable().scaledToFit()
@@ -149,47 +155,36 @@ struct BucketDetailSheet: View {
                     .accessibilityLabel("Your photo of this experience")
             }
             if let reflection = store.reflection(for: item) {
-                Text(reflection).font(.brand(.body)).foregroundStyle(HawkstopColors.textSecondary)
+                Text(reflection).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
             } else {
                 Text("What made it memorable? Add a photo or a few words to keep this moment.")
-                    .font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
         }
     }
 
     private var toolbar: some View {
-        HawkstopGlassGroup {
-            HStack {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
-                }
-                .hawkstopGlassButton()
-                .accessibilityLabel("Close experience")
-                Spacer()
-                ShareLink(item: "\(item.title) — My Laurier bucket list\n\(item.sourceURL?.absoluteString ?? "")") {
-                    Image(systemName: "square.and.arrow.up").font(.headline).frame(width: 44, height: 44)
-                }
-                .hawkstopGlassButton()
-                .accessibilityLabel("Share experience")
-            }
-        }.padding(.horizontal, 20)
+        DetailSheetToolbar(title: item.title, showsTitle: titleScrolledAway, closeLabel: "Close experience", close: close) {
+            ShareLink(item: "\(item.title) — My Laurier bucket list\n\(item.sourceURL?.absoluteString ?? "")") { DetailShareLabel() }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("detail")).maxY } action: { barBottom = $0 }
     }
 
     private var completionAction: some View {
-        VStack(spacing: 0) {
-            Button {
-                if completed { editingMemory = true }
-                else { store.toggleCompleted(item: item) }
-            } label: {
-                Label(completed ? "Add a memory" : "Mark as experienced", systemImage: completed ? "camera" : "checkmark.circle")
-                    .font(.brand(.headline, weight: .bold))
-                    .frame(maxWidth: .infinity, minHeight: 48)
+        Button {
+            if completed { editingMemory = true }
+            else { store.toggleCompleted(item: item) }
+        } label: {
+            HStack(spacing: 10) {
+                FASymbol(completed ? "camera" : "checkmark.circle.fill").font(.system(size: 18, weight: .semibold))
+                Text(completed ? "Add a memory" : "Mark as experienced")
             }
-            .hawkstopGlassButton(tint: HawkstopColors.laurierGold, prominent: true)
-            .padding(.horizontal, 24)
-            .padding(.top, 18)
-            .padding(.bottom, sheet.bottomInset + 16)
+            .font(.openSans(.headline, weight: .bold))
+            .padding(.horizontal, 30)
         }
+        .buttonStyle(SizedGlassButtonStyle(height: actionHeight, cornerRadius: actionHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))
+        .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
+        .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
     }
 
     private func close() {

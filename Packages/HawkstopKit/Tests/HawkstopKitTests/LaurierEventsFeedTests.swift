@@ -89,6 +89,49 @@ private let observedFeed = #"""
     #expect(page.description == "For teaching assistants, recognizing how and when to provide feedback.")
 }
 
+@Test func laurierRegisterByDateClosesRegistration() throws {
+    let payload = #"""
+    {"events":[{"id":"holiday","title":"Holiday Host","url":"https://events.wlu.ca/2026/nov/holiday-host.html",
+      "startDate":"2026-12-01T23:59-0500","endDate":"2026-12-30T23:59-0500","allDay":"true",
+      "additionDetails":[{"icon":"fas fa-building","text":"Various locations","link":""}],
+      "filter1":["Waterloo","Brantford","Milton","Kitchener"]}]}
+    """#
+    let event = try #require(LaurierEventsFeed.parse(data: Data(payload.utf8), now: ISO8601DateFormatter().date(from: "2026-11-01T12:00:00Z")!).first)
+    #expect(!event.venue.hasPhysicalLocation)
+    let html = #"""
+    <div class="col-xs-12 col-sm-8 content-detail"><h1>Holiday Host</h1><p>Spots are limited!</p>
+    <div class="ewa-rteLine"><a class="call__action gold" href="https://wlu.ca1.qualtrics.com/jfe/form/SV_37y7TsJglFER6Ye">Register by November 20</a></div>
+    </div><div class="sidebar-detail"></div>
+    """#
+    let page = LaurierEventsFeed.parsePage(html, url: event.source!.url)
+    #expect(page.actionTitle == "Register by November 20")
+    let closed = LaurierEventsFeed.applying(page, to: event)
+    let deadline = try #require(closed.registrationClosesAt)
+    #expect(deadline == ISO8601DateFormatter().date(from: "2026-11-21T05:00:00Z"))
+    #expect(closed.ticketAvailability == .closed)
+}
+
+@Test func laurierDeadlineWithoutYearFallsBeforeTheEvent() {
+    let january = ISO8601DateFormatter().date(from: "2027-01-15T15:00:00Z")!
+    let deadline = LaurierEventsFeed.registrationDeadline(in: "Registration closes Dec. 20th", eventStart: january)
+    #expect(deadline == ISO8601DateFormatter().date(from: "2026-12-21T05:00:00Z"))
+    #expect(LaurierEventsFeed.registrationDeadline(in: "Register now", eventStart: january) == nil)
+}
+
+@Test func inactiveQualtricsFormIsClosed() {
+    #expect(LaurierEventsFeed.isInactiveQualtrics(#"{"Message":"This survey is not currently active."}"#))
+    #expect(!LaurierEventsFeed.isInactiveQualtrics("<form id='Questions'></form>"))
+    var page = LaurierEventsFeed.PageDetails()
+    page.actionURL = URL(string: "https://wlu.ca1.qualtrics.com/jfe/form/SV_1")
+    page.actionTitle = "Register"
+    page.formClosed = true
+    let event = CampusEvent(id: "wlu-x", title: "X", subtitle: "", description: "", category: .campus, startDate: .now.addingTimeInterval(86400),
+        endDate: .now.addingTimeInterval(90000), venue: CampusVenue(id: "v", name: "Bricker", streetAddress: "Bricker", city: "Waterloo"),
+        buildingName: "Bricker", roomNumber: nil, organizer: Organizer(id: "o", name: "O", abbreviation: "O", department: "", campus: ""),
+        attendeeCount: 0, priceLabel: "", ticketURL: nil, tags: [], hawkPoints: 0)
+    #expect(LaurierEventsFeed.applying(page, to: event).ticketAvailability == .closed)
+}
+
 @Test func laurierEventPageAddsPosterWriteUpAndRegistration() throws {
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/laurier-event-page.html")
     let page = LaurierEventsFeed.parsePage(try String(contentsOf: url, encoding: .utf8),

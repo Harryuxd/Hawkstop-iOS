@@ -46,6 +46,8 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public let ticketURL: URL?
     /// A Zoom, Teams, Meet, or Webex link taken from the listing. Separate from the official event page.
     public var meetingURL: URL? = nil
+    /// When sign-up ends: a listed "Register by" date, or the moment the registration form was found inactive.
+    public var registrationClosesAt: Date? = nil
     public var tags: [String]
     public let hawkPoints: Int
     public var source: EventSource? = nil
@@ -139,7 +141,8 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     /// Rubric's event page keys the buy button off `ticketStatus`, stored here as `registrationStatus`.
     /// `Offline` is the "Online sales are currently closed" state. Search rows that have not loaded details stay `.unknown`.
     public var ticketAvailability: TicketAvailability {
-        TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
+        if let closes = registrationClosesAt, closes <= .now { return .closed }
+        return TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
     }
 
     /// Useful labels only; source placeholders never become visible event tags.
@@ -173,9 +176,12 @@ public struct CampusVenue: Identifiable, Hashable, Sendable, Codable {
     public let city: String
     public var latitude: Double? = nil
     public var longitude: Double? = nil
+    /// Placeholders such as "Various locations" name no single place, so Apple Maps can't route to them.
     public var hasPhysicalLocation: Bool {
         let value = streetAddress.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return !value.isEmpty && !value.contains("tba") && !value.contains("online") && !value.contains("zoom") && !value.contains("http") && !value.contains("virtual")
+        let placeholders = ["tba", "tbd", "online", "zoom", "http", "virtual", "various", "multiple locations",
+                            "location on event page", "see event", "to be announced", "to be determined"]
+        return !value.isEmpty && !placeholders.contains { value.contains($0) }
     }
     public var searchQuery: String { "\(streetAddress), \(city), Ontario, Canada" }
 }

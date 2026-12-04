@@ -2,7 +2,7 @@ import SwiftUI
 import HawkstopKit
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case home = "Home", discover = "Discover", calendar = "Calendar", bucket = "Bucket", sports = "Sports", campus = "Campus", safety = "Safety"
+    case home = "Home", discover = "Discover", calendar = "Calendar", bucket = "Bucket", sports = "Sports"
     var id: Self { self }
 
     var faIcon: FontAwesomeIcon {
@@ -12,8 +12,38 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .calendar: .calendar
         case .bucket: .listCheck
         case .sports: .personRunning
-        case .campus: .map
-        case .safety: .shield
+        }
+    }
+
+    /// Template image drawn instead of `faIcon`.
+    var assetIcon: String? {
+        self == .sports ? "tab-sports-hawk" : nil
+    }
+
+    /// Pages whose content ends in a rounded edge just above the black tab bar. Calendar draws its own on the day card.
+    var hasCurvedBottom: Bool {
+        switch self {
+        case .home, .discover, .bucket, .sports: true
+        case .calendar: false
+        }
+    }
+}
+
+/// Ends a tab page at the tab bar with a 56pt rounded bottom on black, matching the calendar's day card.
+private struct CurvedTabPage: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                // A mask taller than the page, so headers drawn into the top safe area aren't clipped.
+                .mask(alignment: .bottom) {
+                    UnevenRoundedRectangle(bottomLeadingRadius: 56, bottomTrailingRadius: 56, style: .continuous)
+                        .padding(.top, -200)
+                }
+                .padding(.bottom, RootTabView.tabBarHeight)
+                .background(Color.black.ignoresSafeArea())
+        } else {
+            content
         }
     }
 }
@@ -27,9 +57,6 @@ struct RootTabView: View {
     @State private var streakStore = StreakStore.shared
     @State private var showingStreakCelebration = false
 
-    /// Selected tab: Laurier purple in light mode, white in dark mode for contrast on dark surfaces.
-    static let activeTabColor = HawkstopColors.dynamic(light: UIColor(HawkstopColors.laurierPurpleLight), dark: .white)
-
     /// `-HawkstopInitialTab Calendar` opens a tab directly for profiling.
     private static var launchTab: AppTab {
         #if DEBUG
@@ -42,30 +69,18 @@ struct RootTabView: View {
     var body: some View {
         ZStack {
             CampusBackground()
-            if #available(iOS 26, *) {
-                TabView(selection: $tab) {
-                    ForEach(AppTab.allCases) { item in
-                        Tab(value: item) {
-                            NavigationStack { screen(for: item) }
-                        } label: {
-                            Label { Text(item.rawValue) } icon: { Image(uiImage: item.faIcon.templateImage()) }
-                        }
+            TabView(selection: $tab) {
+                ForEach(AppTab.allCases) { item in
+                    NavigationStack {
+                        screen(for: item)
+                            .toolbar(.hidden, for: .tabBar)
                     }
+                    .modifier(CurvedTabPage(enabled: item.hasCurvedBottom))
+                    .tag(item)
                 }
-                .tint(Self.activeTabColor)
-            } else {
-                TabView(selection: $tab) {
-                    ForEach(AppTab.allCases) { item in
-                        NavigationStack {
-                            screen(for: item)
-                                .toolbar(.hidden, for: .tabBar)
-                        }
-                        .tag(item)
-                    }
-                }
-                .toolbar(.hidden, for: .tabBar)
-                .safeAreaInset(edge: .bottom) { legacyTabBar }
             }
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom) { tabBar }
         }
         .alert("Couldn’t open Apple Maps", isPresented: Binding(get: { maps.launchFailed }, set: { maps.launchFailed = $0 })) {
             Button("OK", role: .cancel) { }
@@ -122,33 +137,47 @@ struct RootTabView: View {
         case .calendar: EventCalendarView { selectedEvent = $0 }
         case .bucket: BucketListView()
         case .sports: SportsView { selectedEvent = $0 }
-        case .campus: CampusMapView { selectedEvent = $0 }
-        case .safety: SafetyView()
         }
     }
 
-    private var legacyTabBar: some View {
+    /// Height of the tab bar above the bottom safe area. Tab pages don't inherit the bar's inset, so screens that
+    /// must end at the bar (rather than scroll under it) pad by this.
+    static let tabBarHeight: CGFloat = 45
+
+    /// Solid black strip, icon over label (Figma: Hawkstop-MVP 15058:1370). The 48pt items deliberately
+    /// overhang the 45pt frame into the home-indicator area, leaving a little room under the labels.
+    private var tabBar: some View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { item in
+                let color: Color = tab == item ? .white : .white.opacity(0.6)
                 Button { tab = item } label: {
-                    VStack(spacing: 5) {
-                        FAIcon(item.faIcon, size: 19, color: tab == item ? Self.activeTabColor : HawkstopColors.textSecondary)
-                        Text(item.rawValue).font(.brand(.caption2, weight: .semibold))
+                    VStack(spacing: 3) {
+                        Group {
+                            if let asset = item.assetIcon {
+                                // The hawk's thin strokes read lighter than the solid glyphs, so it fills the whole frame.
+                                Image(asset).renderingMode(.template).resizable().scaledToFit()
+                                    .foregroundStyle(tab == item ? HawkstopColors.laurierGold : color)
+                            } else {
+                                FAIcon(item.faIcon, size: 21, color: color)
+                            }
+                        }
+                        .frame(width: 23, height: 23)
+                        Text(item.rawValue).font(.openSans(size: 12, weight: .semibold, relativeTo: .caption2))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(height: 15)
                     }
-                    .foregroundStyle(tab == item ? Self.activeTabColor : HawkstopColors.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 54)
+                    .foregroundStyle(color)
+                    .frame(maxWidth: .infinity).frame(height: 48)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        .padding(8)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(HawkstopColors.cardStroke))
-        .padding(.horizontal, 24)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 6)
+        .padding(.top, 13)
+        .frame(height: Self.tabBarHeight, alignment: .top)
+        .background(Color.black.ignoresSafeArea())
     }
 }
 

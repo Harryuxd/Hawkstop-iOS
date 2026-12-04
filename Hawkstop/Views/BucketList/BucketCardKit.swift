@@ -4,30 +4,27 @@ import HawkstopKit
 
 /// Design exploration: three photo-card layouts for the Experiences tab, switched from a floating button.
 enum BucketCardVariant: String, CaseIterable, Identifiable {
-    case explore, feature, hybrid, classic
+    case calendar, hybrid, explore
     var id: Self { self }
     var title: String {
         switch self {
-        case .explore: "Explore"
-        case .feature: "Feature"
+        case .calendar: "Calendar"
         case .hybrid: "Hybrid"
-        case .classic: "Classic list"
+        case .explore: "Explore"
         }
     }
     var reference: String {
         switch self {
-        case .explore: "Laurier-tinted mosaic, after Tinder Explore"
-        case .feature: "Photo colour carousels, after Matter"
+        case .calendar: "Hybrid cards on Calendar's purple header and light card"
         case .hybrid: "Mosaic layout with photo colour cards"
-        case .classic: "The original rows"
+        case .explore: "Laurier-tinted mosaic, after Tinder Explore"
         }
     }
     var symbol: String {
         switch self {
-        case .explore: "square.grid.2x2"
-        case .feature: "photo.on.rectangle"
+        case .calendar: "calendar"
         case .hybrid: "rectangle.3.group.fill"
-        case .classic: "list.bullet"
+        case .explore: "square.grid.2x2"
         }
     }
 }
@@ -50,7 +47,7 @@ struct BucketVariantButton: View {
         }
         .menuOrder(.fixed)
         .accessibilityLabel("Bucket list layout, \(variant.title)")
-        .accessibilityHint("Switch between Explore, Feature, Hybrid and Classic layouts")
+        .accessibilityHint("Switch between Calendar, Hybrid and Explore layouts")
         .sensoryFeedback(.selection, trigger: variant)
     }
 }

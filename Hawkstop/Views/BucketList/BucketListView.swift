@@ -14,42 +14,16 @@ public struct BucketListView: View {
     @State private var viewMode: BucketViewMode = .cards
     @State private var selectedItem: BucketItem?
     @State private var showingFilters = false
-    @AppStorage("bucketCardVariant") private var variant = BucketCardVariant.hybrid
+    @AppStorage("bucketLayoutVariant") private var variant = BucketCardVariant.calendar
 
     public init() {}
 
     public var body: some View {
         Group {
-            if viewMode == .cards, variant != .classic {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        introduction.padding(.horizontal, 20)
-                        switch variant {
-                        case .explore: BucketExploreCardsView(store: store, onSelect: { selectedItem = $0 })
-                        case .feature: BucketFeatureCardsView(store: store, onSelect: { selectedItem = $0 })
-                        case .hybrid, .classic: BucketHybridCardsView(store: store, onSelect: { selectedItem = $0 })
-                        }
-                    }
-                    .padding(.top, 12)
-                    .padding(.bottom, 96)
-                }
-            } else if viewMode == .cards {
-                List {
-                    introduction
-                        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 16, trailing: 20))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    BucketCardsView(store: store, onSelect: { selectedItem = $0 })
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+            if variant == .calendar {
+                BucketSheetView(store: store, viewMode: $viewMode, onSelect: { selectedItem = $0 })
             } else {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        introduction.padding(.horizontal, 20)
-                        BucketRoadmapView(store: store, onSelect: { selectedItem = $0 })
-                    }.padding(.top, 12)
-                }
+                scrollPage
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -58,6 +32,29 @@ public struct BucketListView: View {
             }
         }
         .animation(.snappy, value: variant)
+        .sheet(isPresented: $showingFilters) { BucketFilterSheet(store: store) }
+        .accessibilityHidden(selectedItem != nil)
+        .allowsHitTesting(selectedItem == nil)
+        .fullScreenCover(item: $selectedItem) { item in
+            FullScreenEventSheet { BucketDetailSheet(item: item, store: store) }
+        }
+    }
+
+    private var scrollPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: viewMode == .cards ? 4 : 20) {
+                introduction.padding(.horizontal, 20)
+                if viewMode == .roadmap {
+                    BucketRoadmapView(store: store, onSelect: { selectedItem = $0 })
+                } else if variant == .explore {
+                    BucketExploreCardsView(store: store, onSelect: { selectedItem = $0 })
+                } else {
+                    BucketHybridCardsView(store: store, onSelect: { selectedItem = $0 })
+                }
+            }
+            .padding(.top, 12)
+            .padding(.bottom, viewMode == .cards ? 96 : 0)
+        }
         .background { BucketPageBackground() }
         .navigationTitle("Bucket List")
         .navigationBarTitleDisplayMode(.inline)
@@ -86,12 +83,6 @@ public struct BucketListView: View {
                 .tint(HawkstopColors.accent)
                 .accessibilityLabel("Sort experiences")
             }
-        }
-        .sheet(isPresented: $showingFilters) { BucketFilterSheet(store: store) }
-        .accessibilityHidden(selectedItem != nil)
-        .allowsHitTesting(selectedItem == nil)
-        .fullScreenCover(item: $selectedItem) { item in
-            FullScreenEventSheet { BucketDetailSheet(item: item, store: store) }
         }
     }
 
@@ -142,7 +133,7 @@ public struct BucketListView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.brand(.subheadline, weight: .semibold))
                     if !typeSize.isAccessibilitySize { Spacer() }
-                    Label("\(store.totalPointsEarned) pts", systemImage: "sparkles")
+                    Label { Text("\(store.totalPointsEarned) pts") } icon: { HawkCoin(size: 14, relativeTo: .caption) }
                         .font(.brand(.caption, weight: .semibold))
                         .foregroundStyle(HawkstopColors.textSecondary)
                 }

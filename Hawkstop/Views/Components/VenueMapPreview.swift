@@ -6,15 +6,18 @@ struct VenueMapPreview: View {
     @Environment(VenueMapStore.self) private var maps
     let venue: CampusVenue
     var height: CGFloat = 80
+    /// Event details let people pan and zoom; list previews stay static so rows still scroll and tap through.
+    var interactive = false
     private var located: CampusVenue { LaurierPlaces.resolve(venue) }
     var body: some View {
         Group {
             if let coordinate = maps.coordinate(for: located) {
-                Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 450, longitudinalMeters: 450)), interactionModes: []) {
+                Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 450, longitudinalMeters: 450)),
+                    interactionModes: interactive ? [.pan, .zoom, .rotate, .pitch] : []) {
                     Marker(located.name, coordinate: coordinate).tint(HawkstopColors.laurierGold)
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
-                .allowsHitTesting(false)
+                .allowsHitTesting(interactive)
             } else if maps.failures.contains(located.id) {
                 Button { Task { await maps.load(located) } } label: {
                     Label("Retry map", symbol: "arrow.clockwise").font(.brand(.caption))

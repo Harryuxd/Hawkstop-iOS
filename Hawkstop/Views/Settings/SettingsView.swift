@@ -60,6 +60,11 @@ struct SettingsView: View {
                 NavigationLink { PermissionsView() } label: { SettingsRow(title: "Permissions", icon: .shield, color: .green) }
                 NavigationLink { AppearancePreferencesView() } label: { SettingsRow(title: "Appearance", icon: .palette, color: .pink) }
             }
+            Section("Campus Life") {
+                NavigationLink {
+                    SafetyView().navigationTitle("Campus Safety").navigationBarTitleDisplayMode(.inline)
+                } label: { SettingsRow(title: "Campus Safety", icon: .shield, color: .green) }
+            }
             Section("More") {
                 NavigationLink { EventTicketsView() } label: { SettingsRow(title: "Event Tickets", icon: .ticket, color: .orange) }
             }

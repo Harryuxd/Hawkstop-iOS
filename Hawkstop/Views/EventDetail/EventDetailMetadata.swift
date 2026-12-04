@@ -6,7 +6,7 @@ struct EventDetailMetadata: View {
     private var venue: CampusVenue { LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]) }
     var body: some View {
         if venue.hasPhysicalLocation {
-            VenueMapPreview(venue: venue, height: 190)
+            VenueMapPreview(venue: venue, height: 190, interactive: true)
         } else {
             Text(event.buildingName).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
         }
@@ -42,10 +42,11 @@ struct EventDetailFacts: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(event.shortPlace)
                             .font(.openSans(.subheadline, weight: .semibold))
-                            .lineLimit(1).truncationMode(.tail)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(locationSubtitle)
                             .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
-                        if let room = event.roomNumber ?? LaurierPlaces.room(in: event.venue, hints: [event.buildingName]).map({ "Room \($0)" }) {
+                        if let room = roomLine {
                             Text(room).font(.openSans(.caption)).foregroundStyle(.white.opacity(0.6))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -71,6 +72,13 @@ struct EventDetailFacts: View {
         var style = style
         style.timeZone = eventTimeZone
         return date.formatted(style).brandSpacing
+    }
+
+    /// Shown only when the room isn't already part of the place name ("Room BA309" already says 309).
+    private var roomLine: String? {
+        guard let room = event.roomNumber ?? LaurierPlaces.room(in: event.venue, hints: [event.buildingName]).map({ "Room \($0)" }) else { return nil }
+        let number = room.replacingOccurrences(of: "room", with: "", options: .caseInsensitive).trimmingCharacters(in: .whitespaces)
+        return number.isEmpty || event.shortPlace.localizedCaseInsensitiveContains(number) ? nil : room
     }
 
     private var locationSubtitle: String {

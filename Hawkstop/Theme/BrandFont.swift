@@ -4,11 +4,20 @@ import UIKit
 /// Open Sans, the app's typeface, bundled from Google Fonts under the SIL OFL (see `OpenSans-OFL.txt`). Weights resolve
 /// to a face by PostScript name; only Regular, Medium, SemiBold and Bold ship, so lighter weights and italics use Regular.
 enum BrandFont {
-    /// Open Sans sets wider and with a taller x-height than KoHo, which the app's sizes were tuned for; this keeps
-    /// every requested size at KoHo's footprint.
-    static let opticalScale: CGFloat = 0.92
+    /// Open Sans reads smaller than KoHo at the same nominal size. Larger styles stay slightly scaled down; small
+    /// caption/footnote labels use full (or near-full) points so they stay legible on device.
+    static func opticalScale(for points: CGFloat) -> CGFloat {
+        switch points {
+        case ..<14: 1.0
+        case ..<18: 0.96
+        default: 0.93
+        }
+    }
 
-    static func size(_ points: CGFloat) -> CGFloat { (points * opticalScale * 2).rounded() / 2 }
+    static func size(_ points: CGFloat) -> CGFloat {
+        let scale = opticalScale(for: points)
+        return (points * scale * 2).rounded() / 2
+    }
 
     @MainActor private static let didConfigure: Bool = {
         if let title = UIFont(name: name(for: .semibold), size: size(17)), let large = UIFont(name: name(for: .bold), size: size(34)) {
@@ -17,7 +26,7 @@ enum BrandFont {
             bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
         }
         // SwiftUI's environment font never reaches these UIKit-backed controls. Menus and alerts can't be restyled.
-        if let tab = UIFont(name: name(for: .semibold), size: size(10)) {
+        if let tab = UIFont(name: name(for: .semibold), size: size(11)) {
             let appearance = UITabBarAppearance()
             appearance.configureWithDefaultBackground()
             for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
@@ -63,9 +72,9 @@ enum BrandFont {
         case .headline: (17, .semibold)
         case .subheadline: (15, .regular)
         case .callout: (16, .regular)
-        case .footnote: (13, .regular)
-        case .caption: (12, .regular)
-        case .caption2: (11, .regular)
+        case .footnote: (14, .regular)
+        case .caption: (13, .regular)
+        case .caption2: (12, .regular)
         default: (17, .regular)
         }
     }

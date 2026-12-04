@@ -6,6 +6,7 @@ public enum PointSourceType: String, Codable, Sendable {
     case dailyStreak = "Daily Streak"
     case bucketList = "Bucket List Challenge"
     case eventCheckin = "Event Check-in"
+    case eventView = "Event View"
     case welcomeBonus = "Welcome Bonus"
 
     public var icon: String {
@@ -13,6 +14,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .dailyStreak: "flame.fill"
         case .bucketList: "trophy.fill"
         case .eventCheckin: "ticket.fill"
+        case .eventView: "eye.fill"
         case .welcomeBonus: "sparkles"
         }
     }
@@ -22,9 +24,17 @@ public enum PointSourceType: String, Codable, Sendable {
         case .dailyStreak: Color(hex: 0xFF5722)
         case .bucketList: Color(hex: 0xF2A900)
         case .eventCheckin: Color(hex: 0x330072)
+        case .eventView: Color(hex: 0xE87722)
         case .welcomeBonus: Color(hex: 0x10B981)
         }
     }
+}
+
+/// The outcome of tapping "Claim points" on an event.
+public enum EventClaimResult: Sendable, Equatable {
+    case claimed(Int)
+    case alreadyClaimed
+    case dailyLimitReached
 }
 
 public struct PointTransaction: Identifiable, Codable, Sendable {
@@ -58,6 +68,8 @@ public struct StreakDataPayload: Codable {
     public var totalPoints: Int
     public var lastLoginDate: Date?
     public var history: [PointTransaction]
+    /// Optional so streak files saved before event claims existed still decode.
+    public var claimedEventIDs: [String]?
 }
 
 @MainActor @Observable
@@ -69,6 +81,11 @@ public final class StreakStore {
     public private(set) var totalPoints: Int = 100
     public private(set) var lastLoginDate: Date? = nil
     public private(set) var history: [PointTransaction] = []
+    public private(set) var claimedEventIDs: Set<String> = []
+
+    /// 30 points per event, at most 5 events a day (150 points).
+    public static let eventClaimPoints = 30
+    public static let dailyEventClaimLimit = 5
 
     /// Transient state to trigger the Duolingo-style celebration sheet
     public var pendingCelebration: (points: Int, streak: Int)? = nil
@@ -176,6 +193,35 @@ public final class StreakStore {
         return (true, pts, currentStreak)
     }
 
+    // MARK: - Event Point Claims
+
+    /// Number of events claimed today, in Toronto time.
+    public var eventClaimsToday: Int {
+        let cal = Self.torontoCalendar
+        return history.filter { $0.sourceType == .eventView && cal.isDateInToday($0.date) }.count
+    }
+
+    public func hasClaimed(eventID: String) -> Bool { claimedEventIDs.contains(eventID) }
+
+    @discardableResult
+    public func claimEventPoints(eventID: String, title: String) -> EventClaimResult {
+        guard !claimedEventIDs.contains(eventID) else { return .alreadyClaimed }
+        guard eventClaimsToday < Self.dailyEventClaimLimit else { return .dailyLimitReached }
+
+        let points = Self.eventClaimPoints
+        totalPoints += points
+        let transaction = PointTransaction(
+            date: Date(),
+            amount: points,
+            title: title,
+            sourceType: .eventView
+        )
+        history.insert(transaction, at: 0)
+        claimedEventIDs.insert(eventID)
+        saveData()
+        return .claimed(points)
+    }
+
     public func addPoints(amount: Int, title: String, type: PointSourceType) {
         totalPoints += amount
         let transaction = PointTransaction(
@@ -198,7 +244,8 @@ public final class StreakStore {
                 longestStreak: longestStreak,
                 totalPoints: totalPoints,
                 lastLoginDate: lastLoginDate,
-                history: history
+                history: history,
+                claimedEventIDs: Array(claimedEventIDs)
             )
             let data = try JSONEncoder().encode(payload)
             try data.write(to: storageURL, options: .atomic)
@@ -220,6 +267,7 @@ public final class StreakStore {
         self.totalPoints = payload.totalPoints
         self.lastLoginDate = payload.lastLoginDate
         self.history = payload.history
+        self.claimedEventIDs = Set(payload.claimedEventIDs ?? [])
     }
 
     /// Seeds realistic starter streak and history so the user immediately sees a functional ledger

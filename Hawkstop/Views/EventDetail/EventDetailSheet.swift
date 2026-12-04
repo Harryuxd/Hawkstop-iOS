@@ -2,18 +2,16 @@ import SwiftUI
 import HawkstopKit
 
 private enum EventNotice: String, Identifiable {
-    case registration, points
+    case registration
     var id: Self { self }
     var title: String {
         switch self {
         case .registration: "You’re exploring a demo"
-        case .points: "Hawk Points"
         }
     }
     var message: String {
         switch self {
         case .registration: "Registration will open here once live events are connected. No RSVP has been made."
-        case .points: "This demo event shows how Hawk Points will appear. Points aren’t being awarded yet."
         }
     }
 }
@@ -24,11 +22,11 @@ struct EventDetailSheet: View {
     @Environment(\.eventSheet) private var sheet
     @Environment(VenueMapStore.self) private var maps
     @Environment(\.openURL) private var openURL
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 66
+    @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 80
     @ScaledMetric(relativeTo: .headline) private var registrationHeight = 56
     @State private var notice: EventNotice?
+    @State private var streak = StreakStore.shared
+    @State private var justClaimed = false
     @State private var sharingEvent: CampusEvent?
     @State private var selectedHost: Organizer?
     @State private var openedEvent: CampusEvent?
@@ -37,7 +35,6 @@ struct EventDetailSheet: View {
     @State private var calendarSaved = false
     @State private var titleScrolledAway = false
     @State private var barBottom: CGFloat = 0
-    private static let barMaskOverscan: CGFloat = 200
     /// Pushed from an organizer page inside the sheet: leads with Back instead of Close.
     var isPushed = false
     @State private var hasForecast = false
@@ -54,52 +51,7 @@ struct EventDetailSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                GeometryReader { geometry in
-                    // Held at rest while the sheet moves: the live value wobbles a few points mid-drag and would resize the poster.
-                    let offset = sheet.isMoving ? sheet.topInset : geometry.frame(in: .named("detail")).minY
-                    EventPoster(event: event, maxPixelSize: 1200)
-                        // The status bar overlap shrinks as the sheet is dragged down; respecting it would slide the artwork mid-drag.
-                        .ignoresSafeArea()
-                        .frame(width: geometry.size.width, height: 370 + (reduceMotion ? 0 : max(offset, 0)))
-                        .blur(radius: reduceMotion ? 0 : min(max(-offset * 0.08, 0), 30))
-                        .overlay(alignment: .top) {
-                            if !reduceTransparency { HeroEdgeBlur(top: true).frame(height: 120) }
-                        }
-                        .overlay(alignment: .bottom) {
-                            if !reduceTransparency { HeroEdgeBlur(top: false).frame(height: 190) }
-                        }
-                        // Contain both edge effects before feathering into the sheet backdrop.
-                        .clipped()
-                        .mask {
-                            VStack(spacing: 0) {
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .clear, location: 0),
-                                        .init(color: .white.opacity(0.6), location: 0.55),
-                                        .init(color: .white, location: 1)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: 80)
-                                Color.white
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .white, location: 0),
-                                        .init(color: .white.opacity(0.65), location: 0.35),
-                                        .init(color: .white.opacity(0.2), location: 0.72),
-                                        .init(color: .clear, location: 0.96),
-                                        .init(color: .clear, location: 1)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: 150)
-                            }
-                        }
-                        .offset(y: reduceMotion ? 0 : -max(offset, 0))
-                }
-                .frame(height: 330)
+                DetailHeroArtwork { EventPoster(event: event, maxPixelSize: 1200) }
                 .contentShape(Rectangle())
                 .onTapGesture { if event.remotePosterURL != nil { viewingPoster = true } }
                 .accessibilityElement()
@@ -112,9 +64,11 @@ struct EventDetailSheet: View {
                     EventTagList(tags: event.displayTags)
                     eventInformation
                     if let details = event.authoredDetails { authoredInformation(details) }
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Location").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-                        EventDetailMetadata(event: event)
+                    if LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]).hasPhysicalLocation {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Location").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                            EventDetailMetadata(event: event)
+                        }
                     }
                     Label(sourceNotice, symbol: "info.circle")
                         .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65))
@@ -138,15 +92,7 @@ struct EventDetailSheet: View {
         .overlay(alignment: .top) {
             // The same backdrop as the page, cut to the bar, so the bar reads as part of the sheet.
             if titleScrolledAway {
-                EventDetailBackdrop(event: event)
-                    .mask(alignment: .top) {
-                        // Reaches up past the safe area so nothing scrolls visibly behind the status bar.
-                        VStack(spacing: 0) {
-                            Color.black.frame(height: Self.barMaskOverscan + barBottom)
-                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28)
-                        }
-                        .offset(y: -Self.barMaskOverscan)
-                    }
+                DetailBarBackdrop(barBottom: barBottom) { EventDetailBackdrop(event: event) }
                     .transition(.opacity)
             }
         }
@@ -193,61 +139,98 @@ struct EventDetailSheet: View {
     }
 
     private var toolbar: some View {
-        HawkstopGlassGroup {
-            HStack {
-                Button { if sheet.isPresented && !isPushed { sheet.close() } else { dismiss() } } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 28, height: 32)
-                }
-                .hawkstopGlassButton(shape: .circle)
-                .accessibilityLabel(isPushed ? "Back" : "Close event")
-                Spacer(minLength: 12)
-                if titleScrolledAway {
-                    Text(event.title).font(.openSans(.headline, weight: .semibold)).foregroundStyle(.white)
-                        .lineLimit(1)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
-                        .accessibilityHidden(true)
-                }
-                Spacer(minLength: 12)
-                Button { sharingEvent = event } label: {
-                    Label("Share", symbol: "square.and.arrow.up").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 32)
-                }.hawkstopGlassButton()
-            }
+        DetailSheetToolbar(title: event.title, showsTitle: titleScrolledAway, closeLabel: isPushed ? "Back" : "Close event") {
+            if sheet.isPresented && !isPushed { sheet.close() } else { dismiss() }
+        } share: {
+            Button { sharingEvent = event } label: { DetailShareLabel() }
         }
-        .padding(.horizontal, 20).padding(.top, max(sheet.topInset - 6, 8))
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("detail")).maxY } action: { barBottom = $0 }
     }
 
+    private var showsClaim: Bool { event.authoredDetails == nil }
+    private var hasClaimed: Bool { streak.hasClaimed(eventID: event.id) }
+    private var claimLimitReached: Bool { !hasClaimed && streak.eventClaimsToday >= StreakStore.dailyEventClaimLimit }
+
+    private static let quickActionWidth: CGFloat = 108
+
     private var quickActions: some View {
-        HawkstopGlassGroup {
-            HStack(spacing: 10) {
-                if event.hawkPoints > 0 {
-                    quickAction("Hawk Points", symbol: "sparkles") { notice = .points }
-                }
-                quickAction(isSaved ? "Saved" : "Save", symbol: isSaved ? "bookmark.fill" : "bookmark", selected: isSaved) { store.toggleSave(event) }
-                quickAction("Directions", symbol: "location.fill") { openDirections() }
-                quickAction(calendarSaved ? "Added to Cal" : "Add to Cal", symbol: calendarSaved ? "calendar.badge.checkmark" : "calendar.badge.plus") { addingToCalendar = true }
-            }.padding(.vertical, 6)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HawkstopGlassGroup {
+                HStack(spacing: 10) {
+                    if showsClaim { claimPointsAction }
+                    quickAction(isSaved ? "Saved" : "Save", symbol: isSaved ? "bookmark.fill" : "bookmark", selected: isSaved) { store.toggleSave(event) }
+                    quickAction("Directions", symbol: "location.fill") { openDirections() }
+                    quickAction(calendarSaved ? "Added to Cal" : "Add to Cal", symbol: calendarSaved ? "calendar.badge.checkmark" : "calendar.badge.plus") { addingToCalendar = true }
+                }.padding(.vertical, 6)
+            }
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .padding(.horizontal, -24)
+        .contentMargins(.horizontal, 24, for: .scrollContent)
+    }
+
+    @ViewBuilder private var claimPointsAction: some View {
+        Button {
+            guard !hasClaimed, !claimLimitReached else { return }
+            switch streak.claimEventPoints(eventID: event.id, title: event.title) {
+            case .claimed(let amount):
+                justClaimed = true
+                store.showToast("+\(amount) Hawk Points", symbol: "checkmark.circle.fill")
+            case .alreadyClaimed, .dailyLimitReached:
+                break
+            }
+        } label: {
+            Group {
+                if claimTileClaimable {
+                    HStack(spacing: 4) {
+                        HawkCoin(size: 28, relativeTo: .subheadline)
+                        Text(claimLabel).font(.openSans(.subheadline, weight: .semibold)).lineLimit(1)
+                    }
+                } else {
+                    VStack(spacing: 6) {
+                        HawkCoin(size: 24, relativeTo: .subheadline)
+                        HStack(spacing: 3) {
+                            if hasClaimed {
+                                FASymbol("checkmark").font(.openSans(.subheadline, weight: .semibold))
+                            }
+                            Text(claimLabel).font(.openSans(.subheadline, weight: .semibold)).lineLimit(1)
+                        }
+                    }
+                }
+            }.frame(width: Self.quickActionWidth).foregroundStyle(.white)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: quickActionHeight, cornerRadius: 12,
+            tint: claimTileClaimable ? HawkstopColors.orange : .white,
+            prominent: claimTileClaimable, neutral: !claimTileClaimable))
+        .disabled(hasClaimed || claimLimitReached)
+        .sensoryFeedback(.success, trigger: justClaimed)
+        .accessibilityLabel(claimAccessibilityLabel)
+        .accessibilityHint(claimLimitReached ? "You can claim points from \(StreakStore.dailyEventClaimLimit) events a day. Come back tomorrow." : "")
+    }
+
+    private var claimTileClaimable: Bool { !hasClaimed && !claimLimitReached }
+
+    private var claimLabel: String {
+        if hasClaimed { return "Claimed" }
+        if claimLimitReached { return "Limit reached" }
+        return "+\(StreakStore.eventClaimPoints)"
+    }
+
+    private var claimAccessibilityLabel: String {
+        if hasClaimed { return "\(StreakStore.eventClaimPoints) Hawk Points claimed" }
+        if claimLimitReached { return "Daily points limit reached" }
+        return "Claim \(StreakStore.eventClaimPoints) Hawk Points"
     }
 
     private func quickAction(_ title: String, symbol: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                if title == "Hawk Points" {
-                    HStack(spacing: 3) {
-                        Text("+\(event.hawkPoints)")
-                        FASymbol(symbol)
-                    }.font(.openSans(.title3))
-                } else {
-                    FASymbol(symbol).font(.openSans(.title3))
-                }
-                Text(title).font(.openSans(.footnote, weight: .semibold))
-            }.frame(maxWidth: .infinity)
+                FASymbol(symbol).font(.openSans(.title3))
+                Text(title).font(.openSans(.subheadline, weight: .semibold)).lineLimit(1)
+            }.frame(width: Self.quickActionWidth)
         }
         .buttonStyle(SizedGlassButtonStyle(height: quickActionHeight, cornerRadius: 12, tint: .white, neutral: true))
-        .accessibilityLabel(title == "Hawk Points" ? "\(event.hawkPoints) Hawk Points, demo" : title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -279,16 +262,20 @@ struct EventDetailSheet: View {
                             Text(host.organizer.abbreviation).font(.openSans(.caption, weight: .bold))
                         }
                     }.frame(width: 26, height: 26).clipShape(Circle())
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    HStack(alignment: .top, spacing: 4) {
                         Text(host.organizer.name)
                             .font(.openSans(.subheadline, weight: .medium))
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.leading)
                             .layoutPriority(1)
-                        FASymbol("chevron.right")
-                            .font(.openSans(.caption2))
-                            .foregroundStyle(.white.opacity(0.4))
-                            .alignmentGuide(.firstTextBaseline) { $0.height * 0.72 }
+                        // A hidden line of the name's font gives the chevron the first line's exact height to centre in.
+                        Text("A").font(.openSans(.subheadline, weight: .medium)).hidden()
+                            .overlay {
+                                FASymbol("chevron.right")
+                                    .font(.openSans(.caption2))
+                                    .foregroundStyle(.white.opacity(0.4))
+                                    .fixedSize()
+                            }
                             .fixedSize()
                     }
                     .layoutPriority(1)
@@ -364,8 +351,13 @@ struct EventDetailSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Contact").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
             Text(event.hostSummary).font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
-            Text(event.organizer.department).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
-            Label(event.organizer.campus, symbol: "building.2").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            let department = event.organizer.department.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !department.isEmpty, department.caseInsensitiveCompare(event.hostSummary) != .orderedSame {
+                Text(department).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
+            if !event.organizer.campus.isEmpty {
+                Label(event.organizer.campus, symbol: "building.2").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
             if let source = event.source, !source.contactEmail.isEmpty,
                let url = URL(string: "mailto:\(source.contactEmail)") {
                 Link(source.contactEmail, destination: url)
@@ -413,19 +405,19 @@ struct EventDetailSheet: View {
         return "Source: \(event.calendarBranch.title) · Updated \(source.importedAt). Check the original listing for updates."
     }
     private var registrationIsClosed: Bool {
-        event.authoredDetails == nil && event.calendarBranch == .studentsUnion && !event.ticketAvailability.canRegister
+        event.authoredDetails == nil && !event.ticketAvailability.canRegister
     }
 
     private var registrationButtonTitle: String {
         if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
-        if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
-        if event.calendarBranch != .studentsUnion { return "View event" }
         switch event.ticketAvailability {
         case .closed: return "Registration closed"
         case .soldOut: return "Sold out"
         case .reserved: return "Tickets reserved"
         case .open, .unknown: break
         }
+        if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
+        if event.calendarBranch != .studentsUnion { return "View event" }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
@@ -476,7 +468,7 @@ struct EventDetailSheet: View {
     private var registrationHint: String {
         if addsToCalendar { return "Adds this event to your calendar" }
         switch event.ticketAvailability {
-        case .closed: return "Online sales are currently closed"
+        case .closed: return event.calendarBranch == .studentsUnion ? "Online sales are currently closed" : "Registration for this event has closed"
         case .soldOut: return "Tickets are sold out"
         case .reserved: return "All tickets are reserved"
         case .open, .unknown:

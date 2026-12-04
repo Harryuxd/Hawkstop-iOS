@@ -70,8 +70,7 @@ public struct PointsStreakView: View {
                         .foregroundStyle(HawkstopColors.textSecondary)
 
                     HStack(spacing: 8) {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 26))
+                        HawkCoin(size: 30, relativeTo: .largeTitle)
                             .foregroundStyle(HawkstopColors.laurierGold)
 
                         Text("\(store.totalPoints)")

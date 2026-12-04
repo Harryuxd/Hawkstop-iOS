@@ -16,8 +16,8 @@ struct CommitteeList: View {
                 ForEach(members) { row($0) }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 3), spacing: 20) {
-                        ForEach(members) { row($0).frame(width: 230, alignment: .leading) }
+                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(48), spacing: 14), count: 3), spacing: 20) {
+                        ForEach(members) { row($0).frame(width: 240, alignment: .leading) }
                     }
                     .scrollTargetLayout()
                 }
@@ -29,15 +29,15 @@ struct CommitteeList: View {
     private func row(_ member: OrganizerMember) -> some View {
         HStack(spacing: 12) {
             Text(initials(member.name))
-                .font(.brand(.caption, weight: .bold))
+                .font(.brand(.subheadline, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
+                .frame(width: 42, height: 42)
                 .background(avatarFill, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(member.name).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(primary)
+                Text(member.name).font(.brand(.body, weight: .semibold)).foregroundStyle(primary)
                 if !member.role.isEmpty {
-                    Text(member.role).font(.brand(.caption)).foregroundStyle(secondary)
+                    Text(member.role).font(.brand(.subheadline)).foregroundStyle(secondary)
                 }
             }
             Spacer(minLength: 0)

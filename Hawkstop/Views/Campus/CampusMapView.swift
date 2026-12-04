@@ -6,71 +6,107 @@ struct CampusMapView: View {
     @Environment(EventStore.self) private var events
     @Environment(VenueMapStore.self) private var maps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dismiss) private var dismiss
     @State private var camera: MapCameraPosition = .region(Self.initialRegion)
     @State private var clusterZoom = 14
     @State private var clusters: [MapEventCluster] = []
-    @State private var selectedCluster: MapEventCluster?
-    @State private var pendingEvent: CampusEvent?
+    @State private var clustersArePosters = false
+    @State private var spanMeters: Double = 7000
+    @State private var visibleRect: MKMapRect?
+    @State private var lastRegion: MKCoordinateRegion?
+    @State private var cameraHistory: [MKCoordinateRegion] = []
+    @State private var restoringCamera = false
+    @State private var metrics = MapSheetMetrics()
+    @State private var memo = MapEventsMemo()
+    @State private var campusOpen = false
+    @State private var focusedCluster: MapEventCluster?
+    @State private var eventsOpen = true
+    @State private var detent: PresentationDetent = Self.peekDetent
     @State private var campus = "All"
-    let open: (CampusEvent) -> Void
+    @State private var range = EventDateRange.default
+    @State private var datesOpen = false
+    @State private var freeOnly = false
+    @State private var category: EventCategory?
+    @State private var detailEvent: CampusEvent?
 
     private static var initialRegion: MKCoordinateRegion {
-        MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.473, longitude: -80.528), latitudinalMeters: 7000, longitudinalMeters: 7000)
+        MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.473, longitude: -80.528), latitudinalMeters: initialSpan, longitudinalMeters: initialSpan)
     }
 
-    private var campusEvents: [CampusEvent] {
-        events.index.upcoming.filter {
-            $0.venue.hasPhysicalLocation && (campus == "All" || $0.organizer.campus.localizedCaseInsensitiveContains(campus))
-        }
+    /// `-HawkstopMapSpan 2500` opens the map zoomed in to the poster pins for design review, since a pinch can't be scripted.
+    private static var initialSpan: Double {
+        #if DEBUG
+        let span = UserDefaults.standard.double(forKey: "HawkstopMapSpan")
+        return span > 0 ? span : 7000
+        #else
+        7000
+        #endif
     }
-    private var venues: [CampusVenue] {
-        Dictionary(grouping: campusEvents.map(\.venue), by: \.id)
-            .compactMap { $0.value.first }.sorted { $0.id < $1.id }
+
+    private var filterKey: MapEventsMemo.FilterKey {
+        MapEventsMemo.FilterKey(source: events.index.upcoming, campus: campus, range: range, freeOnly: freeOnly, category: category)
     }
+    private var campusEvents: [CampusEvent] { memo.filtered(filterKey).events }
+    private var venues: [CampusVenue] { memo.filtered(filterKey).venues }
     private var clusterInput: MapClusterInput {
-        MapClusterInput(events: campusEvents, locations: venues.compactMap { venue in
-            guard let coordinate = maps.coordinate(for: venue) else { return nil }
-            return MapVenueLocation(id: venue.id, latitude: coordinate.latitude, longitude: coordinate.longitude)
-        }, zoom: clusterZoom)
+        MapClusterInput(events: campusEvents, locations: memo.locations(filterKey, maps: maps),
+                        zoom: clusterZoom, posters: spanMeters < Self.posterSpan)
+    }
+
+    /// Zoomed out past this many metres across, pins are count badges and dots; closer in they become posters.
+    private static let posterSpan: Double = 6000
+
+    /// The events the bottom sheet lists: a tapped cluster's events, otherwise everything inside the visible map rect.
+    private var sheetEvents: [CampusEvent] {
+        if let focusedCluster { return focusedCluster.events }
+        return memo.visible(filterKey, rect: visibleRect, maps: maps)
     }
 
     var body: some View {
         Map(position: $camera) {
             ForEach(clusters) { cluster in
-                Annotation(cluster.events[0].title, coordinate: cluster.coordinate, anchor: .bottom) {
-                    Button {
-                        if cluster.events.count == 1 { open(cluster.events[0]) }
-                        else { selectedCluster = cluster }
-                    } label: {
-                        MapPosterAnnotation(cluster: cluster).equatable()
+                Annotation(cluster.events[0].title, coordinate: cluster.coordinate, anchor: clustersArePosters ? .bottom : .center) {
+                    Button { tap(cluster) } label: {
+                        if clustersArePosters { MapPosterAnnotation(cluster: cluster).equatable() }
+                        else { MapCountBadge(count: cluster.events.count) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(cluster.events.count == 1 ? cluster.events[0].title : "\(cluster.events[0].title), \(cluster.events.count) events nearby")
-                    .accessibilityHint(cluster.events.count == 1 ? "Opens event details" : "Shows events in this area")
+                    .accessibilityHint(cluster.events.count == 1 ? "Opens event details" : "Lists events in this area")
                 }.annotationTitles(.hidden)
             }
         }
-        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
+        .mapStyle(.standard(pointsOfInterest: .excludingAll, showsTraffic: false))
         .mapControlVisibility(.hidden)
-        .onMapCameraChange(frequency: .onEnd) { context in
-            // A pan keeps the same grid and annotation identities. Regroup only at a new zoom level.
-            let width = context.region.span.longitudeDelta / 360 * MKMapSize.world.width
-            clusterZoom = Int(log2(max(width / 5, 128)).rounded())
-        }
+        .environment(\.colorScheme, .light)
+        .onMapCameraChange(frequency: .onEnd, cameraChanged)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { metrics.mapHeight = $0 }
         .ignoresSafeArea()
-        .overlay(alignment: .top) { topControls }
-        .overlay(alignment: .bottomTrailing) {
-            Button(action: showAll) {
-                Image(systemName: "location.fill").font(.system(size: 22, weight: .semibold))
-                    .frame(width: 38, height: 38)
-            }
-            .hawkstopGlassButton(shape: .circle)
-            .accessibilityLabel("Show all event locations")
-            .padding(.trailing, 20).padding(.bottom, 20)
+        .overlay(alignment: .top) { topChrome }
+        .overlay(alignment: .topLeading) {
+            MapControls(metrics: metrics, canUndo: !cameraHistory.isEmpty, undo: undoCamera, showAll: showAll)
         }
-        .overlay(alignment: .bottomLeading) { mapStatus.padding(.leading, 20).padding(.bottom, 24).padding(.trailing, 90) }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detent)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $eventsOpen) {
+            eventsSheet
+                // Presented from the events sheet: the map can't show a second sheet while this one is up.
+                .sheet(isPresented: $datesOpen) { EventDatesSheet(range: $range) }
+                .sheet(isPresented: $campusOpen) { MapCampusSheet(campus: $campus) }
+                .eventDetailSheet(item: $detailEvent)
+                .presentationDetents([Self.peekDetent, Self.midDetent, .large], selection: $detent)
+                .presentationBackgroundInteraction(.enabled(upThrough: Self.midDetent))
+                .presentationBackground(MapPalette.sheet)
+                .presentationDragIndicator(.visible)
+                .interactiveDismissDisabled()
+        }
+        .sensoryFeedback(.selection, trigger: focusedCluster?.id)
+        .onAppear { eventsOpen = true }
+        .onDisappear { eventsOpen = false }
         .onChange(of: campus) { _, _ in showAll() }
+        .onChange(of: range) { _, _ in focusedCluster = nil }
+        .onChange(of: freeOnly) { _, _ in focusedCluster = nil }
+        .onChange(of: category) { _, _ in focusedCluster = nil }
         .task(id: venues.map(\.id)) {
             guard !Task.isCancelled else { return }
             await maps.preload(venues)
@@ -84,72 +120,183 @@ struct CampusMapView: View {
             let updated = input.makeClusters()
             guard !Task.isCancelled else { return }
             if clusters != updated { clusters = updated }
-        }
-        .sheet(item: $selectedCluster, onDismiss: {
-            if let event = pendingEvent {
-                pendingEvent = nil
-                open(event)
-            }
-        }) { cluster in
-            NavigationStack {
-                List {
-                    ForEach(cluster.events) { event in
-                        EventRow(event: event) {
-                            pendingEvent = event
-                            selectedCluster = nil
-                        }
-                    }
-                }
-                .listStyle(.plain)
-                .navigationTitle("Events nearby").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { selectedCluster = nil } }
-                }
-            }
-            .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            clustersArePosters = input.posters
         }
     }
 
-    private var topControls: some View {
-        HStack(alignment: .top) {
-            Text(campus == "All" ? "Campus events" : campus)
-                .font(.brand(.subheadline, weight: .semibold))
-                .padding(.horizontal, 18).padding(.vertical, 14)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().stroke(.white.opacity(0.5), lineWidth: 1))
-            Spacer()
-            Menu {
-                Picker("Campus", selection: $campus) {
-                    ForEach(["All", "Waterloo", "Brantford", "Milton"], id: \.self) { name in
-                        Text(name == "All" ? "All campuses" : name).tag(name)
-                    }
-                }
-                Button("Show all events on map", systemImage: "arrow.up.left.and.arrow.down.right", action: showAll)
-                if !maps.failures.isEmpty {
-                    Button("Retry unavailable locations", systemImage: "arrow.clockwise") {
-                        Task {
-                            for venue in venues where maps.failures.contains(venue.id) { await maps.load(venue) }
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 22, weight: .medium))
-                    .frame(width: 38, height: 38)
-            }
-            .hawkstopGlassButton(shape: .circle)
-            .accessibilityLabel("Filter map, \(campus == "All" ? "all campuses" : campus)")
-        }.padding(.horizontal, 20).padding(.top, 10)
+    private var statusText: String? {
+        if !maps.loading.isEmpty { return "Finding event locations…" }
+        if campusEvents.isEmpty { return "No events match these filters." }
+        if clusters.isEmpty { return "Event locations are unavailable. Retry from the filter menu." }
+        return nil
     }
 
-    @ViewBuilder private var mapStatus: some View {
-        if !maps.loading.isEmpty {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text("Finding event locations").font(.brand(.caption))
-            }.padding(12).background(.regularMaterial, in: Capsule())
-        } else if campusEvents.isEmpty || clusters.isEmpty {
-            Text(campusEvents.isEmpty ? "No upcoming events for this campus." : "Event locations are unavailable. Retry from the filter menu.")
-                .font(.brand(.caption)).padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    /// Purple campus header, then the filter pills floating on the map. At full height the sheet covers the pills,
+    /// so they move into the sheet's header instead.
+    private var topChrome: some View {
+        VStack(spacing: 0) {
+            header
+            if detent != .large {
+                pills(includesFree: true)
+                    .padding(.top, 8).padding(.bottom, 14)
+                    .background {
+                        Rectangle().fill(.ultraThinMaterial)
+                            .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
+                            .environment(\.colorScheme, .light)
+                            .allowsHitTesting(false)
+                    }
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 11.4) {
+            Button(action: back) {
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back")
+            Button { campusOpen = true } label: {
+                VStack(alignment: .leading, spacing: 1.7) {
+                    HStack(spacing: 3.5) {
+                        Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(MapPalette.headerTitle)
+                    Text("Wilfrid Laurier University")
+                        .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
+                        .foregroundStyle(MapPalette.headerSubtitle)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Location, \(MapCampusSheet.title(for: campus))")
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 19.6).padding(.trailing, 20)
+        .frame(height: 51)
+        .padding(.top, 3).padding(.bottom, 9)
+        .background(HawkstopColors.laurierPurple.ignoresSafeArea(edges: .top))
+    }
+
+    private func pills(includesFree: Bool) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 7.5) {
+                MapFilterMenu(freeOnly: $freeOnly, category: $category, canRetry: !maps.failures.isEmpty,
+                              showAll: showAll, retry: retryFailedVenues)
+                Button { datesOpen = true } label: {
+                    HStack(spacing: 6) {
+                        Text(range.label).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
+                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+                    }
+                    .foregroundStyle(MapPalette.ink)
+                    .padding(.horizontal, 12.5)
+                    .modifier(MapPillShape())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dates, \(range.label)")
+                if includesFree {
+                    MapFilterPill(title: countedTitle("Free", selected: freeOnly), isSelected: freeOnly) { freeOnly.toggle() }
+                }
+                ForEach(EventCategory.allCases) { item in
+                    MapFilterPill(title: countedTitle(item.rawValue, selected: category == item), icon: item.faIcon, tint: item.tint, isSelected: category == item) {
+                        category = category == item ? nil : item
+                    }
+                }
+            }
+            .shadow(color: .black.opacity(includesFree ? 0.1 : 0), radius: 5, y: 1)
+            .padding(.horizontal, 19.5).padding(.vertical, 4)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    /// A selected filter shows how many events it leaves, e.g. "Shopping (4)".
+    private func countedTitle(_ title: String, selected: Bool) -> String {
+        selected ? "\(title) (\(campusEvents.count))" : title
+    }
+
+    /// The low resting height shows the handle and the first row.
+    private static let peekDetent = PresentationDetent.height(122)
+    private static let midDetent = PresentationDetent.fraction(0.44)
+
+    private var eventsSheet: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16.2) {
+                if !maps.loading.isEmpty && sheetEvents.isEmpty {
+                    ForEach(0..<3, id: \.self) { _ in MapRowSkeleton() }
+                } else if sheetEvents.isEmpty {
+                    AppEmptyState(title: "Nothing On The Map",
+                                  message: statusText ?? "No events in this part of the map. Zoom out or move the map to see more.",
+                                  icon: .map, compact: true)
+                } else {
+                    ForEach(sheetEvents) { event in MapEventRow(event: event) { detailEvent = event } }
+                    if !maps.loading.isEmpty { MapRowSkeleton() }
+                }
+            }
+            .padding(.horizontal, 19.6).padding(.top, detent == .large ? 10 : 26).padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if detent == .large {
+                pills(includesFree: false).padding(.top, 18).background(MapPalette.sheet)
+            }
+        }
+        // Written every frame of a sheet drag; only `MapControls` reads it, so the map itself isn't re-rendered.
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { metrics.top = $0 }
+        .environment(\.colorScheme, .light)
+    }
+
+    private func tap(_ cluster: MapEventCluster) {
+        eventsOpen = true
+        if cluster.events.count == 1 { detailEvent = cluster.events[0]; return }
+        focusedCluster = cluster
+        if detent == Self.peekDetent {
+            if reduceMotion { detent = Self.midDetent } else { withAnimation(.snappy) { detent = Self.midDetent } }
+        }
+    }
+
+    /// A user pan or zoom drops a tapped cluster's focus and is remembered for undo.
+    private func cameraChanged(_ context: MapCameraUpdateContext) {
+        if let lastRegion, !restoringCamera {
+            cameraHistory.append(lastRegion)
+            if cameraHistory.count > 20 { cameraHistory.removeFirst() }
+            focusedCluster = nil
+        }
+        restoringCamera = false
+        lastRegion = context.region
+        visibleRect = context.rect
+        spanMeters = context.region.span.longitudeDelta * 111_320 * cos(context.region.center.latitude * .pi / 180)
+        // A pan keeps the same grid and annotation identities. Regroup only at a new zoom level. Badges are small,
+        // so zoomed out the grid is finer than for posters.
+        let width = context.region.span.longitudeDelta / 360 * MKMapSize.world.width
+        let columns: Double = spanMeters < Self.posterSpan ? 5 : 9
+        clusterZoom = Int(log2(max(width / columns, 128)).rounded())
+    }
+
+    private func undoCamera() {
+        guard let previous = cameraHistory.popLast() else { return }
+        restoringCamera = true
+        move(to: .region(previous))
+    }
+
+    private func retryFailedVenues() {
+        Task { for venue in venues where maps.failures.contains(venue.id) { await maps.load(venue) } }
+    }
+
+    private func move(to target: MapCameraPosition) {
+        if reduceMotion { camera = target }
+        else { withAnimation(.easeInOut(duration: 0.35)) { camera = target } }
+    }
+
+    /// The events sheet is presented over the navigation stack, so it has to close before the map pops.
+    private func back() {
+        eventsOpen = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            dismiss()
         }
     }
 
@@ -163,8 +310,124 @@ struct CampusMapView: View {
         else {
             target = .rect(bounds.insetBy(dx: -max(bounds.width * 0.2, 2000), dy: -max(bounds.height * 0.2, 2000)))
         }
-        if reduceMotion { camera = target }
-        else { withAnimation(.easeInOut(duration: 0.35)) { camera = target } }
+        move(to: target)
+    }
+
+    static func isFree(_ event: CampusEvent) -> Bool {
+        let price = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return price.isEmpty || price.contains("free") || price == "$0" || price == "$0.00"
+    }
+}
+
+/// The sheet's top edge and the map's height, kept out of `CampusMapView`'s own state.
+@MainActor @Observable
+private final class MapSheetMetrics {
+    var top: CGFloat = 0
+    var mapHeight: CGFloat = 0
+}
+
+/// Undo and show-all ride just above the sheet's top edge, and fade out once the sheet rises past its low height.
+private struct MapControls: View {
+    let metrics: MapSheetMetrics
+    let canUndo: Bool
+    let undo: () -> Void
+    let showAll: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shown = metrics.top > 0 && metrics.top > metrics.mapHeight - 230
+        HStack {
+            button("arrow.uturn.backward", size: 15, label: "Undo map move", enabled: canUndo, action: undo)
+            Spacer()
+            button("location.fill", size: 16, label: "Show all event locations", enabled: true, action: showAll)
+        }
+        .padding(.horizontal, 16)
+        .offset(y: metrics.top - 40 - 12)
+        .opacity(shown ? 1 : 0)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: shown)
+        .ignoresSafeArea()
+    }
+
+    private func button(_ symbol: String, size: CGFloat, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: size, weight: .semibold))
+                .foregroundStyle(enabled ? MapPalette.ink : MapPalette.muted)
+                .frame(width: 40, height: 40)
+                .background(.white, in: Circle())
+                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Caches the filtered feed, its venue coordinates and the sheet's list. Body passes that change none of their
+/// inputs (most of them) then skip refiltering every upcoming event. Array comparisons are cheap here because an
+/// unchanged feed shares storage with the cached copy.
+@MainActor
+private final class MapEventsMemo {
+    struct FilterKey: Equatable {
+        let source: [CampusEvent]
+        let campus: String
+        let range: EventDateRange
+        let freeOnly: Bool
+        let category: EventCategory?
+    }
+
+    private var key: FilterKey?
+    private var generation = 0
+    private var result: (events: [CampusEvent], venues: [CampusVenue]) = ([], [])
+    private var locationsKey: (generation: Int, resolved: Int)?
+    private var locationsResult: [MapVenueLocation] = []
+    private var visibleKey: (generation: Int, resolved: Int, rect: [Double]?)?
+    private var visibleResult: [CampusEvent] = []
+
+    func filtered(_ key: FilterKey) -> (events: [CampusEvent], venues: [CampusVenue]) {
+        guard key != self.key else { return result }
+        self.key = key
+        generation += 1
+        let events = key.source.filter { event in
+            event.venue.hasPhysicalLocation
+                && (key.campus == "All" || event.organizer.campus.localizedCaseInsensitiveContains(key.campus))
+                && key.range.contains(event.startDate)
+                && (!key.freeOnly || CampusMapView.isFree(event))
+                && (key.category.map { event.categories.contains($0) } ?? true)
+        }
+        let venues = Dictionary(grouping: events.map(\.venue), by: \.id)
+            .compactMap { $0.value.first }.sorted { $0.id < $1.id }
+        result = (events, venues)
+        return result
+    }
+
+    func locations(_ key: FilterKey, maps: VenueMapStore) -> [MapVenueLocation] {
+        let venues = filtered(key).venues
+        let resolved = maps.items.count
+        if let locationsKey, locationsKey.generation == generation, locationsKey.resolved == resolved { return locationsResult }
+        locationsKey = (generation, resolved)
+        locationsResult = venues.compactMap { venue in
+            guard let coordinate = maps.coordinate(for: venue) else { return nil }
+            return MapVenueLocation(id: venue.id, latitude: coordinate.latitude, longitude: coordinate.longitude)
+        }
+        return locationsResult
+    }
+
+    /// Events inside the visible map rect, soonest first.
+    func visible(_ key: FilterKey, rect: MKMapRect?, maps: VenueMapStore) -> [CampusEvent] {
+        let events = filtered(key).events
+        let resolved = maps.items.count
+        let rectKey = rect.map { [$0.origin.x, $0.origin.y, $0.size.width, $0.size.height] }
+        if let visibleKey, visibleKey.generation == generation, visibleKey.resolved == resolved, visibleKey.rect == rectKey {
+            return visibleResult
+        }
+        visibleKey = (generation, resolved, rectKey)
+        let ids = Set(locations(key, maps: maps).filter { location in
+            guard let rect else { return true }
+            return rect.contains(MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)))
+        }.map(\.id))
+        visibleResult = events.filter { ids.contains($0.venue.id) }
+            .sorted { $0.startDate == $1.startDate ? $0.id < $1.id : $0.startDate < $1.startDate }
+        return visibleResult
     }
 }
 
@@ -178,6 +441,7 @@ private struct MapClusterInput: Hashable {
     let events: [CampusEvent]
     let locations: [MapVenueLocation]
     let zoom: Int
+    let posters: Bool
 
     func makeClusters() -> [MapEventCluster] {
         let locationsByID = Dictionary(uniqueKeysWithValues: locations.map { ($0.id, $0) })
@@ -186,12 +450,28 @@ private struct MapClusterInput: Hashable {
             guard let location = locationsByID[event.venue.id] else { return nil }
             return (event, MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)))
         }
-        return Dictionary(grouping: located) { _, point in
+        func centroid(_ items: [(CampusEvent, MKMapPoint)]) -> MKMapPoint {
+            MKMapPoint(x: items.map { $0.1.x }.reduce(0, +) / Double(items.count),
+                       y: items.map { $0.1.y }.reduce(0, +) / Double(items.count))
+        }
+        let cells = Dictionary(grouping: located) { _, point in
             "\(zoom):\(Int(floor(point.x / cellSize))):\(Int(floor(point.y / cellSize)))"
-        }.map { key, items in
-            let point = MKMapPoint(x: items.map { $0.1.x }.reduce(0, +) / Double(items.count),
-                                   y: items.map { $0.1.y }.reduce(0, +) / Double(items.count))
-            return MapEventCluster(id: key, events: items.map { $0.0 }.sorted {
+        }.sorted { $0.key < $1.key }
+        // Pins in neighbouring cells can sit almost on top of each other, so those are merged too.
+        // Poster labels are wider than a cell, so posters need more room than badges.
+        let gap = cellSize * (posters ? 1.4 : 1)
+        var groups: [(key: String, items: [(CampusEvent, MKMapPoint)], center: MKMapPoint)] = []
+        for (key, items) in cells {
+            let center = centroid(items)
+            if let index = groups.firstIndex(where: { abs($0.center.x - center.x) < gap && abs($0.center.y - center.y) < gap }) {
+                groups[index].items += items
+                groups[index].center = centroid(groups[index].items)
+            } else {
+                groups.append((key, items, center))
+            }
+        }
+        return groups.map { key, items, point in
+            MapEventCluster(id: key, events: items.map { $0.0 }.sorted {
                 $0.startDate == $1.startDate ? $0.id < $1.id : $0.startDate < $1.startDate
             }, coordinate: point.coordinate)
         }.sorted { $0.id < $1.id }
@@ -209,51 +489,270 @@ private struct MapEventCluster: Identifiable, Equatable {
     }
 }
 
+/// A venue's posters with the first event's title under them. Extra events peek out from behind the front poster.
 private struct MapPosterAnnotation: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.cluster == rhs.cluster }
     let cluster: MapEventCluster
-    @ScaledMetric(relativeTo: .caption) private var posterSize = 44.0
+    @ScaledMetric(relativeTo: .caption) private var posterSize = 38.0
     private var stacked: Bool { cluster.events.count > 1 }
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 4) {
             ZStack {
                 ForEach(Array(cluster.events.prefix(3).enumerated()), id: \.element.id) { index, event in
                     EventPoster(event: event, maxPixelSize: 160)
                         .frame(width: posterSize, height: posterSize)
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
-                        .padding(2.5).background(.white, in: RoundedRectangle(cornerRadius: 11))
-                        .rotationEffect(.degrees(rotation(index)))
-                        .offset(x: horizontalOffset(index), y: stacked && index == 0 ? -10 : 0)
-                        .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
-                        .zIndex(Double(index))
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .padding(2.5).background(.white, in: RoundedRectangle(cornerRadius: 11.5, style: .continuous))
+                        .rotationEffect(.degrees(index == 1 ? 8 : index == 2 ? -8 : 0))
+                        .offset(x: index == 1 ? 8 : index == 2 ? -8 : 0, y: index == 0 ? 0 : -4)
+                        .shadow(color: .black.opacity(0.16), radius: 4, y: 2)
+                        .zIndex(Double(-index))
                 }
-            }.frame(width: stacked ? posterSize + 34 : posterSize + 5, height: stacked ? posterSize + 18 : posterSize + 5)
+            }.frame(width: posterSize + (stacked ? 24 : 5), height: posterSize + (stacked ? 10 : 5))
             VStack(spacing: 1) {
-                Text(cluster.events[0].title).lineLimit(2)
+                Text(cluster.events[0].title).font(.openSans(size: 12.5, weight: .semibold, relativeTo: .caption)).lineLimit(2)
                 if stacked {
-                    Text("+\(cluster.events.count - 1) more")
-                } else {
-                    Text(cluster.events[0].startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
-                        .lineLimit(1)
+                    Text("+\(cluster.events.count - 1) more").font(.openSans(size: 11.5, weight: .medium, relativeTo: .caption2))
                 }
             }
-            .font(.brand(.caption2, weight: .semibold))
-            .foregroundStyle(.primary)
+            .foregroundStyle(MapPalette.ink)
             .multilineTextAlignment(.center)
-            .shadow(color: Color(uiColor: .systemBackground), radius: 1)
-            .shadow(color: Color(uiColor: .systemBackground), radius: 2)
-            .frame(width: 125)
+            .shadow(color: .white, radius: 1)
+            .shadow(color: .white, radius: 2)
+            .frame(width: 112)
         }
         .accessibilityElement(children: .ignore)
     }
+}
 
-    private func rotation(_ index: Int) -> Double {
-        guard stacked else { return 0 }
-        return index == 0 ? -3 : index == 1 ? -10 : 9
+/// Zoomed out: a black count disc for a cluster, a small dot for a single event.
+private struct MapCountBadge: View {
+    let count: Int
+
+    var body: some View {
+        Group {
+            if count == 1 {
+                Circle().fill(MapPalette.ink).frame(width: 9, height: 9)
+                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
+            } else {
+                Text("\(count)").font(.openSans(size: 13.5, weight: .semibold, relativeTo: .caption)).monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6).frame(minWidth: 26, minHeight: 26)
+                    .background(Capsule().fill(MapPalette.ink))
+                    .overlay(Capsule().stroke(.white, lineWidth: 1.2))
+            }
+        }
+        .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+        .frame(minWidth: 36, minHeight: 36)
+        .contentShape(Rectangle())
     }
-    private func horizontalOffset(_ index: Int) -> CGFloat {
-        guard stacked else { return 0 }
-        return index == 0 ? 0 : index == 1 ? -15 : 15
+}
+
+/// The map's sheet and pills are designed light-only, matching the calendar's day card.
+private enum MapPalette {
+    static let sheet = Color(hex: 0xFDFDFD)
+    static let ink = Color(hex: 0x1C1C1C)
+    static let meta = Color(hex: 0x68645F)
+    static let muted = Color(hex: 0xC7C7CC)
+    static let pillStroke = Color(hex: 0xE8E8E8)
+    static let skeleton = Color(hex: 0xEFEFEF)
+    static let headerTitle = Color(hex: 0xE3E3E3)
+    static let headerSubtitle = Color(hex: 0xA4A4A4)
+}
+
+private struct MapPillShape: ViewModifier {
+    var isSelected = false
+    func body(content: Content) -> some View {
+        content
+            .frame(height: 32)
+            .background(isSelected ? MapPalette.ink : MapPalette.sheet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(isSelected ? MapPalette.ink : MapPalette.pillStroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct MapFilterPill: View {
+    let title: String
+    var icon: FontAwesomeIcon?
+    var tint: Color = MapPalette.ink
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
+                Text(title).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
+                    .foregroundStyle(isSelected ? .white : MapPalette.ink)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 11)
+            .modifier(MapPillShape(isSelected: isSelected))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: isSelected)
+    }
+}
+
+/// The sliders pill: price and category filters, plus map actions.
+private struct MapFilterMenu: View {
+    @Binding var freeOnly: Bool
+    @Binding var category: EventCategory?
+    let canRetry: Bool
+    let showAll: () -> Void
+    let retry: () -> Void
+    private var isFiltering: Bool { freeOnly || category != nil }
+
+    var body: some View {
+        Menu {
+            Toggle("Free only", isOn: $freeOnly)
+            Picker("Category", selection: $category) {
+                Text("All categories").tag(EventCategory?.none)
+                ForEach(EventCategory.allCases) { Text($0.rawValue).tag(Optional($0)) }
+            }
+            Button("Show all events on map", systemImage: "arrow.up.left.and.arrow.down.right", action: showAll)
+            if canRetry { Button("Retry unavailable locations", systemImage: "arrow.clockwise", action: retry) }
+            if isFiltering {
+                Button("Clear filters", role: .destructive) { freeOnly = false; category = nil }
+            }
+        } label: {
+            Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isFiltering ? .white : MapPalette.ink)
+                .frame(width: 40)
+                .modifier(MapPillShape(isSelected: isFiltering))
+        }
+        .accessibilityLabel(isFiltering ? "Filters, active" : "Filters")
+    }
+}
+
+/// Poster, title, then a time · attendance · place line (the calendar row without its host line).
+private struct MapEventRow: View {
+    let event: CampusEvent
+    let open: () -> Void
+
+    private var timeText: String {
+        if event.isAllDay { return "All day" }
+        if event.isTimeTBA { return "Time TBA" }
+        let time = event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
+        if Calendar.current.isDateInToday(event.startDate) { return "Today, " + time }
+        if Calendar.current.isDateInTomorrow(event.startDate) { return "Tomorrow, " + time }
+        return event.startDate.formatted(.dateTime.weekday(.abbreviated)) + ", " + time
+    }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                EventPoster(event: event)
+                    .frame(width: 71, height: 71)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(event.title)
+                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                        .foregroundStyle(MapPalette.ink)
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                    metaLine
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var metaLine: some View {
+        HStack(spacing: 3.5) {
+            FAIcon(.calendar, size: 11, color: MapPalette.meta).frame(width: 12, height: 12)
+            Text(timeText).layoutPriority(1)
+            if event.attendeeCount > 0 {
+                Text("·")
+                Image(systemName: "flame.fill").font(.system(size: 10))
+                Text("\(event.attendeeCount)")
+            }
+            if !event.shortPlace.isEmpty {
+                Text("·")
+                Image(systemName: "location.fill").font(.system(size: 9))
+                Text(event.shortPlace)
+            }
+        }
+        .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+        .foregroundStyle(MapPalette.meta)
+        .lineLimit(1)
+    }
+}
+
+private struct MapRowSkeleton: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(MapPalette.skeleton).frame(width: 71, height: 71)
+            VStack(alignment: .leading, spacing: 9) {
+                Capsule().fill(MapPalette.skeleton).frame(height: 13).frame(maxWidth: 230)
+                Capsule().fill(MapPalette.skeleton).frame(width: 130, height: 11)
+            }
+        }
+        .shimmering()
+        .accessibilityElement().accessibilityLabel("Loading events")
+    }
+}
+
+/// The Location picker (after IRL): a radio list of campuses that applies on tap.
+private struct MapCampusSheet: View {
+    @Binding var campus: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 320
+
+    static let options = ["All", "Waterloo", "Brantford", "Milton"]
+    static func title(for campus: String) -> String { campus == "All" ? "All campuses" : campus }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Text("Location").font(.openSans(size: 17, weight: .semibold, relativeTo: .headline)).foregroundStyle(MapPalette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(MapPalette.ink)
+                            .frame(width: 38, height: 38)
+                            .overlay(Circle().stroke(MapPalette.pillStroke, lineWidth: 1))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+                    Spacer()
+                }
+            }
+            .padding(.bottom, 12)
+            ForEach(Self.options, id: \.self) { option in
+                let selected = campus == option
+                Button {
+                    campus = option
+                    dismiss()
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: option == "All" ? "location.fill" : "mappin.and.ellipse")
+                            .font(.system(size: 15, weight: .semibold)).frame(width: 22)
+                        Text(Self.title(for: option)).font(.openSans(size: 15, weight: .medium, relativeTo: .body))
+                        Spacer()
+                        Circle().stroke(selected ? MapPalette.ink : MapPalette.muted, lineWidth: 1.5)
+                            .frame(width: 20, height: 20)
+                            .overlay { if selected { Circle().fill(MapPalette.ink).frame(width: 10, height: 10) } }
+                    }
+                    .foregroundStyle(MapPalette.ink)
+                    .frame(height: 49)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 12)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(MapPalette.sheet)
+        .environment(\.colorScheme, .light)
+        .sensoryFeedback(.selection, trigger: campus)
     }
 }
