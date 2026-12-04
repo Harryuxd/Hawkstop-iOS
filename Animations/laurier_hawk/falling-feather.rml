@@ -1,0 +1,15 @@
+<Rive version="1" kind="fragment">
+  <ComponentAsset artboardId="3:2" name="Loose golden feather"/>
+  <Artboard x="1300" y="0" width="16" height="30" name="GoldenFeather" id="3:2" styleId="3:5" isComponent="true">
+    <LayoutComponentStyle name="Feather component style" id="3:5"/>
+    <Shape name="Quill and barbs">
+      <PointsPath><StraightVertex x="8" y="5"/><StraightVertex x="8" y="29"/></PointsPath>
+      <PointsPath><StraightVertex x="8" y="12"/><StraightVertex x="4.5" y="8"/></PointsPath>
+      <PointsPath><StraightVertex x="8" y="16"/><StraightVertex x="11.5" y="12"/></PointsPath>
+      <PointsPath><StraightVertex x="8" y="20"/><StraightVertex x="4.5" y="16"/></PointsPath>
+      <Stroke thickness="0.7" cap="round"><SolidColor colorValue="FFB2760B"/></Stroke>
+    </Shape>
+    <Shape x="6.7" y="11.5" rotation="0.12" name="Gold highlight"><Ellipse width="3.2" height="15"/><Fill><SolidColor colorValue="FFFFE477"/></Fill></Shape>
+    <Shape x="8" y="13" rotation="0.12" name="Feather vane"><Ellipse width="8" height="22"/><Fill><SolidColor colorValue="FFF7BD38"/></Fill><Stroke thickness="0.55"><SolidColor colorValue="FFCA8C15"/></Stroke></Shape>
+  </Artboard>
+</Rive>
