@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F0AA52D656A3D75867F784B /* HawkstopKit in Frameworks */ = {isa = PBXBuildFile; productRef = 38A007151ABE87CC01A5B6E9 /* HawkstopKit */; };
+		5E3D6CE930C474EB00592D37 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = B81E22BB0000000000000001 /* Lottie */; };
 		A72E11AA0000000000000001 /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A72E11AA0000000000000002 /* RiveRuntime */; };
 /* End PBXBuildFile section */
 
@@ -24,6 +25,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5E3D6CE930C474EB00592D37 /* Lottie in Frameworks */,
 				4F0AA52D656A3D75867F784B /* HawkstopKit in Frameworks */,
 				A72E11AA0000000000000001 /* RiveRuntime in Frameworks */,
 			);
@@ -226,7 +228,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Hawkstop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
@@ -256,7 +258,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Hawkstop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
