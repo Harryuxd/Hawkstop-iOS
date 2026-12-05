@@ -40,7 +40,7 @@ struct ResidenceProgramsSection: View {
                             }
                             .padding(.vertical, 2)
                         }
-                        .scrollClipDisabled()
+                        .edgeToEdgeRow()
                     }
                 }
             }

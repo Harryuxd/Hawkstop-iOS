@@ -47,14 +47,17 @@ final class EventStore {
     @ObservationIgnored private let notifications = EventNotifications()
     private(set) var toast: AppToast?
     private(set) var contentError: String?
-    private var directoryProfiles: [OrganizerProfile] = []
-    private(set) var organizerProfiles: [String: RubricOrganizerPage] = [:]
+    private var directoryProfiles: [OrganizerProfile] = [] { didSet { rebuildDirectory() } }
+    private(set) var organizerProfiles: [String: RubricOrganizerPage] = [:] { didSet { rebuildDirectory() } }
     private(set) var loadingOrganizerIDs: Set<String> = []
     private(set) var organizerErrors: [String: String] = [:]
     @ObservationIgnored private let organizerCache = OrganizerCacheWriter()
 
     /// The directory includes organizers with no upcoming events. Profiles and event-derived fallbacks share stable IDs.
-    var organizerDirectory: [OrganizerProfile] {
+    /// Stored rather than computed: it walks every event host and sorts, and profile pages read it many times per frame.
+    private(set) var organizerDirectory: [OrganizerProfile] = []
+
+    private func rebuildDirectory() {
         var profiles = Dictionary(directoryProfiles.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
         for page in organizerProfiles.values { profiles[page.profile.id] = page.profile }
         for event in events {
@@ -64,7 +67,7 @@ final class EventStore {
                 profiles[host.id] = OrganizerProfile(organizer: host.organizer, logoURL: host.logoURL, sourceURL: source)
             }
         }
-        return profiles.values.filter { campus.includes($0.organizer) }.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
+        organizerDirectory = profiles.values.filter { campus.includes($0.organizer) }.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
     }
     private(set) var savedIDs: Set<String>
     /// Last-known copy of each saved event, so past saves stay in the archive after they leave the live feed.
@@ -177,12 +180,15 @@ final class EventStore {
     /// Sources load in parallel and each one is shown as soon as it arrives; one unavailable source never clears another.
     func refresh(for date: Date = .now, force: Bool = false) async {
         guard !isRefreshing else { return }
-        isRefreshing = true
-        defer { isRefreshing = false }
         let calendar = Self.torontoCalendar
         let months = (-1..<3).map { calendar.date(byAdding: .month, value: $0, to: date)! }
         let loadGeneral = force || generalRefreshedAt.map { Date.now.timeIntervalSince($0) > 900 } != false
         let loadUnion = force || unionRefreshedAt.map { Date.now.timeIntervalSince($0) > 900 } != false
+        // Screens call this on every appearance. When every source is fresh, return before touching
+        // `isRefreshing`, which every loading state observes and would redraw them all for nothing.
+        guard loadGeneral || loadUnion || postsAreStale(force: force) || !staleMonths(months, force: force).isEmpty else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
         let errors = await load(general: loadGeneral, union: loadUnion, months: months, force: force)
         refreshError = errors.isEmpty ? nil : "Couldn’t refresh " + errors.sorted().joined(separator: " and ") + ". Showing available events."
         await saveCounts.backfill(saved: savedIDs)
@@ -204,14 +210,23 @@ final class EventStore {
         _ = await load(general: false, union: false, months: months, force: false)
     }
 
-    private func load(general: Bool, union: Bool, months: [Date], force: Bool) async -> Set<String> {
+    private func staleMonths(_ months: [Date], force: Bool) -> [(Date, String)] {
         let calendar = Self.torontoCalendar
-        let staleMonths = months.compactMap { month -> (Date, String)? in
+        return months.compactMap { month -> (Date, String)? in
             let key = "\(calendar.component(.year, from: month))-\(calendar.component(.month, from: month))"
             return force || refreshedMonths[key].map({ Date.now.timeIntervalSince($0) > 900 }) != false ? (month, key) : nil
         }
+    }
+
+    private func postsAreStale(force: Bool) -> Bool {
+        force || postsRefreshedAt.map { Date.now.timeIntervalSince($0) > 300 } != false
+    }
+
+    private func load(general: Bool, union: Bool, months: [Date], force: Bool) async -> Set<String> {
+        let calendar = Self.torontoCalendar
+        let staleMonths = staleMonths(months, force: force)
         var errors = Set<String>()
-        let loadPosts = force || postsRefreshedAt.map { Date.now.timeIntervalSince($0) > 300 } != false
+        let loadPosts = postsAreStale(force: force)
         await withTaskGroup(of: SourceResult.self) { group in
             if loadPosts {
                 let appKey = PushRegistration.appKey
@@ -554,6 +569,7 @@ final class EventStore {
         events = campus == .all ? allEvents : allEvents.filter { campus.includes($0) }
         index = EventIndex(events)
         fixtures = allEvents.filter { $0.athletics != nil }
+        rebuildDirectory()
     }
 
     var savedEvents: [CampusEvent] { events.filter { savedIDs.contains($0.id) } }

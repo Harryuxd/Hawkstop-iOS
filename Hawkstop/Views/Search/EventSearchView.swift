@@ -31,7 +31,9 @@ struct EventSearchContent: View {
                         }
                     }
                 }.padding(.vertical, 6)
-            }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
             if !organizers.isEmpty {
                 Section("Campus Organizers") {
                     ForEach(organizers, id: \.organizer.id) { profile in

@@ -2,41 +2,64 @@ import SwiftUI
 import HawkstopKit
 
 /// Purple header with the campus row and a paging week strip, over a light day-list card (Figma: Hawkstop-MVP 15058:1138).
+/// Given a branch, it becomes that branch's calendar: only its events, its colour, and a branch header under the nav bar.
 struct EventCalendarView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     @State private var scope: CalendarScope = .day
-    @State private var sort: CalendarSort = .time
-    @State private var freeOnly = false
-    @State private var category: EventCategory?
+    @State private var filters = CalendarFilters()
+    @State private var filterSheetOpen = false
     @State private var revealStart: Date?
+    var branch: CampusBranch?
     let open: (CampusEvent) -> Void
+
+    private var headerColor: Color { branch?.calendarColor ?? HawkstopColors.header }
 
     private func events(for page: Date) -> [CampusEvent] {
         var seen = Set<String>()
-        var events = scope.days(for: page).flatMap { store.index.events(on: $0) }.filter { seen.insert($0.id).inserted }
-        if freeOnly { events = events.filter(Self.isFree) }
-        if let category { events = events.filter { $0.categories.contains(category) } }
-        return events.sorted(by: sort.ordering)
+        let raw = scope.days(for: page)
+            .flatMap { store.index.events(on: $0) }
+            .filter { seen.insert($0.id).inserted }
+            .filter { branch == nil || $0.calendarBranch == branch }
+            .filter { filters.matches($0) }
+        return filters.sorted(raw, in: store)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 9) {
-                CalendarHeader(selectedDate: $selectedDate, scope: $scope)
+                if let branch {
+                    BranchCalendarHeader(branch: branch, selectedDate: $selectedDate, scope: $scope)
+                } else {
+                    CalendarHeader(selectedDate: $selectedDate, scope: $scope)
+                }
                 CalendarWeekStrip(selectedDate: $selectedDate, scope: $scope)
             }
             .padding(.bottom, Self.stripGap)
-            .background(HawkstopColors.header.padding(.bottom, -(56 + Self.monthInset)).ignoresSafeArea(edges: .top))
+            .background(headerColor.padding(.bottom, -(56 + Self.monthInset)).ignoresSafeArea(edges: .top))
 
             CalendarSheetStack(monthInset: Self.monthInset, monthOverlap: Self.stripGap + Self.stripHeight, sheet: sheet) { close in
-                CalendarMonthPager(selectedDate: $selectedDate, scope: $scope, rowHeight: Self.monthRowHeight, picked: close)
+                CalendarMonthPager(selectedDate: $selectedDate, scope: $scope, rowHeight: Self.monthRowHeight,
+                                   background: headerColor, picked: close)
             }
             .padding(.bottom, RootTabView.tabBarHeight)
         }
-        .background(Color.black.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        // A branch calendar keeps its nav bar (for the back button and swipe), so the header colour is painted
+        // up under it here; the header's own background stops at the bar.
+        .background {
+            VStack(spacing: 0) {
+                if branch != nil { headerColor.frame(height: 320) }
+                Color.black
+            }
+            .ignoresSafeArea()
+        }
+        .toolbar(branch == nil ? .hidden : .visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .sheet(isPresented: $filterSheetOpen) {
+            CalendarFilterSheet(filters: $filters)
+        }
         .task(id: selectedDate) { await store.refresh(for: selectedDate) }
     }
 
@@ -100,15 +123,18 @@ struct EventCalendarView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 7.5) {
                 Group {
-                    CalendarFilterMenu(freeOnly: $freeOnly, category: $category)
-                    CalendarSortMenu(sort: $sort)
+                    CalendarFilterButton(isFiltering: filters.isFiltering) { filterSheetOpen = true }
+                    CalendarSortMenu(sort: $filters.sort)
                 }
                 .modifier(CalendarReveal(start: revealStart, delay: 0.08))
-                CalendarFilterPill(title: "Free", isSelected: freeOnly) { freeOnly.toggle() }
-                    .modifier(CalendarReveal(start: revealStart, delay: 0.15))
+                CalendarFilterPill(title: "Free", isSelected: filters.prices.contains(.free)) {
+                    if filters.prices.contains(.free) { filters.prices.remove(.free) }
+                    else { filters.prices.insert(.free) }
+                }
+                .modifier(CalendarReveal(start: revealStart, delay: 0.15))
                 ForEach(Array(EventCategory.allCases.enumerated()), id: \.element.id) { index, item in
-                    CalendarFilterPill(title: item.rawValue, icon: item.faIcon, tint: item.tint, isSelected: category == item) {
-                        category = category == item ? nil : item
+                    CalendarFilterPill(title: item.rawValue, icon: item.faIcon, tint: item.tint, isSelected: filters.isCategorySelected(item)) {
+                        filters.toggleCategory(item)
                     }
                     .modifier(CalendarReveal(start: revealStart, delay: 0.19 + 0.04 * Double(min(index, 3))))
                 }
@@ -142,20 +168,71 @@ struct EventCalendarView: View {
                             .modifier(CalendarReveal(start: revealStart, delay: 0.22 + 0.065 * Double(min(index, 7))))
                     }
                 }
-                .padding(.horizontal, 19.6).padding(.bottom, 24)
+                // A branch calendar's floating layout switch sits over the list's end.
+                .padding(.horizontal, 19.6).padding(.bottom, branch == nil ? 24 : 84)
             }
             .refreshable { await store.refresh(for: day, force: true) }
         }
     }
 
     private var emptyMessage: String {
-        if freeOnly || category != nil { return "No events match these filters on this day. Try clearing a filter." }
+        let noun = branch == .athletics ? "games" : "events"
+        if filters.isFiltering { return "No \(noun) match these filters on this day. Try clearing a filter." }
+        if let branch { return "\(branch.calendarName) has no \(noun) listed for this date." }
         return "There are no events listed for this date."
     }
+}
 
-    private static func isFree(_ event: CampusEvent) -> Bool {
-        let price = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return price.isEmpty || price.contains("free") || price == "$0" || price == "$0.00"
+extension CampusBranch {
+    /// The header colour of the branch's calendar.
+    var calendarColor: Color { self == .studentsUnion ? HawkstopColors.studentsUnion : HawkstopColors.header }
+    /// The branch's name without the "Events" suffix some titles carry, for running copy.
+    var calendarName: String {
+        switch self {
+        case .studentsUnion: "The Students’ Union"
+        case .locus: "LOCUS / FYLP"
+        default: title
+        }
+    }
+}
+
+/// The branch mark and name where the campus picker sits, with the same date-range menu and a link out to
+/// the branch's official calendar.
+private struct BranchCalendarHeader: View {
+    @Environment(EventStore.self) private var store
+    let branch: CampusBranch
+    @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
+
+    private var upcomingCount: Int {
+        store.index.upcoming.lazy.filter { $0.calendarBranch == branch }.count
+    }
+
+    var body: some View {
+        HStack(spacing: 11.4) {
+            CampusBranchMark(branch: branch, size: 40).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1.7) {
+                Text(branch.calendarName).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
+                    .foregroundStyle(CalendarPalette.headerTitle).lineLimit(1)
+                Text("\(upcomingCount) upcoming \(branch == .athletics ? "games" : "events")")
+                    .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
+                    .foregroundStyle(CalendarPalette.headerSubtitle)
+                    .contentTransition(.numericText())
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            CalendarRangeMenu(selectedDate: $selectedDate, scope: $scope)
+            Link(destination: branch.website) {
+                Image(systemName: "arrow.up.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .accessibilityLabel("Official \(branch.calendarName) calendar")
+            .accessibilityHint("Opens the website")
+        }
+        .padding(.leading, 19.6).padding(.trailing, 20)
+        .frame(height: 51)
+        .padding(.top, 3)
     }
 }
 
@@ -194,17 +271,6 @@ private struct CalendarReveal: ViewModifier {
     }
 }
 
-enum CalendarSort: String, CaseIterable, Identifiable {
-    case time = "Soonest", name = "Name"
-    var id: Self { self }
-    var ordering: (CampusEvent, CampusEvent) -> Bool {
-        switch self {
-        case .time: { $0.startDate < $1.startDate }
-        case .name: { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        }
-    }
-}
-
 private struct CalendarPillShape: ViewModifier {
     var isSelected = false
     func body(content: Content) -> some View {
@@ -240,28 +306,19 @@ private struct CalendarFilterPill: View {
     }
 }
 
-/// The sliders pill: every filter in one menu, plus a reset.
-private struct CalendarFilterMenu: View {
-    @Binding var freeOnly: Bool
-    @Binding var category: EventCategory?
-    private var isFiltering: Bool { freeOnly || category != nil }
+/// The sliders pill: opens the full Filter sheet.
+private struct CalendarFilterButton: View {
+    let isFiltering: Bool
+    let action: () -> Void
 
     var body: some View {
-        Menu {
-            Toggle("Free only", isOn: $freeOnly)
-            Picker("Category", selection: $category) {
-                Text("All categories").tag(EventCategory?.none)
-                ForEach(EventCategory.allCases) { Text($0.rawValue).tag(Optional($0)) }
-            }
-            if isFiltering {
-                Button("Clear filters", role: .destructive) { freeOnly = false; category = nil }
-            }
-        } label: {
+        Button(action: action) {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(isFiltering ? CalendarPalette.inkInverse : CalendarPalette.ink)
                 .frame(width: 40)
                 .modifier(CalendarPillShape(isSelected: isFiltering))
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(isFiltering ? "Filters, active" : "Filters")
     }
 }
@@ -374,10 +431,6 @@ private struct CalendarHeader: View {
         }
     }
 
-    private var activePreset: CalendarPreset? {
-        CalendarPreset.matching(date: selectedDate, scope: scope)
-    }
-
     var body: some View {
         HStack(spacing: 11.4) {
             Image(thumbnail).resizable().scaledToFill()
@@ -404,28 +457,7 @@ private struct CalendarHeader: View {
             }
             .accessibilityLabel("Current campus, \(store.campus.rawValue)")
             Spacer(minLength: 0)
-            Menu {
-                Picker("Date range", selection: Binding(
-                    get: { activePreset },
-                    set: { preset in
-                        guard let preset else { return }
-                        withAnimation(.snappy) {
-                            scope = preset.scope
-                            selectedDate = preset.targetDate()
-                        }
-                    }
-                )) {
-                    ForEach(CalendarPreset.allCases) { preset in
-                        Text(preset.rawValue).tag(Optional(preset))
-                    }
-                }
-            } label: {
-                FAIcon(.calendar, size: 17, color: .white)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Calendar date range")
+            CalendarRangeMenu(selectedDate: $selectedDate, scope: $scope)
             NavigationLink { CampusMapView() } label: {
                 FAIcon(.map, size: 17, color: .white)
                     .frame(width: 40, height: 40)
@@ -437,6 +469,37 @@ private struct CalendarHeader: View {
         .padding(.leading, 19.6).padding(.trailing, 20)
         .frame(height: 51)
         .padding(.top, 3)
+    }
+}
+
+/// Today, this week, next week, or the whole month.
+private struct CalendarRangeMenu: View {
+    @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
+
+    var body: some View {
+        Menu {
+            Picker("Date range", selection: Binding(
+                get: { CalendarPreset.matching(date: selectedDate, scope: scope) },
+                set: { preset in
+                    guard let preset else { return }
+                    withAnimation(.snappy) {
+                        scope = preset.scope
+                        selectedDate = preset.targetDate()
+                    }
+                }
+            )) {
+                ForEach(CalendarPreset.allCases) { preset in
+                    Text(preset.rawValue).tag(Optional(preset))
+                }
+            }
+        } label: {
+            FAIcon(.calendar, size: 17, color: .white)
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Calendar date range")
     }
 }
 
@@ -535,14 +598,19 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
     @State private var position: CGFloat = calendarMonthOpensAtLaunch ? 198 : 0
     @State private var dragStart: CGFloat?
     @State private var sheetHeight: CGFloat = 0
+    /// The month pages sit fully covered until the card is first pulled, so they're built on that first drag
+    /// rather than as part of opening the tab.
+    @State private var monthBuilt = calendarMonthOpensAtLaunch
 
     var body: some View {
         ZStack(alignment: .top) {
-            month { settle(false) }
-                .offset(y: -monthOverlap)
-                .opacity(min(1, position / monthInset * 3))
-                .allowsHitTesting(open)
-                .accessibilityHidden(!open)
+            if monthBuilt {
+                month { settle(false) }
+                    .offset(y: -monthOverlap)
+                    .opacity(min(1, position / monthInset * 3))
+                    .allowsHitTesting(open)
+                    .accessibilityHidden(!open)
+            }
             sheet
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
                 // Shrinking the mask instead of the frame keeps the bottom curve above the tab bar when open.
@@ -573,6 +641,7 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { value in
+                monthBuilt = true
                 let start = dragStart ?? (open ? monthInset : 0)
                 if dragStart == nil { dragStart = start }
                 let raw = start + value.translation.height
@@ -586,6 +655,7 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
     }
 
     private func settle(_ value: Bool) {
+        if value { monthBuilt = true }
         open = value
         let target = value ? monthInset : 0
         if reduceMotion { position = target }
@@ -781,6 +851,7 @@ private struct CalendarMonthPager: View {
     @Binding var selectedDate: Date
     @Binding var scope: CalendarScope
     let rowHeight: CGFloat
+    let background: Color
     let picked: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visibleMonth: Date?
@@ -792,10 +863,11 @@ private struct CalendarMonthPager: View {
         return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }()
 
-    init(selectedDate: Binding<Date>, scope: Binding<CalendarScope>, rowHeight: CGFloat, picked: @escaping () -> Void) {
+    init(selectedDate: Binding<Date>, scope: Binding<CalendarScope>, rowHeight: CGFloat, background: Color, picked: @escaping () -> Void) {
         _selectedDate = selectedDate
         _scope = scope
         self.rowHeight = rowHeight
+        self.background = background
         self.picked = picked
         _visibleMonth = State(initialValue: Self.monthStart(selectedDate.wrappedValue))
     }
@@ -824,7 +896,7 @@ private struct CalendarMonthPager: View {
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $visibleMonth)
-        .background(HawkstopColors.header)
+        .background(background)
         .onChange(of: visibleMonth) { _, month in
             guard let month, month != Self.monthStart(selectedDate) else { return }
             if scope == .month {

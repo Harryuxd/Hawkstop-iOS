@@ -17,7 +17,9 @@ struct DiscoverEventGrid: View {
                         }.frame(width: 330, alignment: .topLeading)
                     }
                 }.padding(.vertical, 4)
-            }.frame(height: 440)
+            }
+            .edgeToEdgeRow()
+            .frame(height: 440)
         }
     }
 }
@@ -44,13 +46,14 @@ struct CampusPhotoSection: View {
                 HStack(spacing: 12) {
                     ForEach(DiscoverCampus.allCases) { campus in
                         NavigationLink {
-                            CampusEventsView(campus: campus, open: open)
+                            CategoryClubDetailView(type: .campus(campus.rawValue), open: open)
                         } label: {
                             CampusPhotoCard(campus: campus)
                         }.buttonStyle(.plain)
                     }
                 }.padding(.vertical, 1)
             }
+            .edgeToEdgeRow()
         }
     }
 }
@@ -93,33 +96,6 @@ private struct CampusPhotoCard: View {
             icon.background(reduceTransparency ? Color.black.opacity(0.75) : Color.black.opacity(0.35), in: Circle())
                 .overlay(Circle().stroke(.white.opacity(0.3)))
         }
-    }
-}
-
-private struct CampusEventsView: View {
-    @Environment(EventStore.self) private var store
-    let campus: DiscoverCampus
-    let open: (CampusEvent) -> Void
-    private var events: [CampusEvent] {
-        store.events.filter { $0.organizer.campus.localizedCaseInsensitiveContains(campus.rawValue) }
-            .sorted { $0.startDate < $1.startDate }
-    }
-    var body: some View {
-        List {
-            VStack(alignment: .leading, spacing: 22) {
-                Image(campus.image).resizable().scaledToFill().frame(height: 170).clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true)
-                Text("\(campus.rawValue) Campus").font(.brand(.title2, weight: .bold))
-                Text("\(events.count) \(events.count == 1 ? "event" : "events") to explore")
-                    .font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
-            }.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.vertical, 10)
-            DatedEventList(events: events, open: open)
-        }
-        .listStyle(.plain).scrollContentBackground(.hidden)
-        .background { PageBackground() }
-        .navigationTitle(campus.rawValue)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
     }
 }
 

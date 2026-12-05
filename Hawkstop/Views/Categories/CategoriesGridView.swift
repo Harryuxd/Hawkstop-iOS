@@ -55,5 +55,6 @@ struct CategoryBrowseChips: View {
                 }
             }.padding(.vertical, 1)
         }
+        .edgeToEdgeRow()
     }
 }

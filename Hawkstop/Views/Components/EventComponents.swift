@@ -299,7 +299,16 @@ struct AthleticsMatchupPoster: View {
                         TeamLogo(asset: event.athletics.flatMap { TeamLogoAsset.name(for: $0.opponent) },
                                  url: event.remoteOpponentLogoURL, size: side * 0.32)
                     }
-                    if side > 150 { Text(event.subtitle).font(.brand(.headline)).foregroundStyle(.white).lineLimit(2) }
+                    if side > 150 {
+                        let sport = event.athletics?.sport ?? event.subtitle
+                        HStack(spacing: 8) {
+                            Image(systemName: SportSymbol.name(for: sport))
+                                .font(.system(size: max(16, side * 0.045), weight: .semibold))
+                                .accessibilityHidden(true)
+                            Text(sport).font(.brand(.headline)).lineLimit(2)
+                        }
+                        .foregroundStyle(.white)
+                    }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .environment(\.colorScheme, .dark)
@@ -322,6 +331,7 @@ struct RemoteTeamLogo: View {
     }
     @ViewBuilder private var fallbackImage: some View {
         if fallback.isEmpty { FAIcon(.shield, size: 20, color: HawkstopColors.textSecondary) }
+        else if fallback == CampusBranch.athletics.asset { Image(fallback).resizable().scaledToFit().padding(3) }
         else { Image(fallback).resizable().scaledToFill() }
     }
 }
@@ -402,12 +412,20 @@ struct CampusBranchMark: View {
         if branch == .laurier {
             LaurierLeafBadge().frame(width: size, height: size)
         } else if square {
-            Image(branch.asset).resizable().scaledToFill().frame(width: size, height: size)
+            logo.frame(width: size, height: size)
                 .background(.white, in: RoundedRectangle(cornerRadius: size * 0.2))
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
         } else {
-            Image(branch.asset).resizable().scaledToFill().frame(width: size, height: size)
+            logo.frame(width: size, height: size)
                 .background(.white, in: Circle()).clipShape(Circle())
+        }
+    }
+    /// The Golden Hawks wordmark is wide and transparent, so it sits inset on the white tile instead of being cropped.
+    @ViewBuilder private var logo: some View {
+        if branch == .athletics {
+            Image(branch.asset).resizable().scaledToFit().padding(size * 0.14)
+        } else {
+            Image(branch.asset).resizable().scaledToFill()
         }
     }
 }

@@ -130,7 +130,7 @@ struct EventTagList: View {
                 ForEach(tags, id: \.self) { DetailTagChip(tag: $0).fixedSize() }
             }
         }
-        .scrollClipDisabled()
+        .edgeToEdgeRow(inset: 24)
         .accessibilityLabel("Event tags")
     }
 }

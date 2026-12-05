@@ -469,8 +469,9 @@ private struct MatchListGameDetail: View {
                 .buttonStyle(.plain).accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 20).padding(.top, 4)
+        .padding(.top, 4)
         }
+        .contentMargins(.horizontal, 20, for: .scrollContent)
         .overlay(alignment: .bottom) { Divider() }
     }
 

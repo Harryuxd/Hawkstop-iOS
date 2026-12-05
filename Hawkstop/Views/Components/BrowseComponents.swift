@@ -87,6 +87,7 @@ struct ClubStrip: View {
                     }
                 }
             }
+            .edgeToEdgeRow()
         }
     }
 }

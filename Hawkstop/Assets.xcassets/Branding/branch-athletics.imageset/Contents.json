@@ -1,1 +1,15 @@
-{"images": [{"filename": "10003.jpg", "idiom": "universal"}], "info": {"author": "xcode", "version": 1}}
+{
+  "images" : [
+    {
+      "filename" : "laurier-golden-hawks.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  },
+  "properties" : {
+    "preserves-vector-representation" : true
+  }
+}

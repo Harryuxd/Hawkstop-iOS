@@ -72,7 +72,8 @@ struct RootTabView: View {
             TabView(selection: $tab) {
                 ForEach(AppTab.allCases) { item in
                     NavigationStack {
-                        screen(for: item)
+                        TabScreen(tab: item, selectedTab: $tab, selectedEvent: $selectedEvent)
+                            .equatable()
                             .toolbar(.hidden, for: .tabBar)
                     }
                     .modifier(CurvedTabPage(enabled: item.hasCurvedBottom))
@@ -131,17 +132,6 @@ struct RootTabView: View {
         .eventDetailSheet(item: $selectedEvent)
     }
 
-    @ViewBuilder
-    private func screen(for tab: AppTab) -> some View {
-        switch tab {
-        case .home: HomeScreenView(open: { selectedEvent = $0 }, discover: { self.tab = .discover })
-        case .discover: DiscoverView { selectedEvent = $0 }
-        case .calendar: EventCalendarView { selectedEvent = $0 }
-        case .bucket: BucketListView()
-        case .sports: SportsView { selectedEvent = $0 }
-        }
-    }
-
     /// Height of the tab bar above the bottom safe area. Tab pages don't inherit the bar's inset, so screens that
     /// must end at the bar (rather than scroll under it) pad by this.
     static let tabBarHeight: CGFloat = 45
@@ -180,6 +170,26 @@ struct RootTabView: View {
         .padding(.top, 13)
         .frame(height: Self.tabBarHeight, alignment: .top)
         .background(Color.black.ignoresSafeArea())
+    }
+}
+
+/// One tab's root screen. Equal whenever it's the same tab, so switching tabs doesn't re-run every loaded
+/// screen's body: the closures it hands down are rebuilt on each root update and would never compare equal.
+private struct TabScreen: View, Equatable {
+    let tab: AppTab
+    @Binding var selectedTab: AppTab
+    @Binding var selectedEvent: CampusEvent?
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.tab == rhs.tab }
+
+    var body: some View {
+        switch tab {
+        case .home: HomeScreenView(open: { selectedEvent = $0 }, discover: { selectedTab = .discover })
+        case .discover: DiscoverView { selectedEvent = $0 }
+        case .calendar: EventCalendarView { selectedEvent = $0 }
+        case .bucket: BucketListView()
+        case .sports: SportsView { selectedEvent = $0 }
+        }
     }
 }
 

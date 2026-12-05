@@ -8,6 +8,7 @@ struct CommitteeList: View {
     var primary = HawkstopColors.textPrimary
     var secondary = HawkstopColors.textSecondary
     var avatarFill = HawkstopColors.laurierPurple
+    var rowInset: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -22,6 +23,7 @@ struct CommitteeList: View {
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.viewAligned)
+                .edgeToEdgeRow(inset: rowInset)
             }
         }
     }

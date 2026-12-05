@@ -100,7 +100,8 @@ struct EventDetailSheet: View {
         .overlay(alignment: .top) { toolbar }
         .overlay(alignment: .bottom) {
             HStack(spacing: 12) {
-                floatingRegistration
+                // A Laurier game with no ticket page only links to the athletics calendar, which adds nothing here.
+                if showsListingButton { floatingRegistration } else { Spacer(minLength: 0) }
                 floatingSave
             }
             .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
@@ -125,7 +126,7 @@ struct EventDetailSheet: View {
             // The event itself stays outside any navigation stack, whose live safe area would shift it during drag-to-dismiss.
             if let host = selectedHost {
                 NavigationStack {
-                    CategoryClubDetailView(type: .club(host)) { openedEvent = $0 }
+                    CategoryClubDetailView(type: .club(host), backdropEvent: event) { openedEvent = $0 }
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
                                 Button { withAnimation(.snappy) { selectedHost = nil } } label: {
@@ -187,7 +188,7 @@ struct EventDetailSheet: View {
 
     private var moreMenu: some View {
         Menu {
-            if let url = event.source?.url ?? event.ticketURL {
+            if showsListingButton, let url = event.ticketURL ?? event.source?.url {
                 Button { openURL(url) } label: { Label("Open in Browser", systemImage: "safari") }
             }
             Button { sharingEvent = event } label: { Label("Share Event", systemImage: "square.and.arrow.up") }
@@ -411,7 +412,7 @@ struct EventDetailSheet: View {
                 let members = committee(for: host)
                 if !members.isEmpty {
                     CommitteeList(members: members, title: event.isCollaboration ? "\(host.organizer.name) committee" : "Committee",
-                        primary: .white, secondary: .white.opacity(0.65), avatarFill: .white.opacity(0.1))
+                        primary: .white, secondary: .white.opacity(0.65), avatarFill: .white.opacity(0.1), rowInset: 24)
                         .padding(.top, 6)
                 }
             }
@@ -453,6 +454,12 @@ struct EventDetailSheet: View {
         eventEnded || (event.authoredDetails == nil && !event.ticketAvailability.canRegister)
     }
 
+    /// Laurier games whose only link is the athletics calendar stay in the app. A real ticket page still opens.
+    private var showsListingButton: Bool {
+        if event.athletics != nil, event.ticketURL == nil { return false }
+        return true
+    }
+
     private var registrationButtonTitle: String {
         if eventEnded { return "Event ended" }
         if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
@@ -465,7 +472,7 @@ struct EventDetailSheet: View {
         if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
         // Laurier Athletics only lists a ticket link for home games, and it goes straight to the ticket office.
         if event.athletics != nil, event.ticketURL != nil { return "Purchase Tickets" }
-        if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? "View event" }
+        if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? (event.athletics != nil ? "View game" : "View event") }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
