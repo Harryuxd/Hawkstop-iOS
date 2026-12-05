@@ -1,6 +1,15 @@
 {
-  "originHash" : "af745f9d99ff2631302f54fbfddc20824c3d8fdc808b9705b975dbf368738964",
+  "originHash" : "383f14dc6cdfd064da2a880f6514084c694aab7e60617aece80bfd3f2361628b",
   "pins" : [
+    {
+      "identity" : "lottie-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/airbnb/lottie-ios",
+      "state" : {
+        "revision" : "f4db77d7feacba0c2360b84a40c38a6ce8ff399d",
+        "version" : "4.6.1"
+      }
+    },
     {
       "identity" : "rive-ios",
       "kind" : "remoteSourceControl",

@@ -1,3 +1,4 @@
+import Lottie
 import SwiftUI
 
 /// Launch splash: Laurier purple, the golden hawk, then a short credit lockup.
@@ -13,6 +14,14 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             HawkstopColors.laurierPurple.ignoresSafeArea()
+            if Self.showsSnowfall(), !reduceMotion {
+                LottieView(animation: .named("Snowfall"))
+                    .playing(loopMode: .loop)
+                    .resizable()
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             mark
             credits
         }
@@ -101,6 +110,12 @@ struct SplashView: View {
             .minimumScaleFactor(0.75)
             .opacity(shown ? 1 : 0)
             .offset(y: shown || reduceMotion ? 0 : 12)
+    }
+
+    /// Snow runs through the end of March, then returns the following December.
+    static func showsSnowfall(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
+        let month = calendar.component(.month, from: date)
+        return month == 12 || month <= 3
     }
 
     private func play() async {

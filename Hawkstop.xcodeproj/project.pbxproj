@@ -70,6 +70,7 @@
 			packageProductDependencies = (
 				38A007151ABE87CC01A5B6E9 /* HawkstopKit */,
 				A72E11AA0000000000000002 /* RiveRuntime */,
+				B81E22BB0000000000000001 /* Lottie */,
 			);
 			productName = Hawkstop;
 			productReference = 7D1043473D55BFA90E8530D3 /* Hawkstop.app */;
@@ -96,6 +97,7 @@
 			packageReferences = (
 				582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "Packages/HawkstopKit" */,
 				A72E11AA0000000000000003 /* XCRemoteSwiftPackageReference "rive-ios" */,
+				B81E22BB0000000000000002 /* XCRemoteSwiftPackageReference "lottie-ios" */,
 			);
 			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
 			projectDirPath = "";
@@ -314,6 +316,14 @@
 				minimumVersion = 6.31.0;
 			};
 		};
+		B81E22BB0000000000000002 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.6.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -326,6 +336,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A72E11AA0000000000000003 /* XCRemoteSwiftPackageReference "rive-ios" */;
 			productName = RiveRuntime;
+		};
+		B81E22BB0000000000000001 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B81E22BB0000000000000002 /* XCRemoteSwiftPackageReference "lottie-ios" */;
+			productName = Lottie;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
