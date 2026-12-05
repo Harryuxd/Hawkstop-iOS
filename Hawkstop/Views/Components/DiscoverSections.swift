@@ -144,3 +144,75 @@ struct CampusBranchSection: View {
         }
     }
 }
+
+/// The daily Hawkle word game entry on Discover.
+struct DailyGameSection: View {
+    let play: () -> Void
+    @State private var store = HawkleStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Daily Game").font(.brand(.title3, weight: .bold))
+            Button(action: play) { card }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hawkle, daily word game. \(status)")
+                .accessibilityHint("Opens the game")
+        }
+        .onAppear { store.rollOverIfNeeded() }
+    }
+
+    private var status: String {
+        switch store.status {
+        case .playing:
+            store.guesses.isEmpty ? "Play today's word" : "\(HawkleGame.maxGuesses - store.guesses.count) guesses left"
+        case .won:
+            store.liveStreak > 1 ? "Solved in \(store.guesses.count) · 🔥 \(store.liveStreak)-day streak" : "Solved in \(store.guesses.count)"
+        case .lost:
+            "Back tomorrow for a new word"
+        }
+    }
+
+    private var card: some View {
+        HStack(spacing: 16) {
+            miniGrid
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hawkle").font(.brand(size: 24, weight: .heavy))
+                Text("Guess the Laurier word in 6 tries").font(.brand(size: 14)).opacity(0.8)
+                Text(status).font(.brand(size: 13, weight: .bold))
+                    .foregroundStyle(HawkstopColors.laurierGold)
+                    .padding(.top, 4)
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
+            Text(store.isComplete ? "Stats" : "Play")
+                .font(.brand(size: 15, weight: .bold))
+                .foregroundStyle(HawkstopColors.laurierPurple)
+                .padding(.horizontal, 16).padding(.vertical, 9)
+                .background(HawkstopColors.laurierGold, in: Capsule())
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [HawkstopColors.laurierPurple, HawkstopColors.laurierPurpleLight], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 1))
+    }
+
+    /// A 3×3 tile motif in the game's colours.
+    private var miniGrid: some View {
+        let fills: [Color] = [.white.opacity(0.18), HawklePalette.present, .white.opacity(0.18),
+                              HawklePalette.correct, .white.opacity(0.18), HawklePalette.present,
+                              HawklePalette.correct, HawklePalette.correct, HawklePalette.correct]
+        return VStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { r in
+                HStack(spacing: 4) {
+                    ForEach(0..<3, id: \.self) { c in
+                        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(fills[r * 3 + c]).frame(width: 18, height: 18)
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

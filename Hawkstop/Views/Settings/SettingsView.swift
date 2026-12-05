@@ -377,8 +377,15 @@ private struct NotificationPreferencesView: View {
     @AppStorage("notifyReminders") private var reminders = true
     @AppStorage("notifyUpdates") private var updates = true
     @AppStorage("notifyClubs") private var clubs = false
+    @AppStorage(HawkleNotifications.enabledKey) private var hawkle = true
     var body: some View {
         Form {
+            Section {
+                Toggle("New Hawkle", isOn: $hawkle)
+                    .onChange(of: hawkle) { _, _ in Task { await HawkleNotifications.reschedule() } }
+            } header: { Text("Daily Game") } footer: {
+                Text("A heads-up at \(HawkleNotifications.hour) AM when the day's Hawkle word is out. Skipped if you've already played.")
+            }
             Section {
                 Toggle("Event Reminders", isOn: $reminders)
                 Toggle("Event Updates", isOn: $updates)

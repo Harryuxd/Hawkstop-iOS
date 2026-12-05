@@ -13,6 +13,8 @@ struct LaurierHawkView: View {
     }
 
     var mood: Mood = .idle
+    /// Draws the still artwork and never loads the animation, e.g. for rendering into a shareable image.
+    var isStatic = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var rive: Rive?
@@ -20,7 +22,7 @@ struct LaurierHawkView: View {
 
     var body: some View {
         Group {
-            if !reduceMotion, let rive {
+            if !reduceMotion, !isStatic, let rive {
                 RiveUIViewRepresentable(rive: rive)
                     .paused(reduceMotion || scenePhase != .active)
             } else {
@@ -34,8 +36,8 @@ struct LaurierHawkView: View {
         .aspectRatio(400.0 / 440.0, contentMode: .fit)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
-        .task(id: reduceMotion ? nil : mood) {
-            guard !reduceMotion else {
+        .task(id: reduceMotion || isStatic ? nil : mood) {
+            guard !reduceMotion, !isStatic else {
                 rive = nil
                 return
             }

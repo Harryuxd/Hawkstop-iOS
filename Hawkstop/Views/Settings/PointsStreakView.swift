@@ -662,6 +662,7 @@ public struct PointsStreakView: View {
         case .bucketList: HawkstopColors.laurierGold
         case .eventCheckin, .eventView: HawkstopColors.laurierPurple
         case .welcomeBonus: HawkstopColors.violet
+        case .dailyGame: HawkstopColors.laurierGold
         }
     }
 }

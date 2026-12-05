@@ -5,6 +5,7 @@ public struct DiscoverView: View {
     @Environment(EventStore.self) private var store
     @State private var query = ""
     @State private var creatingEvent = false
+    @State private var playingHawkle = false
     @State private var searchActive = false
     @State private var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
@@ -21,6 +22,7 @@ public struct DiscoverView: View {
                             Text("Browse by Category").font(.brand(.title3, weight: .bold))
                             CategoryBrowseChips(campus: "All", open: open)
                         }
+                        DailyGameSection { playingHawkle = true }
                         CampusPhotoSection(open: open)
                         CampusBranchSection(open: open)
                         ClubStrip(open: open)
@@ -60,6 +62,7 @@ public struct DiscoverView: View {
         }
         .animation(.snappy, value: searching)
         .sheet(isPresented: $creatingEvent) { CreateEventView { _ in } }
+        .fullScreenCover(isPresented: $playingHawkle) { HawkleView() }
         .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search events, clubs, venues…")
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .onChange(of: searchActive) { _, active in if !active { selectedCategory = nil; query = "" } }

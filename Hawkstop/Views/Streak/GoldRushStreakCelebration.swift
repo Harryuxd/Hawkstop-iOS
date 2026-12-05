@@ -66,6 +66,7 @@ struct GoldRushStreakCelebration: View {
     let tomorrowPoints: Int
     let dismiss: () -> Void
     @State private var shown = false
+    @State private var shareImage: Image?
 
     private let background = HawkstopColors.laurierGold
     private let pale = Color(hex: 0xFFF1B8)
@@ -74,9 +75,64 @@ struct GoldRushStreakCelebration: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 40)
+            StreakSummary(streak: streak, points: points, shown: shown)
+
+            Spacer(minLength: 24)
+            // Continue is the main action; sharing is offered underneath.
+            Button(action: dismiss) {
+                Text("CONTINUE").font(.brand(size: 17, weight: .heavy)).tracking(1).frame(maxWidth: .infinity)
+                    .foregroundStyle(background)
+            }
+            .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: .white, prominent: true))
+            .padding(.horizontal, 20)
+            Group {
+                if let shareImage {
+                    // Shares a picture of this card; the line of text rides along as the message.
+                    ShareLink(item: shareImage, message: Text(shareMessage),
+                              preview: SharePreview("My Hawkstop streak", image: shareImage)) { shareLabel }
+                } else {
+                    ShareLink(item: shareMessage) { shareLabel }
+                }
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8).padding(.bottom, 4)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(background.ignoresSafeArea())
+        .environment(\.colorScheme, .light)
+        .onAppear {
+            shown = true
+            shareImage = StreakShareCard.render(streak: streak, points: points)
+        }
+    }
+
+    private var shareMessage: String {
+        "I’m on a \(streak)-day streak on Hawkstop 🔥 Laurier events, every day."
+    }
+
+    private var shareLabel: some View {
+        Label("Share My Streak", systemImage: "square.and.arrow.up")
+            .font(.brand(size: 16, weight: .bold)).foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 48)
+    }
+}
+
+/// The hawk, streak number, week and points: the heart of the celebration, shared by the sheet and its image.
+private struct StreakSummary: View {
+    let streak: Int
+    let points: Int
+    let shown: Bool
+    var staticHawk = false
+
+    private let background = HawkstopColors.laurierGold
+    private let pale = Color(hex: 0xFFF1B8)
+    private let deep = Color(hex: 0xC98A00)
+
+    var body: some View {
+        VStack(spacing: 0) {
             ZStack {
                 Circle().fill(pale.opacity(0.55)).frame(width: 170, height: 170).blur(radius: 18)
-                LaurierHawkView(mood: .spreadWings)
+                LaurierHawkView(mood: .spreadWings, isStatic: staticHawk)
                     .frame(width: 180, height: 198)
             }
             .frame(height: 190)
@@ -119,31 +175,42 @@ struct GoldRushStreakCelebration: View {
 
             HStack(spacing: 6) {
                 HawkCoin(size: 18, relativeTo: .subheadline)
-                Text("+\(points) Golden Hawk Points today · +\(tomorrowPoints) tomorrow")
+                Text("+\(points) Hawk Points today")
             }
+            .frame(maxWidth: .infinity, alignment: .center)
             .font(.brand(size: 15, weight: .bold))
             .foregroundStyle(.white.opacity(0.95))
             .padding(.top, 22)
 
-            Spacer(minLength: 24)
-            ShareLink(item: "I’m on a \(streak)-day streak on Hawkstop 🔥 Laurier events, every day.") {
-                Label("Share My Streak", systemImage: "square.and.arrow.up")
-                    .font(.brand(size: 17, weight: .bold)).frame(maxWidth: .infinity)
-                    .foregroundStyle(background)
-            }
-            .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: .white, prominent: true))
-            .padding(.horizontal, 20)
-            Button(action: dismiss) {
-                Text("CONTINUE").font(.brand(size: 16, weight: .heavy)).tracking(1).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8).padding(.bottom, 4)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(background.ignoresSafeArea())
+    }
+}
+
+/// The image that "Share My Streak" sends: the celebration card without its buttons, with a Hawkstop sign-off.
+private struct StreakShareCard: View {
+    let streak: Int
+    let points: Int
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // The live Rive hawk can't be captured in an image, so the card uses its still artwork.
+            StreakSummary(streak: streak, points: points, shown: true, staticHawk: true)
+            Text("Hawkstop · Laurier events, every day")
+                .font(.brand(size: 14, weight: .bold))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.top, 28)
+        }
+        .padding(.top, 36).padding(.bottom, 32)
+        .frame(width: 390)
+        .background(HawkstopColors.laurierGold)
         .environment(\.colorScheme, .light)
-        .onAppear { shown = true }
+    }
+
+    @MainActor static func render(streak: Int, points: Int) -> Image? {
+        let renderer = ImageRenderer(content: StreakShareCard(streak: streak, points: points))
+        renderer.scale = 3
+        guard let image = renderer.uiImage else { return nil }
+        return Image(uiImage: image)
     }
 }
 

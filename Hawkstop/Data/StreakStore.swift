@@ -8,6 +8,7 @@ public enum PointSourceType: String, Codable, Sendable {
     case eventCheckin = "Event Check-in"
     case eventView = "Event View"
     case welcomeBonus = "Welcome Bonus"
+    case dailyGame = "Hawkle"
 
     public var icon: String {
         switch self {
@@ -16,6 +17,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventCheckin: "ticket.fill"
         case .eventView: "eye.fill"
         case .welcomeBonus: "sparkles"
+        case .dailyGame: "square.grid.3x3.fill"
         }
     }
 
@@ -26,6 +28,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventCheckin: Color(hex: 0x330072)
         case .eventView: Color(hex: 0xE87722)
         case .welcomeBonus: Color(hex: 0x10B981)
+        case .dailyGame: Color(hex: 0x4B1B9C)
         }
     }
 }
