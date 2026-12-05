@@ -225,11 +225,18 @@ struct EventDetailSheet: View {
                 break
             }
         } label: {
-            VStack(spacing: 7) {
-                HawkCoin(size: 24, relativeTo: .title3).frame(height: 24)
-                HStack(spacing: 3) {
-                    if hasClaimed { FASymbol("checkmark").font(.openSans(.footnote, weight: .semibold)) }
-                    Text(claimLabel).font(.openSans(.footnote, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+            Group {
+                if claimTileClaimable {
+                    // Takes turns showing the coin and the amount, each at full size, instead of squeezing both in.
+                    ClaimPointsFlip(points: StreakStore.eventClaimPoints)
+                } else {
+                    VStack(spacing: 7) {
+                        HawkCoin(size: 24, relativeTo: .title3).frame(height: 24)
+                        HStack(spacing: 3) {
+                            if hasClaimed { FASymbol("checkmark").font(.openSans(.footnote, weight: .semibold)) }
+                            Text(claimLabel).font(.openSans(.footnote, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 6)
@@ -366,7 +373,7 @@ struct EventDetailSheet: View {
     }
 
     /// Web addresses and emails in the description become underlined, tappable links.
-    private static func linkified(_ text: String) -> AttributedString {
+    static func linkified(_ text: String) -> AttributedString {
         var result = AttributedString(text)
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return result }
         for match in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
@@ -456,6 +463,8 @@ struct EventDetailSheet: View {
         case .open, .unknown: break
         }
         if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
+        // Laurier Athletics only lists a ticket link for home games, and it goes straight to the ticket office.
+        if event.athletics != nil, event.ticketURL != nil { return "Purchase Tickets" }
         if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? "View event" }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -553,6 +562,60 @@ struct EventDetailSheet: View {
 }
 
 /// Flat Luma-style tile: a soft translucent fill with no outline, or a solid fill for the primary action.
+/// The claimable points tile: flips every few seconds between a large Hawk coin and "+30 pts".
+/// Reduce Motion keeps both stacked and still.
+private struct ClaimPointsFlip: View {
+    let points: Int
+    @State private var showsPoints = false
+    @State private var angle = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let hold = 2.2
+    private static let half = 0.2
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                VStack(spacing: 7) {
+                    HawkCoin(size: 24, relativeTo: .title3).frame(height: 24)
+                    Text("+\(points)").font(.openSans(.footnote, weight: .bold))
+                }
+            } else {
+                ZStack {
+                    if showsPoints {
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Text("+\(points)").font(.openSans(size: 26, weight: .heavy, relativeTo: .title2)).monospacedDigit()
+                            Text("pts").font(.openSans(.footnote, weight: .bold)).opacity(0.85)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        HawkCoin(size: 38, relativeTo: .title2)
+                    }
+                }
+                .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .task {
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(Self.hold))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeIn(duration: Self.half)) { angle = 90 }
+                        try? await Task.sleep(for: .seconds(Self.half))
+                        // Swap faces while edge-on, then come back from the other side.
+                        var instant = Transaction()
+                        instant.disablesAnimations = true
+                        withTransaction(instant) {
+                            showsPoints.toggle()
+                            angle = -90
+                        }
+                        withAnimation(.easeOut(duration: Self.half)) { angle = 0 }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct QuickTileStyle: ButtonStyle {
     let height: CGFloat
     var fill: Color?

@@ -116,7 +116,7 @@ private struct CampusEventsView: View {
             DatedEventList(events: events, open: open)
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
-        .background { CampusBackground() }
+        .background { PageBackground() }
         .navigationTitle(campus.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

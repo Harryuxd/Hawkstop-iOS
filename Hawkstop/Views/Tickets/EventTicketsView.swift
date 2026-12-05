@@ -73,7 +73,7 @@ struct EventTicketsView: View {
                 .padding(.bottom, 32)
             }
         }
-        .background { CampusBackground() }
+        .background { PageBackground() }
         .navigationTitle("Event tickets")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

@@ -66,9 +66,10 @@ struct EventDatesSheet: View {
     @State private var height: CGFloat = 600
 
     private static let calendar = Calendar.current
-    private static let ink = Color(hex: 0x1C1C1C)
-    private static let outline = Color(hex: 0xE8E8E8)
-    private static let muted = Color(hex: 0xC7C7CC)
+    private static let ink = HawkstopColors.sheetInk
+    private static let inkInverse = HawkstopColors.sheetInkInverse
+    private static let outline = HawkstopColors.sheetStroke
+    private static let muted = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xC7C7CC)), dark: UIColor(Color(hex: 0x5A5A5E)))
     private static let weekdayInk = Color(hex: 0x8E8E93)
     private static let rowHeight: CGFloat = 49
 
@@ -96,7 +97,7 @@ struct EventDatesSheet: View {
                 dismiss()
             } label: {
                 Text("Show events").font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Self.inkInverse)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(Self.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
@@ -107,8 +108,7 @@ struct EventDatesSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color(hex: 0xFDFDFD))
-        .environment(\.colorScheme, .light)
+        .presentationBackground(HawkstopColors.sheet)
         .sensoryFeedback(.selection, trigger: draft)
     }
 
@@ -144,7 +144,7 @@ struct EventDatesSheet: View {
                 let selected = draft.preset == preset
                 Button { select(.preset(preset)) } label: {
                     Text(preset.rawValue).font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
-                        .foregroundStyle(selected ? .white : Self.ink)
+                        .foregroundStyle(selected ? Self.inkInverse : Self.ink)
                         .padding(.horizontal, 12).frame(height: 32)
                         .background(selected ? Self.ink : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Self.ink : Self.outline, lineWidth: 1))
@@ -244,7 +244,7 @@ struct EventDatesSheet: View {
             Button { pick(date) } label: {
                 Text("\(Self.calendar.component(.day, from: date))")
                     .font(.openSans(size: 18, weight: selected ? .semibold : .regular, relativeTo: .body)).monospacedDigit()
-                    .foregroundStyle(selected ? .white : past ? Self.muted : Self.ink)
+                    .foregroundStyle(selected ? Self.inkInverse : past ? Self.muted : Self.ink)
                     .frame(width: 42, height: 42)
                     .background { if selected { Circle().fill(Self.ink) } }
                     .contentShape(Circle())

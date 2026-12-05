@@ -329,7 +329,7 @@ public enum LaurierEventsFeed {
     }
 
     /// Preserve readable source text without embedding markup in event descriptions.
-    private static func plainText(_ string: String) -> String {
+    static func plainText(_ string: String) -> String {
         var result = string.replacingOccurrences(of: "(?i)<br\\s*/?>|</p>|</li>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
         let numeric = try! NSRegularExpression(pattern: "&#(x[0-9a-fA-F]+|[0-9]+);")

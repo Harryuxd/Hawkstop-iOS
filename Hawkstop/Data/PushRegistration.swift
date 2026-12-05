@@ -35,7 +35,7 @@ final class PushRegistration {
     }
 
     func update(follows: Set<String>) {
-        self.follows = follows.filter { $0.hasPrefix("rubric-club-") }
+        self.follows = follows.filter { $0.hasPrefix("rubric-club-") || $0.hasPrefix("laurier-athletics-") || $0.hasPrefix("laurier-brantford-athletics-") }
         sync()
     }
 

@@ -6,14 +6,16 @@ struct EventCalendarView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
+    @State private var scope: CalendarScope = .day
     @State private var sort: CalendarSort = .time
     @State private var freeOnly = false
     @State private var category: EventCategory?
     @State private var revealStart: Date?
     let open: (CampusEvent) -> Void
 
-    private func events(on day: Date) -> [CampusEvent] {
-        var events = store.index.events(on: day)
+    private func events(for page: Date) -> [CampusEvent] {
+        var seen = Set<String>()
+        var events = scope.days(for: page).flatMap { store.index.events(on: $0) }.filter { seen.insert($0.id).inserted }
         if freeOnly { events = events.filter(Self.isFree) }
         if let category { events = events.filter { $0.categories.contains(category) } }
         return events.sorted(by: sort.ordering)
@@ -22,14 +24,14 @@ struct EventCalendarView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 9) {
-                CalendarHeader(selectedDate: $selectedDate)
-                CalendarWeekStrip(selectedDate: $selectedDate)
+                CalendarHeader(selectedDate: $selectedDate, scope: $scope)
+                CalendarWeekStrip(selectedDate: $selectedDate, scope: $scope)
             }
             .padding(.bottom, Self.stripGap)
-            .background(HawkstopColors.laurierPurple.padding(.bottom, -(56 + Self.monthInset)).ignoresSafeArea(edges: .top))
+            .background(HawkstopColors.header.padding(.bottom, -(56 + Self.monthInset)).ignoresSafeArea(edges: .top))
 
             CalendarSheetStack(monthInset: Self.monthInset, monthOverlap: Self.stripGap + Self.stripHeight, sheet: sheet) { close in
-                CalendarMonthPager(selectedDate: $selectedDate, rowHeight: Self.monthRowHeight, picked: close)
+                CalendarMonthPager(selectedDate: $selectedDate, scope: $scope, rowHeight: Self.monthRowHeight, picked: close)
             }
             .padding(.bottom, RootTabView.tabBarHeight)
         }
@@ -44,7 +46,7 @@ struct EventCalendarView: View {
                 .frame(width: 36, height: 4.3).padding(.top, 11.7)
                 .accessibilityHidden(true)
             dayTitleBar.modifier(CalendarReveal(start: revealStart, delay: 0.03))
-            CalendarDayPager(selectedDate: $selectedDate) { day in
+            CalendarDayPager(selectedDate: $selectedDate, scope: scope) { day in
                 VStack(spacing: 0) {
                     filterRow
                     dayList(on: day)
@@ -52,10 +54,10 @@ struct EventCalendarView: View {
                 // Started once the first page exists, so a slow first build can't use up the stagger.
                 .onAppear { if revealStart == nil { revealStart = .now } }
             }
+            .id(scope)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(CalendarPalette.sheet)
-        .environment(\.colorScheme, .light)
     }
 
     private static let stripGap: CGFloat = 12.8
@@ -65,24 +67,25 @@ struct EventCalendarView: View {
     private static let monthInset: CGFloat = monthRowHeight * 4.5
 
     private var dayTitleBar: some View {
-        HStack(spacing: 0) {
-            chevron("chevron.left", step: -1, label: "Previous day")
+        let title = scope.title(for: selectedDate)
+        return HStack(spacing: 0) {
+            chevron("chevron.left", step: -1, label: scope.previousLabel)
             Spacer(minLength: 0)
-            Text(selectedDate.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+            Text(title)
                 .font(.openSans(size: 19.5, weight: .semibold, relativeTo: .title3)).tracking(-0.32)
                 .foregroundStyle(CalendarPalette.ink)
                 .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.2), value: selectedDate)
+                .animation(.easeInOut(duration: 0.2), value: title)
                 .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
-            chevron("chevron.right", step: 1, label: "Next day")
+            chevron("chevron.right", step: 1, label: scope.nextLabel)
         }
         .padding(.horizontal, 17).padding(.top, 9).padding(.bottom, 9.5)
     }
 
     private func chevron(_ symbol: String, step: Int, label: String) -> some View {
         Button {
-            guard let next = Calendar.current.date(byAdding: .day, value: step, to: selectedDate) else { return }
+            guard let next = scope.step(from: selectedDate, by: step) else { return }
             if reduceMotion { selectedDate = next } else { withAnimation(.snappy) { selectedDate = next } }
         } label: {
             Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
@@ -117,8 +120,9 @@ struct EventCalendarView: View {
     }
 
     @ViewBuilder private func dayList(on day: Date) -> some View {
-        let dayEvents = events(on: day)
-        if store.isLoadingFirstFeed && dayEvents.isEmpty {
+        let dayEvents = events(for: day)
+        // Also while another month loads, so a day that hasn't arrived yet doesn't read as empty.
+        if store.isRefreshing && dayEvents.isEmpty {
             List { EventListSkeleton(count: 4) }
                 .listStyle(.plain).scrollContentBackground(.hidden)
                 .modifier(CalendarReveal(start: revealStart, delay: 0.22))
@@ -134,7 +138,7 @@ struct EventCalendarView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16.2) {
                     ForEach(Array(dayEvents.enumerated()), id: \.element.id) { index, event in
-                        CalendarEventRow(event: event) { open(event) }
+                        CalendarEventRow(event: event, showsDate: scope != .day) { open(event) }
                             .modifier(CalendarReveal(start: revealStart, delay: 0.22 + 0.065 * Double(min(index, 7))))
                     }
                 }
@@ -155,13 +159,13 @@ struct EventCalendarView: View {
     }
 }
 
-/// The light day-list card is designed light-only, so its colours are fixed rather than scheme-adaptive.
 private enum CalendarPalette {
-    static let sheet = Color(hex: 0xFDFDFD)
-    static let ink = Color(hex: 0x1C1C1C)
-    static let meta = Color(hex: 0x68645F)
-    static let pillStroke = Color(hex: 0xE8E8E8)
-    static let handle = Color(hex: 0xE7E7E7)
+    static let sheet = HawkstopColors.sheet
+    static let ink = HawkstopColors.sheetInk
+    static let inkInverse = HawkstopColors.sheetInkInverse
+    static let meta = HawkstopColors.sheetMeta
+    static let pillStroke = HawkstopColors.sheetStroke
+    static let handle = HawkstopColors.sheetHandle
     static let headerTitle = Color.white.opacity(0.9)
     static let headerSubtitle = Color.white.opacity(0.65)
 }
@@ -222,9 +226,9 @@ private struct CalendarFilterPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
+                if let icon { FAIcon(icon, size: 15, color: isSelected ? CalendarPalette.inkInverse : tint).frame(width: 16, height: 16) }
                 Text(title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(isSelected ? .white : CalendarPalette.ink)
+                    .foregroundStyle(isSelected ? CalendarPalette.inkInverse : CalendarPalette.ink)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -254,7 +258,7 @@ private struct CalendarFilterMenu: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFiltering ? .white : CalendarPalette.ink)
+                .foregroundStyle(isFiltering ? CalendarPalette.inkInverse : CalendarPalette.ink)
                 .frame(width: 40)
                 .modifier(CalendarPillShape(isSelected: isFiltering))
         }
@@ -285,14 +289,28 @@ private struct CalendarSortMenu: View {
 /// Poster, title, a time · attendance · place line, then the host.
 private struct CalendarEventRow: View {
     let event: CampusEvent
+    var showsDate = false
     let open: () -> Void
 
     private var timeText: String {
+        if Calendar.current.isDateInToday(event.startDate) {
+            if event.isAllDay { return "Today, All day" }
+            if event.isTimeTBA { return "Today, Time TBA" }
+            return "Today, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
+        }
+        if Calendar.current.isDateInTomorrow(event.startDate) {
+            if event.isAllDay { return "Tomorrow, All day" }
+            if event.isTimeTBA { return "Tomorrow, Time TBA" }
+            return "Tomorrow, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
+        }
+        if showsDate {
+            let day = event.startDate.formatted(.dateTime.month(.abbreviated).day())
+            if event.isAllDay || event.isTimeTBA { return day }
+            return day + ", " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
+        }
         if event.isAllDay { return "All day" }
         if event.isTimeTBA { return "Time TBA" }
         let time = event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
-        if Calendar.current.isDateInToday(event.startDate) { return "Today, " + time }
-        if Calendar.current.isDateInTomorrow(event.startDate) { return "Tomorrow, " + time }
         return event.startDate.formatted(.dateTime.weekday(.abbreviated)) + ", " + time
     }
 
@@ -342,10 +360,11 @@ private struct CalendarEventRow: View {
     }
 }
 
-/// Campus thumbnail and picker on the left, jump-to-today and the events map on the right.
+/// Campus thumbnail and picker on the left, date-range menu and the events map on the right.
 private struct CalendarHeader: View {
     @Environment(EventStore.self) private var store
     @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
 
     private var thumbnail: String {
         switch store.campus {
@@ -353,6 +372,10 @@ private struct CalendarHeader: View {
         case .milton: "campus-milton"
         default: "campus-waterloo"
         }
+    }
+
+    private var activePreset: CalendarPreset? {
+        CalendarPreset.matching(date: selectedDate, scope: scope)
     }
 
     var body: some View {
@@ -381,15 +404,28 @@ private struct CalendarHeader: View {
             }
             .accessibilityLabel("Current campus, \(store.campus.rawValue)")
             Spacer(minLength: 0)
-            Button {
-                withAnimation(.snappy) { selectedDate = Calendar.current.startOfDay(for: .now) }
+            Menu {
+                Picker("Date range", selection: Binding(
+                    get: { activePreset },
+                    set: { preset in
+                        guard let preset else { return }
+                        withAnimation(.snappy) {
+                            scope = preset.scope
+                            selectedDate = preset.targetDate()
+                        }
+                    }
+                )) {
+                    ForEach(CalendarPreset.allCases) { preset in
+                        Text(preset.rawValue).tag(Optional(preset))
+                    }
+                }
             } label: {
                 FAIcon(.calendar, size: 17, color: .white)
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Jump to today")
+            .accessibilityLabel("Calendar date range")
             NavigationLink { CampusMapView() } label: {
                 FAIcon(.map, size: 17, color: .white)
                     .frame(width: 40, height: 40)
@@ -404,20 +440,21 @@ private struct CalendarHeader: View {
     }
 }
 
-/// Weekday over a date; the selected day sits in a white disc.
+/// Weekday over a date; the selected day or range sits in white discs.
 private struct CalendarWeekStrip: View {
     @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
 
     var body: some View {
         if #available(iOS 18, *) {
             WeekCalendar(date: $selectedDate) { day in
-                CalendarStripDay(day: day, selectedDate: $selectedDate)
+                CalendarStripDay(day: day, selectedDate: $selectedDate, scope: $scope)
             }
             .frame(height: 70)
             .padding(.horizontal, 17.5)
             .sensoryFeedback(.selection, trigger: selectedDate)
         } else {
-            FixedWeekStrip(selectedDate: $selectedDate)
+            FixedWeekStrip(selectedDate: $selectedDate, scope: $scope)
         }
     }
 }
@@ -425,16 +462,21 @@ private struct CalendarWeekStrip: View {
 private struct CalendarStripDay: View {
     let day: WeekCalendarDay
     @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
 
     var body: some View {
         let calendar = Calendar.current
-        Button { selectedDate = calendar.startOfDay(for: day.date) } label: {
+        let selected = scope.contains(day.date, anchor: selectedDate, calendar: calendar)
+        Button {
+            scope = .day
+            selectedDate = calendar.startOfDay(for: day.date)
+        } label: {
             VStack(spacing: 11) {
                 Text(day.weekdaySymbol)
                     .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(.white)
                     .frame(height: 15)
-                CalendarDayNumber(date: day.date, selectedDate: selectedDate)
+                CalendarDayNumber(date: day.date, isSelected: selected)
             }
             .padding(.top, 2.5)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -442,8 +484,9 @@ private struct CalendarStripDay: View {
         }
         .buttonStyle(.plain)
         .animation(.smooth(duration: 0.3, extraBounce: 0), value: selectedDate)
+        .animation(.smooth(duration: 0.3, extraBounce: 0), value: scope)
         .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
-        .accessibilityAddTraits(calendar.isDate(selectedDate, inSameDayAs: day.date) ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -451,21 +494,20 @@ private struct CalendarStripDay: View {
 /// and, in the grid, days outside the page's month.
 private struct CalendarDayNumber: View {
     let date: Date
-    let selectedDate: Date
+    let isSelected: Bool
     var month: Date?
 
     var body: some View {
         let calendar = Calendar.current
-        let selected = calendar.isDate(selectedDate, inSameDayAs: date)
         let today = calendar.isDateInToday(date)
         let past = date < calendar.startOfDay(for: .now)
         let otherMonth = month.map { !calendar.isDate(date, equalTo: $0, toGranularity: .month) } ?? false
         Text("\(calendar.component(.day, from: date))")
             .font(.openSans(size: 20, weight: .semibold, relativeTo: .title3)).monospacedDigit()
-            .foregroundStyle(selected ? .black : (past || otherMonth) && !today ? .white.opacity(0.45) : .white)
+            .foregroundStyle(isSelected ? .black : (past || otherMonth) && !today ? .white.opacity(0.45) : .white)
             .frame(width: 39.5, height: 39.5)
             .background {
-                if selected { Circle().fill(.white).transition(.scale(scale: 0.5).combined(with: .opacity)) }
+                if isSelected { Circle().fill(.white).transition(.scale(scale: 0.5).combined(with: .opacity)) }
                 else if today { Circle().fill(.white.opacity(0.2)) }
             }
     }
@@ -551,12 +593,177 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
     }
 }
 
-/// The months the month pager offers and the days the day pager offers: two years either side of this month.
+/// Single-day, full-week, or full-month range active on the calendar and sheet.
+enum CalendarScope: Hashable {
+    case day, week, month
+
+    var items: [Date] {
+        switch self {
+        case .day: CalendarSpan.days
+        case .week: CalendarSpan.weeks
+        case .month: CalendarSpan.months
+        }
+    }
+
+    var previousLabel: String {
+        switch self {
+        case .day: "Previous day"
+        case .week: "Previous week"
+        case .month: "Previous month"
+        }
+    }
+
+    var nextLabel: String {
+        switch self {
+        case .day: "Next day"
+        case .week: "Next week"
+        case .month: "Next month"
+        }
+    }
+
+    var animatedDayDistance: Int {
+        switch self {
+        case .day: 7
+        case .week: 14
+        case .month: 35
+        }
+    }
+
+    func anchor(for date: Date, calendar: Calendar = .current) -> Date {
+        switch self {
+        case .day: calendar.startOfDay(for: date)
+        case .week: calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+        case .month: calendar.dateInterval(of: .month, for: date)?.start ?? calendar.startOfDay(for: date)
+        }
+    }
+
+    func contains(_ date: Date, anchor: Date, calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .day: calendar.isDate(date, inSameDayAs: anchor)
+        case .week: calendar.isDate(date, equalTo: anchor, toGranularity: .weekOfYear)
+        case .month: calendar.isDate(date, equalTo: anchor, toGranularity: .month)
+        }
+    }
+
+    func step(from date: Date, by count: Int, calendar: Calendar = .current) -> Date? {
+        switch self {
+        case .day:
+            return calendar.date(byAdding: .day, value: count, to: calendar.startOfDay(for: date))
+        case .week:
+            let start = anchor(for: date, calendar: calendar)
+            return calendar.date(byAdding: .weekOfYear, value: count, to: start)
+        case .month:
+            let start = anchor(for: date, calendar: calendar)
+            return calendar.date(byAdding: .month, value: count, to: start)
+        }
+    }
+
+    func days(for date: Date, calendar: Calendar = .current) -> [Date] {
+        switch self {
+        case .day:
+            return [calendar.startOfDay(for: date)]
+        case .week:
+            let start = anchor(for: date, calendar: calendar)
+            return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        case .month:
+            guard let interval = calendar.dateInterval(of: .month, for: date) else { return [calendar.startOfDay(for: date)] }
+            return Array(sequence(first: interval.start) { day in
+                calendar.date(byAdding: .day, value: 1, to: day).flatMap { $0 < interval.end ? $0 : nil }
+            })
+        }
+    }
+
+    func title(for date: Date, calendar: Calendar = .current) -> String {
+        switch self {
+        case .day:
+            return date.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        case .week, .month:
+            let span = days(for: date, calendar: calendar)
+            guard let first = span.first, let last = span.last else {
+                return date.formatted(.dateTime.weekday(.wide).month(.wide).day())
+            }
+            let startMonth = first.formatted(.dateTime.month(.abbreviated))
+            let startDay = Self.ordinal(calendar.component(.day, from: first))
+            let endDay = Self.ordinal(calendar.component(.day, from: last))
+            if calendar.isDate(first, equalTo: last, toGranularity: .month) {
+                return "\(startMonth) \(startDay) – \(endDay)"
+            }
+            let endMonth = last.formatted(.dateTime.month(.abbreviated))
+            return "\(startMonth) \(startDay) – \(endMonth) \(endDay)"
+        }
+    }
+
+    private static func ordinal(_ day: Int) -> String {
+        switch day % 100 {
+        case 11, 12, 13: return "\(day)th"
+        default:
+            switch day % 10 {
+            case 1: return "\(day)st"
+            case 2: return "\(day)nd"
+            case 3: return "\(day)rd"
+            default: return "\(day)th"
+            }
+        }
+    }
+}
+
+private enum CalendarPreset: String, CaseIterable, Identifiable {
+    case today = "Today"
+    case thisWeek = "This week"
+    case nextWeek = "Next week"
+    case wholeMonth = "Whole month"
+
+    var id: Self { self }
+
+    var scope: CalendarScope {
+        switch self {
+        case .today: .day
+        case .thisWeek, .nextWeek: .week
+        case .wholeMonth: .month
+        }
+    }
+
+    func targetDate(now: Date = .now, calendar: Calendar = .current) -> Date {
+        switch self {
+        case .today, .thisWeek, .wholeMonth:
+            return calendar.startOfDay(for: now)
+        case .nextWeek:
+            let next = calendar.date(byAdding: .weekOfYear, value: 1, to: now) ?? now
+            return calendar.dateInterval(of: .weekOfYear, for: next)?.start ?? calendar.startOfDay(for: next)
+        }
+    }
+
+    static func matching(date: Date, scope: CalendarScope, now: Date = .now, calendar: Calendar = .current) -> CalendarPreset? {
+        switch scope {
+        case .day:
+            return calendar.isDate(date, inSameDayAs: now) ? .today : nil
+        case .week:
+            if calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear) { return .thisWeek }
+            if let next = calendar.date(byAdding: .weekOfYear, value: 1, to: now),
+               calendar.isDate(date, equalTo: next, toGranularity: .weekOfYear) { return .nextWeek }
+            return nil
+        case .month:
+            return calendar.isDate(date, equalTo: now, toGranularity: .month) ? .wholeMonth : nil
+        }
+    }
+}
+
+/// The months, weeks, and days the pagers offer: two years either side of this month.
 private enum CalendarSpan {
     static let months: [Date] = {
         let calendar = Calendar.current
         guard let current = calendar.dateInterval(of: .month, for: .now)?.start else { return [] }
         return (-24...24).compactMap { calendar.date(byAdding: .month, value: $0, to: current) }
+    }()
+    static let weeks: [Date] = {
+        let calendar = Calendar.current
+        guard let firstMonth = months.first,
+              let first = calendar.dateInterval(of: .weekOfYear, for: firstMonth)?.start,
+              let lastMonth = months.last,
+              let end = calendar.dateInterval(of: .month, for: lastMonth)?.end else { return [] }
+        return Array(sequence(first: first) { week in
+            calendar.date(byAdding: .weekOfYear, value: 1, to: week).flatMap { $0 < end ? $0 : nil }
+        })
     }()
     static let days: [Date] = {
         let calendar = Calendar.current
@@ -572,6 +779,7 @@ private enum CalendarSpan {
 /// and land on the 1st (or today in the current month); picking a day closes the month.
 private struct CalendarMonthPager: View {
     @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
     let rowHeight: CGFloat
     let picked: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -584,8 +792,9 @@ private struct CalendarMonthPager: View {
         return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }()
 
-    init(selectedDate: Binding<Date>, rowHeight: CGFloat, picked: @escaping () -> Void) {
+    init(selectedDate: Binding<Date>, scope: Binding<CalendarScope>, rowHeight: CGFloat, picked: @escaping () -> Void) {
         _selectedDate = selectedDate
+        _scope = scope
         self.rowHeight = rowHeight
         self.picked = picked
         _visibleMonth = State(initialValue: Self.monthStart(selectedDate.wrappedValue))
@@ -615,11 +824,15 @@ private struct CalendarMonthPager: View {
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $visibleMonth)
-        .background(HawkstopColors.laurierPurple)
+        .background(HawkstopColors.header)
         .onChange(of: visibleMonth) { _, month in
             guard let month, month != Self.monthStart(selectedDate) else { return }
-            selectedDate = Self.calendar.isDate(month, equalTo: .now, toGranularity: .month)
-                ? Self.calendar.startOfDay(for: .now) : month
+            if scope == .month {
+                selectedDate = month
+            } else {
+                selectedDate = Self.calendar.isDate(month, equalTo: .now, toGranularity: .month)
+                    ? Self.calendar.startOfDay(for: .now) : month
+            }
         }
         .onChange(of: selectedDate) { old, date in
             let month = Self.monthStart(date)
@@ -645,11 +858,13 @@ private struct CalendarMonthPager: View {
             ForEach(Self.weeks(of: month), id: \.first) { week in
                 HStack(spacing: 0) {
                     ForEach(week, id: \.self) { date in
+                        let selected = scope.contains(date, anchor: selectedDate, calendar: Self.calendar)
                         Button {
+                            scope = .day
                             selectedDate = date
                             picked()
                         } label: {
-                            CalendarDayNumber(date: date, selectedDate: selectedDate, month: month)
+                            CalendarDayNumber(date: date, isSelected: selected, month: month)
                                 .frame(maxWidth: .infinity).frame(height: rowHeight)
                                 .contentShape(Rectangle())
                         }
@@ -668,27 +883,28 @@ private struct CalendarMonthPager: View {
     private var pageHeight: CGFloat { 2.5 + 15 + 8.75 + rowHeight * 6 }
 }
 
-/// The card's filters and list, a day per page across the month pager's range: swiping pages the selected day,
-/// and picking a day elsewhere scrolls here (animated when it's within a week).
+/// The card's filters and list, a day, week, or month per page across the calendar's range: swiping pages the active
+/// range while keeping the selected scope and filters on.
 private struct CalendarDayPager<Page: View>: View {
     @Binding var selectedDate: Date
+    let scope: CalendarScope
     @ViewBuilder let page: (Date) -> Page
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visibleDay: Date?
 
     private static var calendar: Calendar { .current }
-    private static var days: [Date] { CalendarSpan.days }
 
-    init(selectedDate: Binding<Date>, @ViewBuilder page: @escaping (Date) -> Page) {
+    init(selectedDate: Binding<Date>, scope: CalendarScope, @ViewBuilder page: @escaping (Date) -> Page) {
         _selectedDate = selectedDate
+        self.scope = scope
         self.page = page
-        _visibleDay = State(initialValue: Self.calendar.startOfDay(for: selectedDate.wrappedValue))
+        _visibleDay = State(initialValue: scope.anchor(for: selectedDate.wrappedValue, calendar: Self.calendar))
     }
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 0) {
-                ForEach(Self.days, id: \.self) { day in
+                ForEach(scope.items, id: \.self) { day in
                     page(day)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .containerRelativeFrame(.horizontal)
@@ -700,14 +916,14 @@ private struct CalendarDayPager<Page: View>: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $visibleDay)
         .onChange(of: visibleDay) { _, day in
-            guard let day, !Self.calendar.isDate(day, inSameDayAs: selectedDate) else { return }
+            guard let day, day != scope.anchor(for: selectedDate, calendar: Self.calendar) else { return }
             selectedDate = day
         }
         .onChange(of: selectedDate) { old, date in
-            let day = Self.calendar.startOfDay(for: date)
+            let day = scope.anchor(for: date, calendar: Self.calendar)
             guard visibleDay != day else { return }
             let distance = abs(Self.calendar.dateComponents([.day], from: old, to: date).day ?? .max)
-            withAnimation(distance <= 7 && !reduceMotion ? .smooth(duration: 0.25) : nil) { visibleDay = day }
+            withAnimation(distance <= scope.animatedDayDistance && !reduceMotion ? .smooth(duration: 0.25) : nil) { visibleDay = day }
         }
     }
 }
@@ -715,6 +931,7 @@ private struct CalendarDayPager<Page: View>: View {
 /// iOS 17 lacks the scroll APIs the paging strip needs, so it shows the fixed week around the selected day.
 private struct FixedWeekStrip: View {
     @Binding var selectedDate: Date
+    @Binding var scope: CalendarScope
     private var week: [Date] { EventCalendarWeek(containing: selectedDate).dates }
     private let symbols = Calendar.current.shortWeekdaySymbols
 
@@ -723,7 +940,7 @@ private struct FixedWeekStrip: View {
             ForEach(week, id: \.self) { date in
                 let day = WeekCalendarDay(date: date, value: Calendar.current.component(.day, from: date),
                                           weekdaySymbol: symbols[Calendar.current.component(.weekday, from: date) - 1])
-                CalendarStripDay(day: day, selectedDate: $selectedDate)
+                CalendarStripDay(day: day, selectedDate: $selectedDate, scope: $scope)
             }
         }
         .frame(height: 70)

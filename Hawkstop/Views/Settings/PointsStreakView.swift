@@ -35,27 +35,19 @@ struct RewardCatalogItem: Identifiable {
             id: "tims-10",
             title: "$10 Tim Hortons Card",
             pointsCost: 9_500,
-            artwork: .branded(
-                brand: "Tim Hortons",
-                value: "$10",
-                subtitle: "Digital TimCard",
-                bg: Color(hex: 0xC8102E),
-                accent: .white,
-                icon: "cup.and.saucer.fill"
-            )
+            artwork: .asset("reward-tims-10")
         ),
         RewardCatalogItem(
-            id: "wilfs-15",
-            title: "$15 Wilf’s Campus Voucher",
-            pointsCost: 14_000,
-            artwork: .branded(
-                brand: "WILF’S",
-                value: "$15",
-                subtitle: "Restaurant & Bar",
-                bg: HawkstopColors.laurierPurple,
-                accent: HawkstopColors.laurierGold,
-                icon: "fork.knife"
-            )
+            id: "doordash-10",
+            title: "$10 DoorDash Gift Card",
+            pointsCost: 9_500,
+            artwork: .asset("reward-doordash-10")
+        ),
+        RewardCatalogItem(
+            id: "skip-10",
+            title: "$10 Skip Gift Card",
+            pointsCost: 9_500,
+            artwork: .asset("reward-skip-10")
         ),
         RewardCatalogItem(
             id: "uber-15",
@@ -68,19 +60,6 @@ struct RewardCatalogItem: Identifiable {
                 bg: Color(hex: 0x14141A),
                 accent: Color(hex: 0x06C167),
                 icon: "takeoutbag.and.cup.and.straw.fill"
-            )
-        ),
-        RewardCatalogItem(
-            id: "starbucks-10",
-            title: "$10 Starbucks Card",
-            pointsCost: 9_500,
-            artwork: .branded(
-                brand: "Starbucks",
-                value: "$10",
-                subtitle: "eGift Card",
-                bg: Color(hex: 0x006241),
-                accent: Color(hex: 0xCBA258),
-                icon: "mug.fill"
             )
         )
     ]
@@ -217,7 +196,7 @@ public struct PointsStreakView: View {
         .padding(.horizontal, 20)
         .padding(.top, 14)
         .padding(.bottom, 22)
-        .background(HawkstopColors.laurierPurple.padding(.bottom, -44).ignoresSafeArea(edges: .top))
+        .background(HawkstopColors.header.padding(.bottom, -44).ignoresSafeArea(edges: .top))
     }
 
     // MARK: - Sheet Body with Underline Tabs (Redeem · Offers · History)
@@ -247,7 +226,6 @@ public struct PointsStreakView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(PointsPalette.sheet)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous))
-        .environment(\.colorScheme, .light)
     }
 
     private var tabBar: some View {
@@ -327,7 +305,7 @@ public struct PointsStreakView: View {
                             } else if isDay7 {
                                 Image(systemName: "gift.fill")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(HawkstopColors.laurierPurple)
+                                    .foregroundStyle(HawkstopColors.sheetPurple)
                             } else {
                                 Text("+\(pts)")
                                     .font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
@@ -359,7 +337,7 @@ public struct PointsStreakView: View {
         return HStack(spacing: 12) {
             Image(systemName: "lightbulb")
                 .font(.system(size: 26, weight: .medium))
-                .foregroundStyle(HawkstopColors.laurierPurple)
+                .foregroundStyle(HawkstopColors.sheetPurple)
                 .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
 
@@ -468,14 +446,12 @@ public struct PointsStreakView: View {
             }
 
             if offersStore.isLoading && offersStore.offers.isEmpty {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("Loading Canadian student offers…")
-                        .font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
-                        .foregroundStyle(PointsPalette.meta)
+                VStack(spacing: 10) {
+                    ForEach(0..<5, id: \.self) { _ in StudentOfferRowSkeleton() }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 36)
+                .padding(.horizontal, 20)
+                .accessibilityElement()
+                .accessibilityLabel("Loading student offers")
             } else if let error = offersStore.errorMessage, offersStore.offers.isEmpty {
                 VStack(spacing: 10) {
                     Text(error)
@@ -485,7 +461,7 @@ public struct PointsStreakView: View {
                         Task { await offersStore.loadIfNeeded(force: true) }
                     }
                     .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
-                    .foregroundStyle(HawkstopColors.laurierPurple)
+                    .foregroundStyle(HawkstopColors.sheetPurple)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 32)
@@ -519,7 +495,7 @@ public struct PointsStreakView: View {
         } label: {
             Text(title)
                 .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                .foregroundStyle(selected ? .white : PointsPalette.ink)
+                .foregroundStyle(selected ? PointsPalette.inkInverse : PointsPalette.ink)
                 .padding(.horizontal, 13)
                 .frame(height: 32)
                 .background(selected ? PointsPalette.ink : PointsPalette.sheet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -572,7 +548,7 @@ public struct PointsStreakView: View {
                         } label: {
                             Text(filter.rawValue)
                                 .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                                .foregroundStyle(selected ? .white : PointsPalette.ink)
+                                .foregroundStyle(selected ? PointsPalette.inkInverse : PointsPalette.ink)
                                 .padding(.horizontal, 13)
                                 .frame(height: 32)
                                 .background(selected ? PointsPalette.ink : PointsPalette.sheet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -645,7 +621,7 @@ public struct PointsStreakView: View {
             Spacer(minLength: 8)
 
             HStack(spacing: 4) {
-                Text("+\(tx.amount)")
+                Text(tx.amount >= 0 ? "+\(tx.amount)" : "\(tx.amount)")
                     .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
                     .monospacedDigit()
                     .foregroundStyle(PointsPalette.ink)
@@ -660,7 +636,7 @@ public struct PointsStreakView: View {
         switch source {
         case .dailyStreak: HawkstopColors.orange
         case .bucketList: HawkstopColors.laurierGold
-        case .eventCheckin, .eventView: HawkstopColors.laurierPurple
+        case .eventCheckin, .eventView: HawkstopColors.sheetPurple
         case .welcomeBonus: HawkstopColors.violet
         case .dailyGame: HawkstopColors.laurierGold
         }
@@ -706,6 +682,7 @@ private struct RewardArtworkView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).stroke(PointsPalette.stroke, lineWidth: 1))
     }
 }
 
@@ -777,7 +754,7 @@ private struct RewardProgressCard: View {
                             .fill(PointsPalette.pillFill)
                             .overlay(alignment: .leading) {
                                 Capsule()
-                                    .fill(unlocked ? Color(hex: 0x10B981) : HawkstopColors.laurierPurple)
+                                    .fill(unlocked ? Color(hex: 0x10B981) : HawkstopColors.sheetPurple)
                                     .frame(width: max(6, geo.size.width * fraction))
                             }
                     }
@@ -815,7 +792,7 @@ private struct StudentOfferRow: View {
                             Color.clear
                             Text(String(offer.name.prefix(1)).uppercased())
                                 .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
-                                .foregroundStyle(HawkstopColors.laurierPurple)
+                                .foregroundStyle(HawkstopColors.sheetPurple)
                         }
                     }
                 }
@@ -830,7 +807,7 @@ private struct StudentOfferRow: View {
 
                     Text(offer.offer)
                         .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                        .foregroundStyle(HawkstopColors.laurierPurple)
+                        .foregroundStyle(HawkstopColors.sheetPurple)
 
                     Text(offer.description)
                         .font(.openSans(size: 12, weight: .regular, relativeTo: .caption))
@@ -845,6 +822,23 @@ private struct StudentOfferRow: View {
             .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Mirrors `StudentOfferRow` so the list doesn't jump when offers arrive.
+private struct StudentOfferRowSkeleton: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            SkeletonBlock(cornerRadius: 11).frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 8) {
+                SkeletonLine(width: 140, height: 12)
+                SkeletonLine(width: 190, height: 10)
+                SkeletonLine(height: 9)
+            }
+            .padding(.top, 3)
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(PointsPalette.stroke, lineWidth: 1))
     }
 }
 
@@ -864,12 +858,13 @@ private enum PointSourceFilter: String, CaseIterable, Identifiable {
 }
 
 private enum PointsPalette {
-    static let sheet = Color(hex: 0xFDFDFD)
-    static let groupBand = Color(hex: 0xF3F3F0)
-    static let pillFill = Color(hex: 0xEDEDEA)
-    static let ink = Color(hex: 0x1C1C1C)
-    static let meta = Color(hex: 0x68645F)
-    static let stroke = Color(hex: 0xE8E8E8)
+    static let sheet = HawkstopColors.sheet
+    static let groupBand = HawkstopColors.sheetBand
+    static let pillFill = HawkstopColors.sheetPill
+    static let ink = HawkstopColors.sheetInk
+    static let inkInverse = HawkstopColors.sheetInkInverse
+    static let meta = HawkstopColors.sheetMeta
+    static let stroke = HawkstopColors.sheetStroke
 }
 
 #Preview {

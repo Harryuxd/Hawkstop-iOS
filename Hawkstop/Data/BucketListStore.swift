@@ -75,6 +75,12 @@ public final class BucketListStore {
 
     public init() {
         loadProgress()
+        syncPoints()
+    }
+
+    /// Bucket points live in the shared Hawk Points total, the same number Home shows.
+    private func syncPoints() {
+        StreakStore.shared.syncBucketCompletions(allItems.filter { isCompleted($0) })
     }
 
     // MARK: - Computed Properties
@@ -105,6 +111,7 @@ public final class BucketListStore {
         Int((progressFraction * 100).rounded())
     }
 
+    /// Bucket experiences only. The header shows `StreakStore.totalPoints` instead, so it matches Home.
     public var totalPointsEarned: Int {
         campusItems.filter { isCompleted($0) }.reduce(0) { $0 + $1.points }
     }
@@ -313,6 +320,7 @@ public final class BucketListStore {
         } catch {
             print("Failed to save bucket progress: \(error)")
         }
+        syncPoints()
     }
 
     private func loadProgress() {

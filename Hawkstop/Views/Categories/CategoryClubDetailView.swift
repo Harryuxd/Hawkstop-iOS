@@ -161,7 +161,7 @@ public struct CategoryClubDetailView: View {
             } else { DatedEventList(sections: eventSections, open: open).id(isCategory ? "category" : eventPeriod.rawValue) }
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
-        .background { CampusBackground() }
+        .background { PageBackground() }
         .navigationTitle(type.title).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { if branch == .residence || branch == .locus {

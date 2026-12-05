@@ -301,7 +301,12 @@ struct GamePagerSheet: View {
     /// overflows its slot by the inset on each side instead.
     private func pages(top: CGFloat, width: CGFloat, expanded: Bool) -> some View {
         let inset: CGFloat = 22
-        return ScrollView(.horizontal) {
+        // `scrollPosition(id:)` ignores its initial value in a lazy stack, so the pager would open on the first
+        // card while `selection` still named the tapped game. Every slot is the same width, so this unit anchor
+        // lands exactly on the tapped page; the reader below re-centres it once the stack has laid out.
+        let index = pager.items.firstIndex { $0.id == pager.start } ?? 0
+        let anchor = UnitPoint(x: pager.items.count > 1 ? CGFloat(index) / CGFloat(pager.items.count - 1) : 0, y: 0.5)
+        return ScrollViewReader { reader in ScrollView(.horizontal) {
             LazyHStack(spacing: 12) {
                 ForEach(pager.items) { item in
                     let cardExpanded = expanded && item.id == selection
@@ -317,11 +322,18 @@ struct GamePagerSheet: View {
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .contentMargins(.horizontal, inset, for: .scrollContent)
+        .defaultScrollAnchor(anchor)
         .scrollPosition(id: $selection, anchor: .center)
         .scrollIndicators(.hidden)
         .scrollDisabled(expanded || model.isPulling)
         .modifier(PagingPhase(isPaging: $isPaging))
         .sensoryFeedback(.selection, trigger: selection)
+        .task {
+            await Task.yield()
+            reader.scrollTo(pager.start, anchor: .center)
+            selection = pager.start
+        }
+        }
     }
 
     private func card(_ item: GameCardItem, top: CGFloat, expanded: Bool, width: CGFloat) -> some View {
@@ -482,7 +494,7 @@ struct BuyTicketsButton: View {
     var body: some View {
         Button { openURL(url) } label: {
             HStack(spacing: 6) {
-                Text("Buy Tickets")
+                Text("Purchase Tickets")
                 FASymbol("arrow.up.right").font(.brand(.caption, weight: .bold))
             }
             .font(.brand(.subheadline, weight: .semibold)).padding(.horizontal, 6)
@@ -615,13 +627,16 @@ private struct FixtureGameCard: View {
             VStack(spacing: 14) {
                 topBar
                 if fixture.fixture.isMeet { meetHeader } else { matchHeader }
-                if !fixture.isPast {
-                    HStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    if !fixture.isPast {
                         FollowTeamButton(organizer: fixture.event.organizer)
                         if let url = fixture.event.ticketURL { BuyTicketsButton(url: url) }
                     }
+                    GameDayEditButton(postID: fixture.fixture.staffPostID)
                 }
                 information
+                GameDayScheduleSection(fixture: fixture.fixture)
+                TicketEventDetailsSection(event: fixture.event)
             }
             .padding(.horizontal, 12).padding(.bottom, 40)
             .gameCardScroll()

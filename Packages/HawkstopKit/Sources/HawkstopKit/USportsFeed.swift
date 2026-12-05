@@ -240,7 +240,8 @@ public enum USportsParsing {
                 .compactMap { string($0["score"]) }
             let totals = (team["totals"] as? [String: Any])?["stats"] as? [String: Any] ?? [:]
             return (USportsLiveState.Side(name: string(team["name"]) ?? vh, record: string(team["record"]),
-                                          score: string(linescore["score"]).flatMap(Int.init), periods: periods), totals)
+                                          score: string(linescore["score"]).flatMap(Int.init), periods: periods,
+                                          onCourt: livePlayers(team).filter(\.onCourt).map(\.player)), totals)
         }
         let away = side("V"), home = side("H")
         var stats: [USportsStat] = []
@@ -260,9 +261,100 @@ public enum USportsParsing {
             }
         }
         let complete = ["y", "yes", "true", "1"].contains((string(status["complete"]) ?? "").lowercased())
+        let names = Dictionary(teams.flatMap { team in
+            livePlayers(team).map { ("\(string(team["vh"]) ?? "")#\($0.player.number)", $0.player.name) }
+        }, uniquingKeysWith: { first, _ in first })
         return USportsLiveState(statusCode: string(network["statusCode"]), period: string(status["period"]).flatMap(Int.init),
                                 clock: string(status["clock"]), isComplete: complete, lastUpdated: string(network["lastUpdated"]),
-                                away: away?.0, home: home?.0, stats: stats)
+                                away: away?.0, home: home?.0, stats: stats,
+                                plays: livePlays(object, names: names))
+    }
+
+    private static func list(_ value: Any?) -> [[String: Any]] {
+        (value as? [[String: Any]]) ?? ((value as? [String: Any]).map { [$0] } ?? [])
+    }
+
+    private static func livePlayers(_ team: [String: Any]) -> [(player: USportsLivePlayer, onCourt: Bool)] {
+        list(team["player"]).compactMap { player in
+            guard let name = string(player["name"]) ?? string(player["checkname"]).map(readableName) else { return nil }
+            let stats = player["stats"] as? [String: Any] ?? [:]
+            func value(_ key: String) -> Int { string(stats[key]).flatMap(Int.init) ?? 0 }
+            let number = (string(player["uni"]) ?? string(player["code"]) ?? "").replacingOccurrences(of: #"^0(?=\d)"#, with: "", options: .regularExpression)
+            let live = USportsLivePlayer(number: number, name: name, points: value("tp"), rebounds: value("treb"), assists: value("ast"), fouls: value("pf"))
+            return (live, (string(player["oncourt"]) ?? "").uppercased() == "Y")
+        }
+    }
+
+    /// "THOMSON,AUSTIN" → "Austin Thomson"; "TEAM" stays as the team.
+    static func readableName(_ checkname: String) -> String {
+        let parts = checkname.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).capitalized }
+        return parts.count == 2 ? "\(parts[1]) \(parts[0])" : parts.first ?? checkname
+    }
+
+    /// Presto's token plays ("GOOD" / "3PTR") as readable lines, labelled like the published box score's periods.
+    private static func livePlays(_ object: [String: Any], names: [String: String]) -> [USportsPlayEvent] {
+        let venue = object["venue"] as? [String: Any] ?? [:]
+        let rules = venue["rules"] as? [String: Any] ?? [:]
+        let regulation = string(rules["prds"]).flatMap(Int.init) ?? 4
+        let unit = (string(rules["qh"]) ?? "Q").uppercased() == "H" ? "Half" : "Quarter"
+        let teams = list(object["team"])
+        func teamName(_ vh: String) -> String { teams.first { string($0["vh"]) == vh }.flatMap { string($0["name"]) } ?? "Team" }
+        var events: [USportsPlayEvent] = []
+        for period in list((object["plays"] as? [String: Any])?["period"]) {
+            guard let number = string(period["number"]).flatMap(Int.init) else { continue }
+            let label = number <= regulation ? "\(ordinal(number)) \(unit)" : number == regulation + 1 ? "OT" : "\(number - regulation)OT"
+            for play in list(period["play"]) {
+                guard let action = string(play["action"])?.uppercased() else { continue }
+                let vh = string(play["vh"]) ?? ""
+                let type = string(play["type"])?.uppercased() ?? ""
+                let uni = (string(play["uni"]) ?? "").replacingOccurrences(of: #"^0(?=\d)"#, with: "", options: .regularExpression)
+                let checkname = string(play["checkname"]) ?? ""
+                let who = checkname.uppercased() == "TEAM" || uni == "TM" ? teamName(vh)
+                    : names["\(vh)#\(uni)"] ?? (checkname.isEmpty ? teamName(vh) : readableName(checkname))
+                guard let what = describe(action: action, type: type) else { continue }
+                let scoring = action == "GOOD"
+                let score = scoring ? pair(string(play["vscore"]), string(play["hscore"])).map { "\($0) - \($1)" } : nil
+                events.append(USportsPlayEvent(index: events.count, period: label, clock: string(play["time"]) ?? "",
+                                               side: vh == "V" ? .away : vh == "H" ? .home : nil,
+                                               text: vh.isEmpty && action == "TIMEOUT" ? what.prefix(1).uppercased() + what.dropFirst() : "\(who) \(what)",
+                                               score: score, isScoring: scoring))
+            }
+        }
+        return events
+    }
+
+    private static func pair(_ a: String?, _ b: String?) -> (String, String)? {
+        guard let a, let b else { return nil }
+        return (a, b)
+    }
+
+    private static func ordinal(_ number: Int) -> String {
+        switch number { case 1: "1st"; case 2: "2nd"; case 3: "3rd"; default: "\(number)th" }
+    }
+
+    private static func describe(action: String, type: String) -> String? {
+        let shot: String = switch type {
+        case "3PTR": "3-pointer"
+        case "FT": "free throw"
+        case "LAYUP": "layup"
+        case "DUNK": "dunk"
+        case "TIPIN": "tip-in"
+        case "JUMPER", "": "jumper"
+        default: type.lowercased()
+        }
+        return switch action {
+        case "GOOD": "made \(shot)"
+        case "MISS": "missed \(shot)"
+        case "REBOUND": type == "OFF" ? "offensive rebound" : type == "DEF" ? "defensive rebound" : "rebound"
+        case "ASSIST": "assist"
+        case "STEAL": "steal"
+        case "BLOCK": "block"
+        case "TURNOVER": "turnover"
+        case "FOUL": type == "TECH" ? "technical foul" : "foul"
+        case "SUB": type == "IN" ? "checks in" : type == "OUT" ? "checks out" : nil
+        case "TIMEOUT": type == "MEDIA" ? "media timeout" : "timeout"
+        default: nil
+        }
     }
 
     // MARK: Broadcasts

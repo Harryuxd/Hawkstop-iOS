@@ -2,6 +2,19 @@ import SwiftUI
 import UIKit
 import HawkstopKit
 
+@MainActor
+func dismissEditingKeyboard() {
+    let resign = {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .forEach { $0.endEditing(true) }
+    }
+    resign()
+    // Search stays first responder through the tap that presents the sheet, so resign again next turn.
+    Task { @MainActor in resign() }
+}
+
 extension View {
     func eventDetailSheet(item: Binding<CampusEvent?>) -> some View {
         modifier(EventDetailPresentation(item: item))
@@ -106,7 +119,10 @@ struct FullScreenEventSheet<SheetContent: View>: View {
             }
             .frame(width: width, height: height, alignment: .top)
             .ignoresSafeArea()
-            .onAppear { restingInsets = geometry.safeAreaInsets }
+            .onAppear {
+                restingInsets = geometry.safeAreaInsets
+                dismissEditingKeyboard()
+            }
             .onChange(of: geometry.safeAreaInsets) { _, insets in
                 if offset == 0, !closing, !settling { restingInsets = insets }
             }

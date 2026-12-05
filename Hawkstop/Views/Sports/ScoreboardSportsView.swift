@@ -14,13 +14,16 @@ struct ScoreboardSportsView: View {
     @State private var bannerDismissed = false
     @State private var pager: GamePager?
     @State private var conference: String? = "OUA"
-    /// `nil` is For You; otherwise one Laurier team's organizer ID.
-    @State private var team: String?
+    @State private var filter = TeamFilter.all
+    @State private var editingTeams = false
 
     private enum ScoreboardTab: String, CaseIterable, Identifiable {
         case results = "Results", today = "Today", upcoming = "Upcoming"
         var id: Self { self }
     }
+
+    /// `team` holds one Laurier team's organizer ID.
+    private enum TeamFilter: Hashable { case all, mine, team(String) }
 
     private var fixtures: [SportsFixture] {
         let all: [SportsFixture] = switch tab {
@@ -28,28 +31,43 @@ struct ScoreboardSportsView: View {
         case .today: board.on(.now)
         case .upcoming: board.upcoming()
         }
-        guard let team else { return all }
-        return all.filter { $0.event.organizer.id == team }
+        switch filter {
+        case .all: return all
+        case .mine: return all.filter { store.followedIDs.contains($0.event.organizer.id) }
+        case .team(let id): return all.filter { $0.event.organizer.id == id }
+        }
     }
 
-    /// Every Laurier team with a game this season, for the For You menu.
+    /// Every Laurier team with a game this season, for the team menu and the My Teams editor.
     private var teams: [SportGroup] {
-        SportsBoard.groups(board.fixtures, followed: []).sorted { $0.sport < $1.sport }
+        SportsBoard.groups(board.fixtures, followed: []).sorted { $0.title < $1.title }
     }
 
-    private var selectedTeam: SportGroup? { team.flatMap { id in teams.first { $0.id == id } } }
+    private var myTeams: [SportGroup] { teams.filter { store.followedIDs.contains($0.id) } }
 
-    /// Laurier games in the order the list shows them: My Teams first, then by sport.
+    private var selectedTeam: SportGroup? {
+        guard case .team(let id) = filter else { return nil }
+        return teams.first { $0.id == id }
+    }
+
+    /// All teams leads with My Teams, then the rest by sport; a filtered list is grouped by sport only.
     private var listed: (followed: [SportsFixture], groups: [SportGroup]) {
         let fixtures = fixtures
+        guard filter == .all else { return ([], SportsBoard.groups(fixtures, followed: [])) }
         return (fixtures.filter { store.followedIDs.contains($0.event.organizer.id) },
                 SportsBoard.groups(fixtures.filter { !store.followedIDs.contains($0.event.organizer.id) }, followed: []))
     }
 
     private var aroundSections: [AroundSection] {
         let sections = AroundSection.build(usports.games(on: aroundDay) ?? [], conference: conference)
-        guard let sport = selectedTeam?.sport else { return sections }
-        return sections.filter { USportsStore.normalized(sport: $0.sport) == USportsStore.normalized(sport: sport) }
+        let sports: [String] = switch filter {
+        case .all: []
+        case .mine: myTeams.map(\.sport)
+        case .team: selectedTeam.map { [$0.sport] } ?? []
+        }
+        guard !sports.isEmpty else { return sections }
+        let wanted = Set(sports.map { USportsStore.normalized(sport: $0) })
+        return sections.filter { wanted.contains(USportsStore.normalized(sport: $0.sport)) }
     }
 
     /// The league day shown under Laurier's games: yesterday's results, today's slate, or tomorrow's.
@@ -80,7 +98,7 @@ struct ScoreboardSportsView: View {
                             section(title: "My Teams", symbol: "star.fill", organizer: nil, games: followed, showsDivider: !groups.isEmpty)
                         }
                         ForEach(groups) { group in
-                            section(title: group.sport, symbol: SportSymbol.name(for: group.sport), organizer: group.organizer, games: group.fixtures, showsDivider: group.id != groups.last?.id)
+                            section(title: group.title, symbol: SportSymbol.name(for: group.sport), organizer: group.organizer, games: group.fixtures, showsDivider: group.id != groups.last?.id)
                         }
                     }
                 }
@@ -103,13 +121,14 @@ struct ScoreboardSportsView: View {
             if !hasChosenTab { tab = board.on(.now).isEmpty && !board.upcoming().isEmpty ? .upcoming : .today }
             #if DEBUG
             if let value = UserDefaults.standard.string(forKey: "HawkstopScoreboardTab"), let debugTab = ScoreboardTab(rawValue: value) { tab = debugTab }
-            if let sport = UserDefaults.standard.string(forKey: "HawkstopSportsTeam") { team = teams.first { $0.sport.localizedCaseInsensitiveContains(sport) }?.id }
+            if let sport = UserDefaults.standard.string(forKey: "HawkstopSportsTeam"), let id = teams.first(where: { $0.sport.localizedCaseInsensitiveContains(sport) })?.id { filter = .team(id) }
             #endif
         }
         .sensoryFeedback(.selection, trigger: tab)
         .fullScreenCover(item: $pager) { GamePagerSheet(pager: $0, open: open) }
-        .sensoryFeedback(.selection, trigger: team)
-        .task(id: "\(tab)-\(team ?? "")-\(board.gameDays.count)") {
+        .sheet(isPresented: $editingTeams) { MyTeamsEditor(teams: teams) }
+        .sensoryFeedback(.selection, trigger: filter)
+        .task(id: "\(tab)-\(filter)-\(board.gameDays.count)") {
             for sport in Set(fixtures.filter { !$0.fixture.isMeet }.map(\.sport)) { await usports.loadSchedule(sport: sport, on: .now) }
         }
         .task(id: aroundDay) {
@@ -189,34 +208,53 @@ struct ScoreboardSportsView: View {
         HStack(spacing: 10) {
             Image("laurier-shield").resizable().scaledToFit().frame(height: 34).accessibilityHidden(true)
             Text("Sports").font(.brand(size: 30, weight: .bold)).foregroundStyle(.white)
+                .lineLimit(1).fixedSize().layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            GameDayStaffButton()
             teamMenu
         }.padding(.horizontal, 6).padding(.top, 8)
     }
 
-    /// For You will follow the teams picked in onboarding; until then it is every Laurier team, followed first.
+    private var filterTitle: String {
+        switch filter {
+        case .all: "All teams"
+        case .mine: "My Teams"
+        case .team: selectedTeam?.title ?? "All teams"
+        }
+    }
+
+    private var filterSymbol: String {
+        switch filter {
+        case .all: "square.grid.2x2"
+        case .mine: "star.fill"
+        case .team: selectedTeam.map { SportSymbol.name(for: $0.sport) } ?? "square.grid.2x2"
+        }
+    }
+
     private var teamMenu: some View {
         Menu {
-            Picker("Show", selection: $team) {
-                Label("For You", menuSymbol: "sparkles").tag(String?.none)
+            Picker("Show", selection: $filter) {
+                Label("All teams", menuSymbol: "square.grid.2x2").tag(TeamFilter.all)
+                Label("My Teams", menuSymbol: "star.fill").tag(TeamFilter.mine)
                 Section("Golden Hawks") {
                     ForEach(teams) { group in
-                        Label(group.sport, menuSymbol: SportSymbol.name(for: group.sport)).tag(Optional(group.id))
+                        Label(group.title, menuSymbol: SportSymbol.name(for: group.sport)).tag(TeamFilter.team(group.id))
                     }
                 }
             }
+            Button { editingTeams = true } label: { Label("Edit My Teams", menuSymbol: "list.bullet") }
         } label: {
-            Label(selectedTeam?.sport ?? "For You", symbol: selectedTeam.map { SportSymbol.name(for: $0.sport) } ?? "sparkles")
-                .font(.brand(.subheadline, weight: .semibold)).lineLimit(1)
+            Label { FadingOverflowText(filterTitle, maxWidth: 140) } icon: { FASymbol(filterSymbol) }
+                .font(.brand(.subheadline, weight: .semibold))
                 .padding(.vertical, 5)
                 .fixedSize()
         }
         .menuOrder(.fixed)
         .hawkstopGlassButton(tint: .white)
         .fixedSize()
-        .accessibilityLabel("Showing \(selectedTeam?.sport ?? "For You")")
-        .accessibilityHint("Choose a Golden Hawks team")
+        .accessibilityLabel("Showing \(filterTitle)")
+        .accessibilityHint("Choose all teams, My Teams or one Golden Hawks team")
     }
 
     private func banner(_ next: SportsFixture) -> some View {
@@ -256,16 +294,42 @@ struct ScoreboardSportsView: View {
         .overlay(alignment: .bottom) { Divider().overlay(.white.opacity(0.1)) }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            FASymbol("sportscourt").font(.brand(.title)).foregroundStyle(.white.opacity(0.5))
-            let who = selectedTeam?.sport ?? "Golden Hawks"
-            Text(tab == .results ? "No \(who) results in the last two weeks" : tab == .today ? "No \(who) games today" : "No \(who) games in the next three weeks")
-                .font(.brand(.headline)).foregroundStyle(.white.opacity(0.8))
-            if tab == .today, let next = board.nextUp() {
-                Text("Next: \(next.sport), \(next.dayLabel)").font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.55))
-            }
-        }.frame(maxWidth: .infinity).padding(.vertical, 44)
+    @ViewBuilder private var emptyState: some View {
+        if filter == .mine && myTeams.isEmpty {
+            VStack(spacing: 8) {
+                FASymbol("star").font(.brand(.title)).foregroundStyle(.white.opacity(0.5))
+                Text("No teams yet").font(.brand(.headline)).foregroundStyle(.white.opacity(0.8))
+                Text("Star the Golden Hawks teams you follow to see their games here.")
+                    .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
+                editTeamsButton("Choose Teams")
+            }.frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 40)
+        } else {
+            VStack(spacing: 8) {
+                FASymbol("sportscourt").font(.brand(.title)).foregroundStyle(.white.opacity(0.5))
+                Text(emptyMessage).font(.brand(.headline)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center)
+                if tab == .today, filter == .all, let next = board.nextUp() {
+                    Text("Next: \(next.sport), \(next.dayLabel)").font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.55))
+                }
+                if filter == .mine { editTeamsButton("Edit My Teams") }
+            }.frame(maxWidth: .infinity).padding(.horizontal, 24).padding(.vertical, 44)
+        }
+    }
+
+    private var emptyMessage: String {
+        guard filter != .mine else {
+            return tab == .results ? "None of your teams played in the last two weeks" : tab == .today ? "None of your teams play today" : "None of your teams play in the next three weeks"
+        }
+        let who = selectedTeam?.title ?? "Golden Hawks"
+        return tab == .results ? "No \(who) results in the last two weeks" : tab == .today ? "No \(who) games today" : "No \(who) games in the next three weeks"
+    }
+
+    private func editTeamsButton(_ title: String) -> some View {
+        Button(title) { editingTeams = true }
+            .font(.brand(.subheadline, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .hawkstopGlassButton(tint: .white)
+            .padding(.top, 6)
     }
 
     @ViewBuilder private func section(title: String, symbol: String, organizer: Organizer?, games: [SportsFixture], showsDivider: Bool) -> some View {
@@ -295,6 +359,80 @@ struct ScoreboardSportsView: View {
         }
         .frame(minHeight: 32).contentShape(Rectangle())
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// After Apple Sports' Follow Your Favourites: starred teams on top, the rest of the Golden Hawks below.
+/// Starring is the same follow as an organizer page, so Home's followed rows pick the team up too.
+private struct MyTeamsEditor: View {
+    @Environment(EventStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let teams: [SportGroup]
+
+    var body: some View {
+        let mine = teams.filter { store.followedIDs.contains($0.id) }
+        let others = teams.filter { !store.followedIDs.contains($0.id) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button { dismiss() } label: {
+                        FASymbol("checkmark").font(.brand(.headline, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34)
+                    }
+                    .hawkstopGlassButton(tint: .white, shape: .circle)
+                    .accessibilityLabel("Done")
+                }
+                .padding(.top, 16)
+
+                Text("Follow Golden Hawks teams to keep their games and scores in My Teams.")
+                    .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.6))
+                    .padding(.top, 12).padding(.bottom, 20)
+
+                if teams.isEmpty {
+                    Text("Teams appear here once this season's schedule loads.")
+                        .font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.6))
+                }
+                if !mine.isEmpty { section("My Teams", mine, following: true) }
+                if !others.isEmpty { section(mine.isEmpty ? "Follow Your Teams" : "More to Follow", others, following: false) }
+            }
+            .padding(.horizontal, 20).padding(.bottom, 40)
+        }
+        .scrollIndicators(.hidden)
+        .background {
+            LinearGradient(colors: [Color(hex: 0x4B1B9C), Color(hex: 0x24074F), Color(hex: 0x0E0322)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        }
+        .environment(\.colorScheme, .dark)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func section(_ title: String, _ teams: [SportGroup], following: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.brand(.headline, weight: .bold)).foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader).padding(.bottom, 6)
+            ForEach(teams) { team in row(team, following: following) }
+        }
+        .padding(.bottom, 22)
+    }
+
+    private func row(_ team: SportGroup, following: Bool) -> some View {
+        Button { withAnimation(.snappy) { store.toggleFollow(team.organizer) } } label: {
+            HStack(spacing: 14) {
+                FASymbol(following ? "star.fill" : "star").font(.brand(size: 13, weight: .semibold))
+                    .foregroundStyle(following ? .black : .white)
+                    .frame(width: 30, height: 30)
+                    .background(following ? .white : .white.opacity(0.14), in: Circle())
+                FASymbol(SportSymbol.name(for: team.sport)).font(.brand(.title3)).foregroundStyle(.white).frame(width: 30)
+                Text(team.title).font(.brand(.body, weight: .medium)).foregroundStyle(.white)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 54).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(team.title)
+        .accessibilityValue(following ? "In My Teams" : "Not followed")
+        .accessibilityHint(following ? "Removes from My Teams" : "Adds to My Teams")
+        .sensoryFeedback(.selection, trigger: following)
     }
 }
 
@@ -370,15 +508,22 @@ private struct ScoreboardRow: View {
     }
 
     private var meet: some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 6) {
             TeamLogo(asset: fixture.meetAsset, url: fixture.laurierLogo, size: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(fixture.opponent).font(.brand(.headline)).foregroundStyle(.white).lineLimit(2)
-                Text(fixture.sport).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
+            Text(fixture.opponent).font(.brand(.headline)).foregroundStyle(.white)
+                .multilineTextAlignment(.center).lineLimit(2)
+            Text(fixture.sport).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6))
+            if let meetStatus {
+                Text(meetStatus).font(.brand(.subheadline, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
             }
-            Spacer()
-            Text(fixture.statusLabel).font(.brand(.title3, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// All-day tournament days have no time, so "Started" or "TBA" would say nothing.
+    private var meetStatus: String? {
+        guard fixture.fixture.isMeet, fixture.event.isTimeTBA || fixture.event.isAllDay, fixture.result == nil else { return fixture.statusLabel }
+        return fixture.hasStarted && !Calendar.current.isDateInToday(fixture.start) ? fixture.statusLabel : nil
     }
 
     private func team(name: String, asset: String?, url: URL?) -> some View {
@@ -394,7 +539,7 @@ private struct ScoreboardRow: View {
     }
 
     private var accessibilityText: String {
-        if fixture.fixture.isMeet { return "\(fixture.sport), \(fixture.opponent), \(fixture.dayLabel), \(fixture.statusLabel)" }
+        if fixture.fixture.isMeet { return ["\(fixture.sport), \(fixture.opponent), \(fixture.dayLabel)", meetStatus].compactMap { $0 }.joined(separator: ", ") }
         if let result = fixture.result {
             let outcome = result.outcome == .win ? "won" : result.outcome == .loss ? "lost" : "tied"
             return "\(fixture.sport). Laurier \(outcome) \(result.teamScore) to \(result.opponentScore) against \(fixture.opponent), \(fixture.dayLabel)"

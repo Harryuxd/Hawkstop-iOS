@@ -171,7 +171,6 @@ struct EventTagChip: View {
                 FAIcon(EventTag(rawValue: tag)?.faIcon ?? .icons, size: 11, color: HawkstopColors.violet)
                 Text(tag).font(.openSans(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
-                .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))
         }
     }

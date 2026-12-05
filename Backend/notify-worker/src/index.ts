@@ -1,3 +1,4 @@
+import { athletics, type Pusher } from "./athletics";
 import { pexelsCovers } from "./pexels";
 import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
@@ -24,6 +25,8 @@ export interface Env {
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
   APNS_TOPIC: string;
+  /** Shared Laurier Athletics staff code; staff endpoints return 503 until it is set. */
+  ATHLETICS_CODE?: string;
 }
 
 type Device = { token: string; environment: "sandbox" | "production"; follows: string[]; updatedAt: string };
@@ -53,6 +56,7 @@ export default {
     if (url.pathname === "/v1/saves/counts" && request.method === "POST") return saveCounts(request, env);
     if (url.pathname === "/v1/reports" && request.method === "POST") return reportEvent(request, env);
     if (url.pathname === "/v1/location-reports" && request.method === "POST") return reportMissingLocation(request, env);
+    if (url.pathname.startsWith("/v1/athletics/")) return athletics(request, env, pusher(env));
 
     // Canonical auto-tagging. The app sends event summaries; cached classifications return immediately,
     // a bounded number of cache misses are classified inline via Groq, and any remainder warm on the cron.
@@ -234,6 +238,16 @@ function torontoTime(seconds: number): string {
 
 function apnsConfigured(env: Env): boolean {
   return Boolean(env.APNS_KEY_P8 && env.APNS_KEY_ID && env.APNS_TEAM_ID);
+}
+
+function pusher(env: Env): Pusher<Device> {
+  let jwt: Promise<string> | undefined;
+  return {
+    configured: apnsConfigured(env),
+    devices: () => allDevices(env),
+    send: async (device, alert) => sendPush(env, await (jwt ??= providerToken(env)), device, alert),
+    remove: (device) => env.NOTIFY.delete(`device:${device.token}`),
+  };
 }
 
 async function allDevices(env: Env): Promise<Device[]> {

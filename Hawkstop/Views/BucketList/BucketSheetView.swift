@@ -15,7 +15,7 @@ struct BucketSheetView: View {
                 progress
             }
             .padding(.bottom, 16)
-            .background(HawkstopColors.laurierPurple.padding(.bottom, -56).ignoresSafeArea(edges: .top))
+            .background(HawkstopColors.header.padding(.bottom, -56).ignoresSafeArea(edges: .top))
             sheet
         }
         .background(Color.black.ignoresSafeArea())
@@ -64,7 +64,6 @@ struct BucketSheetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(BucketSheetPalette.sheet)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 56, topTrailingRadius: 56, style: .continuous))
-        .environment(\.colorScheme, .light)
     }
 
     private var filterRow: some View {
@@ -115,12 +114,12 @@ struct BucketSheetView: View {
     }
 }
 
-/// The light card is designed light-only, like Calendar's day card, so its colours are fixed.
 enum BucketSheetPalette {
-    static let sheet = Color(hex: 0xFDFDFD)
-    static let ink = Color(hex: 0x1C1C1C)
-    static let meta = Color(hex: 0x68645F)
-    static let pillStroke = Color(hex: 0xE8E8E8)
+    static let sheet = HawkstopColors.sheet
+    static let ink = HawkstopColors.sheetInk
+    static let inkInverse = HawkstopColors.sheetInkInverse
+    static let meta = HawkstopColors.sheetMeta
+    static let pillStroke = HawkstopColors.sheetStroke
     static let headerTitle = Color.white.opacity(0.9)
     static let headerSubtitle = Color.white.opacity(0.65)
 }
@@ -160,7 +159,7 @@ private struct BucketSheetHeader: View {
             Spacer(minLength: 0)
             HStack(spacing: 5) {
                 HawkCoin(size: 18, relativeTo: .subheadline)
-                Text("\(store.totalPointsEarned)")
+                Text("\(StreakStore.shared.totalPoints)")
                     .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -169,9 +168,9 @@ private struct BucketSheetHeader: View {
             .padding(.horizontal, 11)
             .frame(height: 40)
             .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .animation(.snappy, value: store.totalPointsEarned)
+            .animation(.snappy, value: StreakStore.shared.totalPoints)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(store.totalPointsEarned) points")
+            .accessibilityLabel("\(StreakStore.shared.totalPoints) Hawk Points")
             Button {
                 withAnimation(.snappy) { viewMode = viewMode == .cards ? .roadmap : .cards }
             } label: {
@@ -239,9 +238,9 @@ private struct BucketSheetPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
+                if let icon { FAIcon(icon, size: 15, color: isSelected ? BucketSheetPalette.inkInverse : tint).frame(width: 16, height: 16) }
                 Text(title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(isSelected ? .white : BucketSheetPalette.ink)
+                    .foregroundStyle(isSelected ? BucketSheetPalette.inkInverse : BucketSheetPalette.ink)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -280,7 +279,7 @@ private struct BucketSheetFilterMenu: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFiltering ? .white : BucketSheetPalette.ink)
+                .foregroundStyle(isFiltering ? BucketSheetPalette.inkInverse : BucketSheetPalette.ink)
                 .frame(width: 40)
                 .modifier(BucketSheetPillShape(isSelected: isFiltering))
         }

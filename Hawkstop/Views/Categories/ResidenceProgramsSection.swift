@@ -149,7 +149,7 @@ struct ResidenceProgramDetailView: View {
             .padding(20)
             .padding(.bottom, 30)
         }
-        .background { CampusBackground() }
+        .background { PageBackground() }
         .navigationTitle(program.kind.label)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

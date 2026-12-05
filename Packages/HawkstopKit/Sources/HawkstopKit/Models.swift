@@ -119,7 +119,7 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public let id: String
     public let title: String
     public let subtitle: String
-    public let description: String
+    public var description: String
     public var category: EventCategory
     public let startDate: Date
     public let endDate: Date
@@ -337,6 +337,22 @@ public struct AthleticsFixture: Hashable, Sendable, Codable {
     public let result: Result?
     /// Season phase or round from the athletics calendar ("OUA Semifinal", "Playoffs", "Exhibition"); nil for ordinary regular-season games.
     public var stage: String?
+    /// One game of a staff-posted game day, with its score once staff add it.
+    public struct GameSlot: Hashable, Sendable, Codable {
+        public let startsAt: Date
+        public let opponent: String
+        public let location: String?
+        public let result: Result?
+        public init(startsAt: Date, opponent: String, location: String?, result: Result?) {
+            self.startsAt = startsAt; self.opponent = opponent; self.location = location; self.result = result
+        }
+    }
+    /// The day's games when Laurier Athletics staff posted a schedule; optional so older caches still decode.
+    public var schedule: [GameSlot]?
+    /// Staff notes for fans: parking, admission, what to bring.
+    public var fanNotes: String?
+    /// The staff post this fixture came from, so it can be edited.
+    public var staffPostID: String?
 
     public init(gameID: Int, sport: String, sportCode: String, opponent: String, side: Side, isConference: Bool, isMeet: Bool, result: Result?) {
         self.gameID = gameID; self.sport = sport; self.sportCode = sportCode; self.opponent = opponent

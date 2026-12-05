@@ -14,12 +14,12 @@ enum HomeCampus: String, CaseIterable, Identifiable {
     }
 
     /// Whether an event belongs on this campus's feeds.
-    /// Varsity games are Waterloo's (the Sports tab still lists every game). An organizer with no campus of its own
+    /// Varsity games belong to their team's campus (the Sports tab still lists every game). An organizer with no campus of its own
     /// ("Laurier", "External", a faculty) takes the campus its club name, venue or Laurier building points to;
     /// only events with no campus clue at all, such as online sessions, show everywhere.
     func includes(_ event: CampusEvent) -> Bool {
         guard self != .all else { return true }
-        if event.athletics != nil { return self == .waterloo }
+        if event.athletics != nil { return (HomeCampus(rawValue: event.organizer.campus) ?? .waterloo) == self }
         let campuses = Self.campuses(of: event)
         return campuses.isEmpty || campuses.contains(self)
     }

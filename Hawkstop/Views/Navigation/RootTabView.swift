@@ -68,7 +68,7 @@ struct RootTabView: View {
 
     var body: some View {
         ZStack {
-            CampusBackground()
+            PageBackground()
             TabView(selection: $tab) {
                 ForEach(AppTab.allCases) { item in
                     NavigationStack {

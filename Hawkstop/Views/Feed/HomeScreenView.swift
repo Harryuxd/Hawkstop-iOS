@@ -14,6 +14,9 @@ public struct HomeScreenView: View {
     @FocusState private var searchFocused: Bool
     @State private var streakStore = StreakStore.shared
     @State private var showingPointsSheet = false
+    /// The Saved row's events, taken when Home appears or refreshes rather than on every save, so saving a card
+    /// doesn't insert the row above it and push it off screen.
+    @State private var savedShown: Set<String> = []
     let open: (CampusEvent) -> Void
     var discover: () -> Void = { }
 
@@ -42,11 +45,11 @@ public struct HomeScreenView: View {
                 || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
         }
         return [
-            Carousel(title: "Saved", events: store.savedEvents.filter { $0.isUpcoming() && matches($0) }, compact: true),
+            Carousel(title: "Saved", events: upcoming.filter { savedShown.contains($0.id) }, compact: true),
             Carousel(title: "Happening today", events: upcoming.filter { calendar.isDateInToday($0.startDate) }),
             Carousel(title: "From clubs you follow", events: followed),
             Carousel(title: "Coming up this week", events: upcoming.filter { !calendar.isDateInToday($0.startDate) && $0.startDate < weekEnd }),
-        ].filter { !$0.events.isEmpty }
+        ].filter { !$0.events.isEmpty || ($0.title == "Saved" && !store.archivedSavedEvents.isEmpty) }
     }
 
     private var campus: HomeCampus { store.campus }
@@ -86,6 +89,12 @@ public struct HomeScreenView: View {
             }
             .padding(.bottom, 120)
         }
+        // Before the inset: `.refreshable` reaches every scroll view below it, and the chip row would get its own.
+        .refreshable {
+            await store.refresh(force: true)
+            savedShown = store.savedIDs
+        }
+        .onAppear { savedShown = store.savedIDs }
         .background(HomeScreenView.pageBackground.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
             // Pinned while the feed scrolls beneath it. The chips live in the same container,
@@ -98,7 +107,6 @@ public struct HomeScreenView: View {
             .background(HomeScreenView.pageBackground)
         }
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await store.refresh(force: true) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationTitle("Home")
         .onChange(of: category) { visibleRows = 20 }
@@ -129,7 +137,7 @@ public struct HomeScreenView: View {
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 UnevenRoundedRectangle(bottomLeadingRadius: 33, bottomTrailingRadius: 33, style: .continuous)
-                    .fill(HawkstopColors.laurierPurple)
+                    .fill(HawkstopColors.header)
                     .overlay(alignment: .bottomLeading) {
                         Image("home-header-corner")
                             .foregroundStyle(HomeScreenView.pageBackground)
@@ -277,7 +285,9 @@ public struct HomeScreenView: View {
                 .foregroundStyle(HawkstopColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            NavigationLink { HomeEventListView(title: title, events: events, open: open) } label: {
+            NavigationLink {
+                if title == "Saved" { SavedEventsView(open: open) } else { HomeEventListView(title: title, events: events, open: open) }
+            } label: {
                 HStack(spacing: 4) {
                     Text("See All").font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
                     Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7))
@@ -303,7 +313,7 @@ public struct HomeScreenView: View {
         .padding(.horizontal, 24)
     }
 
-    private static let pageBackground = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xF5F6F7)), dark: UIColor(Color(hex: 0x0A0A0C)))
+    private static let pageBackground = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xF5F6F7)), dark: UIColor(Color(hex: 0x1B1B1B)))
 }
 
 /// A category filter pill: white with a hairline, gold when selected.
@@ -333,10 +343,11 @@ private struct HomeChip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x1C1C22)))
+    static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x2A2A2A)))
 }
 
-/// The design's "Events today" row: white card with a square poster, title, time, place and a bookmark.
+/// The Calendar sheet's row on a white card: poster, title, a time · attendance · place line, the host in its
+/// accent colour, and a bookmark.
 struct HomeEventListRow: View {
     @Environment(EventStore.self) private var store
     let event: CampusEvent
@@ -346,26 +357,26 @@ struct HomeEventListRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(spacing: 12) {
                 EventPoster(event: event, maxPixelSize: 240)
-                    .frame(width: 72, height: 72)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(width: 71, height: 71)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(event.title).font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    Text(event.title)
+                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
                         .foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(2).multilineTextAlignment(.leading)
                         .padding(.trailing, 28)
-                    detail(text: time) { FAIcon(.clock, size: 12, color: HawkstopColors.textSecondary) }
-                    detail(text: place) { FAOutlinePin(size: 13, color: HawkstopColors.textSecondary) }
-                    if !tags.isEmpty {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 5) { ForEach(tags, id: \.self) { EventTagChip(tag: $0).fixedSize() } }
-                            EventTagChip(tag: tags[0]).fixedSize()
-                        }
-                        .padding(.top, 2)
+                    metaLine
+                    HStack(spacing: 4) {
+                        HostLogos(event: event, size: 16)
+                        Text(event.hostSummary).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(HomeEventCard.accent(for: event.organizer.id))
+                            .lineLimit(1)
                     }
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .homeRowCardSurface()
         }
@@ -380,36 +391,34 @@ struct HomeEventListRow: View {
             .sensoryFeedback(.selection, trigger: isSaved)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(([event.title, time, place] + tags).joined(separator: ", "))
+        .accessibilityLabel([event.title, time, event.shortPlace, event.hostSummary].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAction(named: isSaved ? "Unsave" : "Save") { store.toggleSave(event) }
     }
 
-    private var tags: [String] { Array(event.displayTags.prefix(2)) }
-
-    private func detail(text: String, @ViewBuilder icon: () -> some View) -> some View {
-        HStack(spacing: 5) {
-            icon().frame(width: 16, height: 16).accessibilityHidden(true)
-            Text(text).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
-                .foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
+    private var metaLine: some View {
+        HStack(spacing: 3.5) {
+            FAIcon(.calendar, size: 11, color: HawkstopColors.textSecondary).frame(width: 12, height: 12)
+            Text(time).layoutPriority(1)
+            TrendingSavesMeta(eventID: event.id)
+            if !event.shortPlace.isEmpty {
+                Text("·")
+                FAOutlinePin(size: 11, color: HawkstopColors.textSecondary)
+                Text(event.shortPlace)
+            }
         }
+        .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+        .foregroundStyle(HawkstopColors.textSecondary)
+        .lineLimit(1)
     }
 
     private var time: String {
         let calendar = Calendar.current
         let day = calendar.isDateInToday(event.startDate) ? "Today"
             : calendar.isDateInTomorrow(event.startDate) ? "Tomorrow"
-            : calendar.isDateInYesterday(event.startDate) ? "Yesterday"
             : event.startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-        if event.isTimeTBA { return "\(day) · Time TBA" }
-        if event.isAllDay { return "\(day) · All day" }
-        let start = event.startDate.formatted(.dateTime.hour().minute()).brandSpacing.replacingOccurrences(of: " ", with: "").lowercased()
-        guard event.endDate > event.startDate, calendar.isDate(event.endDate, inSameDayAs: event.startDate) else { return "\(day) · \(start)" }
-        let end = event.endDate.formatted(.dateTime.hour().minute()).brandSpacing.replacingOccurrences(of: " ", with: "").lowercased()
-        return "\(day) · \(start)–\(end)"
-    }
-
-    private var place: String {
-        return event.shortPlace
+        if event.isAllDay { return day + ", All day" }
+        if event.isTimeTBA { return day + ", Time TBA" }
+        return day + ", " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
     }
 }
 
@@ -422,7 +431,7 @@ struct HomeEventListView: View {
     var body: some View {
         List { DatedEventList(events: events, open: open) }
             .listStyle(.plain).scrollContentBackground(.hidden)
-            .background { CampusBackground() }
+            .background { PageBackground() }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }

@@ -2,7 +2,8 @@ import Foundation
 import UserNotifications
 import HawkstopKit
 
-/// Local alerts: reminders before saved events, and new events from followed clubs found during a refresh.
+/// Local alerts: reminders before saved events and events from followed clubs and teams,
+/// and new events from followed clubs and teams found during a refresh.
 @MainActor
 final class EventNotifications {
     static let reminderLeads: [(minutes: Int, label: String)] = [(60, "1 hour"), (30, "30 minutes"), (15, "15 minutes")]
@@ -32,10 +33,15 @@ final class EventNotifications {
     }
 
     /// Replaces every pending reminder so changed start times and unsaved events never leave stale alerts.
-    func scheduleReminders(for saved: [CampusEvent], now: Date = .now) async {
+    /// Saved events get the full set of reminders; events from followed clubs and teams get one "happening" alert.
+    func scheduleReminders(for saved: [CampusEvent], followed: [CampusEvent] = [], now: Date = .now) async {
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.reminderPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: pending)
         guard await isAllowed() else { return }
+        let savedIDs = Set(saved.map(\.id))
+        let followedAlerts = followed
+            .filter { !savedIDs.contains($0.id) && $0.isUpcoming(at: now) }
+            .compactMap { happeningReminder(for: $0, now: now) }
         let requests = saved
             .filter { $0.isUpcoming(at: now) }
             .sorted { $0.startDate < $1.startDate }
@@ -57,8 +63,34 @@ final class EventNotifications {
                 }
             }
             .sorted { $0.0 < $1.0 }
-            .prefix(Self.reminderLimit)
-        for (_, request) in requests { try? await center.add(request) }
+        // Saved reminders keep priority for the limited slots; followed alerts fill what's left, soonest first.
+        let savedSlice = Array(requests.prefix(Self.reminderLimit))
+        let followedSlice = followedAlerts.sorted { $0.0 < $1.0 }.prefix(Self.reminderLimit - savedSlice.count)
+        for (_, request) in savedSlice + followedSlice { try? await center.add(request) }
+    }
+
+    /// One heads-up for an event from a followed club or team: 30 minutes before, or 9 AM on the day
+    /// for all-day entries and games without a set time.
+    private func happeningReminder(for event: CampusEvent, now: Date) -> (Date, UNNotificationRequest)? {
+        var toronto = Calendar(identifier: .gregorian)
+        toronto.timeZone = TimeZone(identifier: "America/Toronto")!
+        let untimed = event.isAllDay || event.isTimeTBA
+        let fireDate = untimed
+            ? toronto.date(bySettingHour: 9, minute: 0, second: 0, of: event.startDate)
+            : event.startDate.addingTimeInterval(-30 * 60)
+        guard let fireDate, fireDate > now else { return nil }
+        let content = UNMutableNotificationContent()
+        content.title = event.athletics != nil ? "Game day: \(event.title)" : "\(event.hostSummary) · happening " + (untimed ? "today" : "soon")
+        content.body = (event.athletics != nil ? "" : event.title + " · ")
+            + (untimed ? (event.isTimeTBA ? "Today · time to be announced" : "Today")
+                : "Starts at " + event.startDate.formatted(date: .omitted, time: .shortened))
+            + (event.venue.name.isEmpty ? "" : " · \(event.venue.name)")
+        content.sound = .default
+        content.threadIdentifier = "following"
+        content.userInfo = ["eventID": event.id]
+        let trigger = UNCalendarNotificationTrigger(dateMatching: toronto.dateComponents(in: toronto.timeZone, from: fireDate)
+            .filteringToMinute(), repeats: false)
+        return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-following", content: content, trigger: trigger))
     }
 
     /// A heads-up at 6 PM Toronto time the evening before. All-day entries and games without a set time
@@ -84,8 +116,9 @@ final class EventNotifications {
         return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-eve", content: content, trigger: trigger))
     }
 
-    /// Events not seen in any earlier refresh, hosted by a followed club. The first run only records what exists.
-    func announceNewEvents(in events: [CampusEvent], followedIDs: Set<String>, now: Date = .now) async {
+    /// Events not seen in any earlier refresh from a followed club or team. The first run only records what exists.
+    /// `isFollowed` decides who the student follows; `skip` leaves out events the server already pushes.
+    func announceNewEvents(in events: [CampusEvent], isFollowed: (CampusEvent) -> Bool, skip: (CampusEvent) -> Bool = { _ in false }, now: Date = .now) async {
         let current = Set(events.map(\.id))
         guard let stored = defaults.stringArray(forKey: Self.knownIDsKey) else {
             defaults.set(Array(current), forKey: Self.knownIDsKey)
@@ -95,12 +128,12 @@ final class EventNotifications {
         // Union, not replace: a source that failed this refresh must not make its events look new next time.
         defaults.set(Array(known.union(current).sorted().suffix(4_000)), forKey: Self.knownIDsKey)
         let fresh = events.filter { event in
-            !known.contains(event.id) && event.isUpcoming(at: now) && event.hosts.contains { followedIDs.contains($0.id) }
+            !known.contains(event.id) && event.isUpcoming(at: now) && isFollowed(event) && !skip(event)
         }
         guard !fresh.isEmpty, await isAllowed() else { return }
         if fresh.count > 3 {
             let content = UNMutableNotificationContent()
-            content.title = "\(fresh.count) new events from clubs you follow"
+            content.title = "\(fresh.count) new events from clubs and teams you follow"
             content.body = fresh.prefix(3).map(\.title).joined(separator: ", ")
             content.sound = .default
             content.threadIdentifier = "new-events"
@@ -124,5 +157,12 @@ final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, S
     static let shared = NotificationPresenter()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+}
+
+private extension DateComponents {
+    /// Calendar triggers match on every set field; keep only the date, hour and minute.
+    func filteringToMinute() -> DateComponents {
+        DateComponents(calendar: calendar, timeZone: timeZone, year: year, month: month, day: day, hour: hour, minute: minute)
     }
 }

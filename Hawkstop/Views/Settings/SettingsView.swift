@@ -65,6 +65,9 @@ struct SettingsView: View {
                     SafetyView().navigationTitle("Campus Safety").navigationBarTitleDisplayMode(.inline)
                 } label: { SettingsRow(title: "Campus Safety", icon: .shield, color: .green) }
             }
+            Section("Laurier Athletics") {
+                NavigationLink { AthleticsStaffSettingsView() } label: { SettingsRow(title: "Athletics staff", icon: .trophy, color: .purple) }
+            }
             Section("More") {
                 NavigationLink { EventTicketsView() } label: { SettingsRow(title: "Event Tickets", icon: .ticket, color: .orange) }
             }

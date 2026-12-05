@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A Laurier building the event location text can name by abbreviation or full title.
 public struct LaurierPlace: Identifiable, Hashable, Sendable {
@@ -84,21 +85,49 @@ public enum LaurierPlaces {
     public static func find(in texts: [String], campus: String? = nil) -> LaurierPlaceMatch? {
         let blob = texts.joined(separator: "\n")
         guard !blob.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let key = (campus ?? "") + "\u{1}" + blob
+        if let cached = memo.withLock({ $0[key] }) { return cached }
+        let found = search(blob, campus: campus)
+        memo.withLock { cache in
+            if cache.count > 4000 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = .some(found)
+        }
+        return found
+    }
+
+    /// Feeds and views re-ask about the same location lines constantly, and every lookup scans every building.
+    private static let memo = OSAllocatedUnfairLock<[String: LaurierPlaceMatch?]>(initialState: [:])
+
+    private struct Matcher: @unchecked Sendable {
+        let place: LaurierPlace
+        let names: [(text: String, regex: NSRegularExpression)]
+        let code: (text: String, regex: NSRegularExpression)?
+    }
+
+    private static let matchers: [Matcher] = all.map { place in
+        var names = [place.name, place.venue.streetAddress].filter { !genericNames.contains($0.lowercased()) }
+        if place.id == "rcw" { names.append("Research and Academic Centre – West") }
+        if place.id == "rce" { names.append("Research and Academic Centre – East") }
+        return Matcher(
+            place: place,
+            names: names.compactMap { name in nameRegex(name).map { (name, $0) } },
+            code: place.code.flatMap { code in codeRegex(code).map { (code, $0) } }
+        )
+    }
+
+    private static func search(_ blob: String, campus: String?) -> LaurierPlaceMatch? {
         let candidates = campus.flatMap { campus in
-            let local = all.filter { $0.campus.caseInsensitiveCompare(campus) == .orderedSame }
+            let local = matchers.filter { $0.place.campus.caseInsensitiveCompare(campus) == .orderedSame }
             return local.isEmpty ? nil : local
-        } ?? all
+        } ?? matchers
         var best: (match: LaurierPlaceMatch, score: Int)?
-        for place in candidates {
-            var names = [place.name, place.venue.streetAddress].filter { !genericNames.contains($0.lowercased()) }
-            if place.id == "rcw" { names.append("Research and Academic Centre – West") }
-            if place.id == "rce" { names.append("Research and Academic Centre – East") }
-            for name in names where containsName(blob, name) && name.count > (best?.score ?? 0) {
-                best = (LaurierPlaceMatch(place: place, room: nil), name.count)
+        for matcher in candidates {
+            for name in matcher.names where name.text.count > (best?.score ?? 0) && containsName(blob, name) {
+                best = (LaurierPlaceMatch(place: matcher.place, room: nil), name.text.count)
             }
-            if let code = place.code, let found = codeMatch(blob, code, needsRoom: place.codeNeedsRoom) {
-                let score = code.count + (found.room == nil ? 0 : 1)
-                if score > (best?.score ?? 0) { best = (LaurierPlaceMatch(place: place, room: found.room), score) }
+            if let code = matcher.code, let found = codeMatch(blob, code, needsRoom: matcher.place.codeNeedsRoom) {
+                let score = code.text.count + (found.room == nil ? 0 : 1)
+                if score > (best?.score ?? 0) { best = (LaurierPlaceMatch(place: matcher.place, room: found.room), score) }
             }
         }
         return best?.match
@@ -122,20 +151,27 @@ public enum LaurierPlaces {
         find(in: hints + [venue.name, venue.streetAddress], campus: venue.city)?.room
     }
 
-    private static func containsName(_ text: String, _ name: String) -> Bool {
-        let pattern = "(?i)(?<![A-Za-z0-9])\(NSRegularExpression.escapedPattern(for: name))(?![A-Za-z0-9])"
-        return text.range(of: pattern, options: .regularExpression) != nil
+    private static func nameRegex(_ name: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: "(?<![A-Za-z0-9])\(NSRegularExpression.escapedPattern(for: name))(?![A-Za-z0-9])", options: .caseInsensitive)
+    }
+
+    private static func containsName(_ text: String, _ name: (text: String, regex: NSRegularExpression)) -> Bool {
+        guard text.range(of: name.text, options: .caseInsensitive) != nil else { return false }
+        return name.regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
     /// Codes are matched in capitals only, so `om` or `ac` inside ordinary text stay plain words.
     private struct CodeHit { let room: String? }
 
-    private static func codeMatch(_ text: String, _ code: String, needsRoom: Bool) -> CodeHit? {
+    private static func codeRegex(_ code: String) -> NSRegularExpression? {
         let escaped = NSRegularExpression.escapedPattern(for: code)
-        let pattern = "(?<![A-Za-z0-9])\(escaped)(?:[ -]?(\\d{2,4}[A-Za-z]?))?(?![A-Za-z0-9])"
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        return try? NSRegularExpression(pattern: "(?<![A-Za-z0-9])\(escaped)(?:[ -]?(\\d{2,4}[A-Za-z]?))?(?![A-Za-z0-9])")
+    }
+
+    private static func codeMatch(_ text: String, _ code: (text: String, regex: NSRegularExpression), needsRoom: Bool) -> CodeHit? {
+        guard text.contains(code.text) else { return nil }
         let range = NSRange(text.startIndex..., in: text)
-        for result in regex.matches(in: text, range: range) {
+        for result in code.regex.matches(in: text, range: range) {
             let room = Range(result.range(at: 1), in: text).map { String(text[$0]) }
             if needsRoom && room == nil { continue }
             return CodeHit(room: room)

@@ -123,15 +123,19 @@ struct HomeEventCard: View {
     }
 
     /// White in light mode, the app's card surface in dark mode.
-    private static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x1C1C22)))
+    private static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x2A2A2A)))
 
-    /// Organizer names take one of the design's accent colors, stable per organizer.
+    /// Organizer names take one of the design's accent colors, stable per organizer. Each has a lighter dark-mode
+    /// partner so the names stay readable on dark cards and rows.
     static func accent(for organizerID: String) -> Color {
-        let palette: [Color] = [Color(hex: 0xFF8A00), Color(hex: 0x0082E0), HawkstopColors.violet, HawkstopColors.olive,
-                                Color(hex: 0xE0457B), Color(hex: 0x00A39A), HawkstopColors.studentsUnion]
         let hash = organizerID.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
-        return palette[Int(hash % UInt32(palette.count))]
+        return accentPalette[Int(hash % UInt32(accentPalette.count))]
     }
+
+    private static let accentPalette: [Color] = [
+        (0xFF8A00, 0xFFA640), (0x0082E0, 0x5CB8FF), (0xA05EB5, 0xD0A2EC), (0x8F993E, 0xC5D06E),
+        (0xE0457B, 0xFF85AE), (0x00A39A, 0x3FD9CD), (0x25358D, 0x9AA8FF),
+    ].map { HawkstopColors.dynamic(light: UIColor(Color(hex: $0.0)), dark: UIColor(Color(hex: $0.1))) }
 }
 
 /// A tap opens the event. The system button highlight was outlining the poster on a long press.

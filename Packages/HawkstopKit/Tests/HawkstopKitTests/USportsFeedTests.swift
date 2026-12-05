@@ -125,6 +125,28 @@ private func day(_ text: String) -> Date { USportsParsing.dayFormatter.date(from
     #expect(live.stats.first { $0.label == "Field Goal" }.map { [$0.away, $0.home] } == ["5-9", "4-9"])
 }
 
+@Test func liveJSONReadsPlaysAndPlayersOnCourt() throws {
+    let live = try USportsParsing.live(Data(try fixture("liveupdate-live.json").utf8))
+    #expect(live.plays.count == 73)
+    #expect(live.plays.filter(\.isScoring).count == 13)
+    let first = try #require(live.plays.first)
+    #expect(first.period == "1st Quarter" && first.clock == "09:45" && first.side == .home)
+    #expect(first.text == "Austin Thomson made dunk" && first.score == "0 - 2" && first.isScoring)
+    #expect(live.plays[1].text == "Dalhousie assist")
+    #expect(live.plays.last?.text == "Isaiah Graham-Roache defensive rebound" && live.plays.last?.score == nil)
+    #expect(live.plays.contains { $0.text.hasSuffix("checks in") })
+    #expect(live.plays.contains { $0.text == "Dalhousie timeout" || $0.text == "Saint Mary's timeout" })
+    #expect(live.away?.onCourt.map(\.number) == ["1", "2", "4", "7", "14"])
+    #expect(live.away?.onCourt.first == USportsLivePlayer(number: "1", name: "Ben Dale", points: 4, rebounds: live.away?.onCourt.first?.rebounds ?? 0,
+                                                          assists: live.away?.onCourt.first?.assists ?? 0, fouls: 0))
+    #expect(live.home?.onCourt.map(\.name).last == "Riley Stewart" && live.home?.onCourt.last?.points == 8)
+}
+
+@Test func liveReadableNameFlipsPrestoCheckname() {
+    #expect(USportsParsing.readableName("GRAHAM-ROACHE,ISAIAH") == "Isaiah Graham-Roache")
+    #expect(USportsParsing.readableName("TEAM") == "Team")
+}
+
 @Test func liveJSONReadsScoresPeriodsAndClock() throws {
     let json = #"""
     {"data":"{\"team\":[{\"vh\":\"V\",\"name\":\"McMaster\",\"record\":\"3-1\",\"linescore\":{\"score\":\"41\",\"lineprd\":[{\"prd\":\"1\",\"score\":\"20\"},{\"prd\":\"2\",\"score\":\"21\"}]},\"totals\":{\"stats\":{\"fgm\":\"15\",\"fga\":\"30\",\"treb\":\"19\"}}},{\"vh\":\"H\",\"name\":\"Laurier\",\"linescore\":{\"score\":\"44\",\"lineprd\":[{\"prd\":\"1\",\"score\":\"24\"},{\"prd\":\"2\",\"score\":\"20\"}]},\"totals\":{\"stats\":{\"fgm\":\"17\",\"fga\":\"33\",\"treb\":\"22\"}}}],\"status\":{\"period\":\"3\",\"clock\":\"07:12\"},\"network\":{\"statusCode\":\"1\"}}"}

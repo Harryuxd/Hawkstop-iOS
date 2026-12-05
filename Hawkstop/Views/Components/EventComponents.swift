@@ -121,7 +121,6 @@ struct OutlinedCategoryChip: View {
                 .foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
         }
         .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 8)
-        .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: compact ? 8 : 14))
         .overlay(RoundedRectangle(cornerRadius: compact ? 8 : 14).stroke(HawkstopColors.cardStroke, lineWidth: 1))
     }
 }

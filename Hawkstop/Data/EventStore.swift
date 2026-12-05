@@ -7,6 +7,8 @@ final class EventStore {
     /// Every loaded event; `events` and `index` are the slice for the chosen campus.
     private(set) var allEvents: [CampusEvent] { didSet { applyCampus() } }
     private(set) var events: [CampusEvent] = []
+    /// Every varsity game regardless of the Home campus; the Sports tab is university-wide.
+    private(set) var fixtures: [CampusEvent] = []
     var campus: HomeCampus = HomeCampus(rawValue: UserDefaults.standard.string(forKey: "homeCampus") ?? "") ?? .all {
         didSet {
             guard campus != oldValue else { return }
@@ -30,11 +32,16 @@ final class EventStore {
     @ObservationIgnored private var tagSignatures: [String: String] = [:]
     @ObservationIgnored private var isTaggingInFlight = false
     private(set) var createdDrafts: [EventDraft] = []
+    /// Game days posted by Laurier Athletics staff; overlaid on the athletics feed in `merged()`.
+    private(set) var athleticsPosts: [AthleticsPost] = []
+    @ObservationIgnored private var postsRefreshedAt: Date?
     private var remoteEvents: [CampusEvent] = []
     @ObservationIgnored private let bundled: [CampusEvent]
     @ObservationIgnored private let cache = EventCacheWriter()
     /// Laurier event pages by URL; the feed omits most posters and full write-ups.
     @ObservationIgnored private var laurierPages: [String: LaurierEventsFeed.PageDetails] = [:]
+    @ObservationIgnored private var ticketPages: [String: UniversityTicketsFeed.Details] = [:]
+    @ObservationIgnored private var ticketPageTasks: [String: Task<UniversityTicketsFeed.Details?, Never>] = [:]
     @ObservationIgnored private var isLoadingPages = false
     @ObservationIgnored private var isEnrichingUnion = false
     @ObservationIgnored private let notifications = EventNotifications()
@@ -60,6 +67,8 @@ final class EventStore {
         return profiles.values.filter { campus.includes($0.organizer) }.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
     }
     private(set) var savedIDs: Set<String>
+    /// Last-known copy of each saved event, so past saves stay in the archive after they leave the live feed.
+    private var savedSnapshots: [String: CampusEvent] = CreatedEventsStorage.read([String: CampusEvent].self, name: "saved-events.json") ?? [:]
     private(set) var followedIDs: Set<String>
     private(set) var followedCategoryIDs: Set<String>
     private(set) var registeredIDs: Set<String>
@@ -95,12 +104,19 @@ final class EventStore {
            let pages = try? JSONDecoder().decode([String: LaurierEventsFeed.PageDetails].self, from: data) {
             laurierPages = pages
         }
+        if let data = try? Data(contentsOf: Self.ticketPagesURL),
+           let pages = try? JSONDecoder().decode([String: UniversityTicketsFeed.Details].self, from: data) {
+            ticketPages = pages
+        }
         directoryProfiles = RubricOrganizersFeed.officialDirectory()
         if let data = try? Data(contentsOf: Self.organizersURL), let snapshot = try? JSONDecoder().decode(OrganizerCacheSnapshot.self, from: data) {
             directoryProfiles = snapshot.directory
             organizerProfiles = snapshot.pages
         }
         createdDrafts = CreatedEventsStorage.read([EventDraft].self, name: "created-events.json") ?? []
+        if let data = try? Data(contentsOf: Self.postsURL), let posts = try? AthleticsPostsService.decodePosts(data) {
+            athleticsPosts = posts
+        }
         if let data = try? Data(contentsOf: Self.tagsURL), let snapshot = try? JSONDecoder().decode(TagCacheSnapshot.self, from: data),
            snapshot.version == Self.tagCacheVersion {
             resolvedTags = snapshot.tags
@@ -125,6 +141,16 @@ final class EventStore {
             .appendingPathComponent("Hawkstop/laurier-pages.json")
     }
 
+    private static var ticketPagesURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/ticket-pages.json")
+    }
+
+    private static var postsURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/athletics-posts.json")
+    }
+
     private static var tagsURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Hawkstop/event-tags.json")
@@ -140,9 +166,12 @@ final class EventStore {
     }
 
     private enum SourceResult: Sendable {
-        case laurier([CampusEvent]), union([CampusEvent]), athletics(month: Date, key: String, [CampusEvent])
+        case laurier([CampusEvent]), union([CampusEvent]), athletics(month: Date, key: String, site: LaurierAthleticsFeed.Site, [CampusEvent])
         case organizers([OrganizerProfile])
+        case posts([AthleticsPost])
         case failed(String)
+        /// A source whose failure isn't worth a banner; its last copy stays on screen.
+        case unavailable
     }
 
     /// Sources load in parallel and each one is shown as soon as it arrives; one unavailable source never clears another.
@@ -182,7 +211,12 @@ final class EventStore {
             return force || refreshedMonths[key].map({ Date.now.timeIntervalSince($0) > 900 }) != false ? (month, key) : nil
         }
         var errors = Set<String>()
+        let loadPosts = force || postsRefreshedAt.map { Date.now.timeIntervalSince($0) > 300 } != false
         await withTaskGroup(of: SourceResult.self) { group in
+            if loadPosts {
+                let appKey = PushRegistration.appKey
+                group.addTask { (try? await SourceResult.posts(AthleticsPostsService.fetch(appKey: appKey))) ?? .unavailable }
+            }
             if general {
                 group.addTask { (try? await SourceResult.laurier(LaurierEventsFeed.fetch())) ?? .failed("Laurier events") }
             }
@@ -191,7 +225,9 @@ final class EventStore {
                 group.addTask { (try? await SourceResult.organizers(RubricOrganizersFeed.fetchDirectory())) ?? .failed("campus organizers") }
             }
             for (month, key) in staleMonths {
-                group.addTask { (try? await SourceResult.athletics(month: month, key: key, LaurierAthleticsFeed.fetch(month: month))) ?? .failed("Athletics") }
+                for site in LaurierAthleticsFeed.Site.allCases {
+                    group.addTask { (try? await SourceResult.athletics(month: month, key: key, site: site, LaurierAthleticsFeed.fetch(month: month, site: site))) ?? .failed("Athletics") }
+                }
             }
             for await result in group {
                 switch result {
@@ -208,15 +244,22 @@ final class EventStore {
                     remoteEvents += incoming.map { Self.hasDetail($0) ? restoreKnownTags($0) : previous[$0.id] ?? restoreKnownTags($0) }
                     unionRefreshedAt = .now
                     defaults.set(true, forKey: "hasLiveUnionFeed")
-                case .athletics(let month, let key, let incoming):
-                    remoteEvents.removeAll { $0.calendarBranch == .athletics && calendar.isDate($0.startDate, equalTo: month, toGranularity: .month) }
+                case .athletics(let month, let key, let site, let incoming):
+                    remoteEvents.removeAll { $0.calendarBranch == .athletics && $0.id.hasPrefix(site.idPrefix) && calendar.isDate($0.startDate, equalTo: month, toGranularity: .month) }
                     remoteEvents += incoming
                     refreshedMonths[key] = .now
                 case .organizers(let incoming):
                     directoryProfiles = incoming
                     saveOrganizers()
+                case .posts(let incoming):
+                    postsRefreshedAt = .now
+                    guard incoming != athleticsPosts else { continue }
+                    athleticsPosts = incoming
+                    savePosts()
                 case .failed(let source):
                     errors.insert(source)
+                    continue
+                case .unavailable:
                     continue
                 }
                 allEvents = merged()
@@ -227,13 +270,15 @@ final class EventStore {
         if general { Task { await loadLaurierPages() } }
         if union { Task { await loadUnionDetails() } }
         if general || union {
-            let events = allEvents, saved = savedEvents, followed = followedIDs
+            snapshotSaved()
+            let events = allEvents, saved = savedEvents, followed = followedEvents
+            let isFollowed = isFollowedEvent, pushActive = PushRegistration.shared.isActive
             Task {
-                // Once the notifier has this device, it sends new-event pushes; local alerts would duplicate them.
-                if !PushRegistration.shared.isActive {
-                    await notifications.announceNewEvents(in: events, followedIDs: followed)
-                }
-                await notifications.scheduleReminders(for: saved)
+                // Once the notifier has this device it pushes new Rubric club events; local alerts cover everything else
+                // (teams, Laurier and Students' Union listings) so nothing is announced twice.
+                await notifications.announceNewEvents(in: events, isFollowed: isFollowed,
+                    skip: { pushActive && $0.id.hasPrefix("rubric-") })
+                await notifications.scheduleReminders(for: saved, followed: followed)
             }
         }
         return errors
@@ -305,7 +350,7 @@ final class EventStore {
         applyUnionDetails(batch)
         cache.write(remoteEvents, to: Self.cacheURL)
         await enrichTags()
-        await notifications.scheduleReminders(for: savedEvents)
+        await notifications.scheduleReminders(for: savedEvents, followed: followedEvents)
     }
 
     private func applyUnionDetails(_ batch: [CampusEvent]) {
@@ -327,9 +372,76 @@ final class EventStore {
     private func merged() -> [CampusEvent] {
         var seen = Set<String>()
         remoteEvents = remoteEvents.reversed().filter { seen.insert($0.id).inserted }.reversed()
-        return (fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) })
+        let feed = Dictionary(remoteEvents.filter { $0.athletics != nil }.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+        let posted = athleticsPosts.map { $0.event(enriching: $0.linkedEventID.flatMap { feed[$0] }) }
+        let postedIDs = Set(posted.map(\.id))
+        return ((fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) })
+            .filter { !postedIDs.contains($0.id) } + posted)
             .map(applyingResolvedTags)
+            .map(withTicketPage)
             .sorted { $0.startDate < $1.startDate }
+    }
+
+    private func withTicketPage(_ event: CampusEvent) -> CampusEvent {
+        guard let details = ticketDetails(for: event) else { return event }
+        return UniversityTicketsFeed.applying(details, to: event)
+    }
+
+    func ticketDetails(for event: CampusEvent) -> UniversityTicketsFeed.Details? {
+        guard event.calendarBranch == .athletics, event.authoredDetails == nil,
+              let url = UniversityTicketsFeed.pageURL(event.ticketURL) else { return nil }
+        return ticketPages[url.absoluteString] ?? UniversityTicketsFeed.fallback(for: event)
+    }
+
+    private func loadTicketPage(for event: CampusEvent, url: URL) async -> CampusEvent {
+        let key = url.absoluteString
+        if ticketPages[key]?.isStale != false {
+            loadingDetailIDs.insert(event.id)
+            defer { loadingDetailIDs.remove(event.id) }
+            let task = ticketPageTasks[key] ?? Task { await TicketPageReader.fetch(url) }
+            ticketPageTasks[key] = task
+            if let details = await task.value {
+                ticketPages[key] = details
+                allEvents = merged()
+                if let data = try? JSONEncoder().encode(ticketPages) {
+                    try? FileManager.default.createDirectory(at: Self.ticketPagesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? data.write(to: Self.ticketPagesURL, options: .atomic)
+                }
+            }
+            ticketPageTasks[key] = nil
+        }
+        return allEvents.first { $0.id == event.id } ?? withTicketPage(event)
+    }
+
+    func refreshAthleticsPosts() async {
+        guard let posts = try? await AthleticsPostsService.fetch(appKey: PushRegistration.appKey) else { return }
+        postsRefreshedAt = .now
+        guard posts != athleticsPosts else { return }
+        athleticsPosts = posts
+        savePosts()
+        allEvents = merged()
+    }
+
+    /// Shows a staff save at once; the next posts refresh confirms it.
+    func applyAthleticsPost(_ post: AthleticsPost) {
+        athleticsPosts = athleticsPosts.filter { $0.id != post.id } + [post]
+        savePosts()
+        allEvents = merged()
+    }
+
+    func removeAthleticsPost(id: String) {
+        athleticsPosts.removeAll { $0.id == id }
+        savePosts()
+        allEvents = merged()
+    }
+
+    private func savePosts() {
+        let posts = athleticsPosts, url = Self.postsURL
+        Task.detached {
+            guard let data = try? AthleticsPostsService.encodePosts(posts) else { return }
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     /// Overlays Groq's canonical categories and sub-tags onto a source event. Athletics and locally created
@@ -402,6 +514,10 @@ final class EventStore {
     }
 
     func details(for event: CampusEvent) async -> CampusEvent {
+        if event.calendarBranch == .athletics, event.authoredDetails == nil,
+           let url = UniversityTicketsFeed.pageURL(event.ticketURL) {
+            return await loadTicketPage(for: event, url: url)
+        }
         if event.calendarBranch == .laurier, let url = event.source?.url {
             if laurierPages[url.absoluteString]?.isStale(ticketURL: event.ticketURL) != false {
                 loadingDetailIDs.insert(event.id)
@@ -437,9 +553,28 @@ final class EventStore {
     private func applyCampus() {
         events = campus == .all ? allEvents : allEvents.filter { campus.includes($0) }
         index = EventIndex(events)
+        fixtures = allEvents.filter { $0.athletics != nil }
     }
 
     var savedEvents: [CampusEvent] { events.filter { savedIDs.contains($0.id) } }
+
+    /// Saved events that have ended, newest first, across every campus. Falls back to the stored copy
+    /// once an event drops out of the live feed.
+    var archivedSavedEvents: [CampusEvent] {
+        let live = Dictionary(allEvents.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return savedIDs.compactMap { live[$0] ?? savedSnapshots[$0] }
+            .filter { !$0.isUpcoming() }
+            .sorted { $0.startDate > $1.startDate }
+    }
+
+    /// Refreshes stored copies from the live feed and drops copies of unsaved events.
+    private func snapshotSaved() {
+        var next = savedSnapshots.filter { savedIDs.contains($0.key) }
+        for event in allEvents where savedIDs.contains(event.id) { next[event.id] = event }
+        guard next != savedSnapshots else { return }
+        savedSnapshots = next
+        try? CreatedEventsStorage.write(next, name: "saved-events.json")
+    }
     var registeredEvents: [CampusEvent] { allEvents.filter { registeredIDs.contains($0.id) } }
 
     func isRegistered(for event: CampusEvent) -> Bool {
@@ -467,6 +602,8 @@ final class EventStore {
         let saving = savedIDs.insert(event.id).inserted
         if !saving { savedIDs.remove(event.id) }
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
+        savedSnapshots[event.id] = saving ? event : nil
+        snapshotSaved()
         saveCounts.record(event.id, saved: saving)
         toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
         updateReminders(askingPermission: saving)
@@ -481,10 +618,10 @@ final class EventStore {
     }
 
     private func updateReminders(askingPermission: Bool = false) {
-        let saved = savedEvents
+        let saved = savedEvents, followed = followedEvents
         Task {
             if askingPermission { await notifications.requestPermission() }
-            await notifications.scheduleReminders(for: saved)
+            await notifications.scheduleReminders(for: saved, followed: followed)
         }
     }
     func toggleFollow(_ category: EventCategory) {
@@ -494,6 +631,7 @@ final class EventStore {
     func clearSavedEvents() {
         savedIDs.removeAll()
         defaults.set([], forKey: "savedEventIDs")
+        snapshotSaved()
         updateReminders()
     }
     func isFollowing(_ branch: CampusBranch) -> Bool {
@@ -502,8 +640,21 @@ final class EventStore {
 
     func toggleFollow(_ branch: CampusBranch) {
         let id = "campus-branch-" + branch.rawValue
-        if !followedIDs.insert(id).inserted { followedIDs.remove(id) }
+        let following = followedIDs.insert(id).inserted
+        if !following { followedIDs.remove(id) }
         defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
+        updateReminders(askingPermission: following)
+    }
+
+    /// Hosted or co-hosted by a followed club or team, or listed by a followed campus calendar.
+    func isFollowedEvent(_ event: CampusEvent) -> Bool {
+        followedIDs.contains(event.organizer.id) || event.hosts.contains { followedIDs.contains($0.id) } || isFollowing(event.calendarBranch)
+    }
+
+    /// Upcoming events from everything the student follows, across campuses.
+    var followedEvents: [CampusEvent] {
+        let now = Date.now
+        return allEvents.filter { $0.isUpcoming(at: now) && isFollowedEvent($0) }
     }
 
     func toggleFollow(_ organizer: Organizer) {
@@ -511,7 +662,7 @@ final class EventStore {
         if !following { followedIDs.remove(organizer.id) }
         defaults.set(Array(followedIDs).sorted(), forKey: "followedOrganizerIDs")
         PushRegistration.shared.update(follows: followedIDs)
-        if following { Task { await notifications.requestPermission() } }
+        updateReminders(askingPermission: following)
     }
 
     /// Background app refresh: reload the feeds so new events from followed clubs are announced.
