@@ -414,7 +414,10 @@ struct EventDetailSheet: View {
                 Divider().overlay(.white.opacity(0.12))
                 contactSection
             }
-        }.detailPanel()
+        }
+        .detailPanel()
+        // The committee row scrolls to the panel's edges and is cut off there, not at the screen.
+        .clipShape(RoundedRectangle(cornerRadius: 22))
     }
 
     private var aboutSection: some View {
@@ -470,7 +473,7 @@ struct EventDetailSheet: View {
                 let members = committee(for: host)
                 if !members.isEmpty {
                     CommitteeList(members: members, title: event.isCollaboration ? "\(host.organizer.name) committee" : "Committee",
-                        primary: .white, secondary: .white.opacity(0.65), rowInset: 24)
+                        primary: .white, secondary: .white.opacity(0.65), rowInset: 18)
                         .padding(.top, 6)
                 }
             }

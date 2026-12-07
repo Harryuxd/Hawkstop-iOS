@@ -118,12 +118,12 @@ extension Image {
 }
 
 extension Label where Title == Text, Icon == FASymbol {
-    init(_ title: LocalizedStringKey, symbol: String) {
+    @MainActor init(_ title: LocalizedStringKey, symbol: String) {
         self.init { Text(title) } icon: { FASymbol(symbol) }
     }
 
     @_disfavoredOverload
-    init<S: StringProtocol>(_ title: S, symbol: String) {
+    @MainActor init<S: StringProtocol>(_ title: S, symbol: String) {
         self.init { Text(title) } icon: { FASymbol(symbol) }
     }
 }

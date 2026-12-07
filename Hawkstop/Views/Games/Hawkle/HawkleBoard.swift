@@ -55,7 +55,7 @@ struct HawkleRow: View {
                 )
             }
         }
-        .keyframeAnimator(initialValue: 0.0, trigger: shakeTrigger) { content, x in
+        .keyframeAnimator(initialValue: 0.0, trigger: shakeTrigger) { [reduceMotion] content, x in
             content.offset(x: reduceMotion ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {

@@ -29,6 +29,10 @@ struct CampusMapView: View {
     /// Set when a filter changes and cleared once the pins are rebuilt for it, so the sheet shows placeholders
     /// instead of a list that doesn't match the map yet.
     @State private var filtering = false
+    /// Set when a date, price or category filter changes: once the matching pins are placed, the map frames them
+    /// so the list never says "nothing here" while the results sit just off-screen.
+    @State private var pendingFit = false
+    @State private var didSyncCampus = false
 
     private static var initialRegion: MKCoordinateRegion {
         MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.473, longitude: -80.528), latitudinalMeters: initialSpan, longitudinalMeters: initialSpan)
@@ -101,12 +105,23 @@ struct CampusMapView: View {
                 .interactiveDismissDisabled()
         }
         .sensoryFeedback(.selection, trigger: focusedCluster?.id)
-        .onAppear { eventsOpen = true }
+        .onAppear {
+            eventsOpen = true
+            // Open on the campus the rest of the app is set to, framed to its whole city.
+            guard !didSyncCampus else { return }
+            didSyncCampus = true
+            let start = events.campus == .all ? "All" : events.campus.rawValue
+            if start != campus { campus = start } else { camera = .region(Self.cityRegion(for: campus)) }
+        }
         .onDisappear { eventsOpen = false }
-        .onChange(of: campus) { _, _ in filterChanged(); showAll() }
-        .onChange(of: range) { _, _ in filterChanged() }
-        .onChange(of: freeOnly) { _, _ in filterChanged() }
-        .onChange(of: category) { _, _ in filterChanged() }
+        .onChange(of: campus) { _, new in
+            filterChanged()
+            pendingFit = false
+            move(to: .region(Self.cityRegion(for: new)))
+        }
+        .onChange(of: range) { _, _ in filterChanged(); pendingFit = true }
+        .onChange(of: freeOnly) { _, _ in filterChanged(); pendingFit = true }
+        .onChange(of: category) { _, _ in filterChanged(); pendingFit = true }
         .task(id: filtering) {
             // A filter that leaves the pins unchanged never reruns the cluster task below.
             guard filtering else { return }
@@ -128,6 +143,10 @@ struct CampusMapView: View {
             if clusters != updated { clusters = updated }
             clustersArePosters = input.posters
             filtering = false
+            if pendingFit, maps.loading.isEmpty || !input.locations.isEmpty {
+                if maps.loading.isEmpty { pendingFit = false }
+                fit(input.locations)
+            }
         }
     }
 
@@ -318,6 +337,33 @@ struct CampusMapView: View {
         move(to: target)
     }
 
+    /// Each campus framed to its whole city; "All" frames Waterloo, Brantford and Milton together.
+    static func cityRegion(for campus: String) -> MKCoordinateRegion {
+        switch campus {
+        case "Waterloo": // Waterloo and Kitchener, which holds the downtown and music venues.
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.458, longitude: -80.507), latitudinalMeters: 13_000, longitudinalMeters: 13_000)
+        case "Brantford":
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.145, longitude: -80.265), latitudinalMeters: 11_000, longitudinalMeters: 11_000)
+        case "Milton":
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.513, longitude: -79.885), latitudinalMeters: 11_000, longitudinalMeters: 11_000)
+        default:
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.33, longitude: -80.2), span: MKCoordinateSpan(latitudeDelta: 0.62, longitudeDelta: 0.9))
+        }
+    }
+
+    /// Frames filtered results with some room around them; leaves the camera alone when nothing matches.
+    private func fit(_ locations: [MapVenueLocation]) {
+        let bounds = locations.reduce(MKMapRect.null) { rect, location in
+            let point = MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude))
+            return rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+        }
+        guard !bounds.isNull else { return }
+        let pad = max(max(bounds.width, bounds.height) * 0.25, 1_500 * MKMapPointsPerMeterAtLatitude(43.4))
+        // Extra room at the bottom keeps pins clear of the events sheet.
+        move(to: .rect(MKMapRect(x: bounds.minX - pad, y: bounds.minY - pad,
+                                 width: bounds.width + pad * 2, height: bounds.height + pad * 3)))
+    }
+
     static func isFree(_ event: CampusEvent) -> Bool {
         let price = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return price.isEmpty || price.contains("free") || price == "$0" || price == "$0.00"
@@ -391,7 +437,7 @@ private final class MapEventsMemo {
         generation += 1
         let events = key.source.filter { event in
             event.venue.hasPhysicalLocation
-                && (key.campus == "All" || event.organizer.campus.localizedCaseInsensitiveContains(key.campus))
+                && (HomeCampus(rawValue: key.campus) ?? .all).includes(event)
                 && key.range.contains(event.startDate)
                 && (!key.freeOnly || CampusMapView.isFree(event))
                 && (key.category.map { event.categories.contains($0) } ?? true)

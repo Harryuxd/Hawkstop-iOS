@@ -284,8 +284,9 @@ struct EditProfileView: View {
             Section {
                 VStack(spacing: 14) {
                     ProfileAvatar(size: 96)
+                    let photoLabel = photoFilename.isEmpty ? "Add a photo" : "Change photo"
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        Label(photoFilename.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.badge.plus")
+                        Label(photoLabel, systemImage: "photo.badge.plus")
                             .frame(minHeight: 44)
                     }
                     if loadingPhoto { ProgressView("Loading photo…") }
