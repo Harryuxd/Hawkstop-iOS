@@ -52,6 +52,48 @@ public enum EventBrowsing {
         return compact.count >= 2 && acronyms(for: profile.organizer.name).contains(compact)
     }
 
+    /// Upcoming events most like `event`: shared categories weigh most, then shared tags, then words the
+    /// titles and descriptions have in common. A repeating series appears once, and never the event's own series.
+    public static func similar(to event: CampusEvent, in events: [CampusEvent], limit: Int = 9, now: Date = .now) -> [CampusEvent] {
+        let categories = Set(event.categories)
+        let tags = Set(event.displayTags.map { $0.lowercased() }).subtracting(EventCategory.allCases.map { $0.rawValue.lowercased() })
+        let words = keywords(event.title + " " + event.description)
+        let ownTitle = event.title.lowercased()
+        var scored: [(event: CampusEvent, score: Double)] = []
+        for candidate in events where candidate.id != event.id && candidate.isUpcoming(at: now) && candidate.title.lowercased() != ownTitle {
+            var score = 0.0
+            if candidate.category == event.category { score += 2 }
+            score += 3 * Double(categories.intersection(candidate.categories).count)
+            let candidateTags = Set(candidate.displayTags.map { $0.lowercased() })
+            score += 2.5 * Double(tags.intersection(candidateTags).count)
+            if !words.isEmpty {
+                let shared = words.intersection(keywords(candidate.title + " " + candidate.description)).count
+                score += min(Double(shared), 6) * 0.75
+            }
+            if candidate.hosts.contains(where: { host in event.isHosted(by: host.id) }) { score += 1 }
+            if score >= 4 { scored.append((candidate, score)) }
+        }
+        var seenTitles = Set<String>()
+        return scored
+            .sorted { $0.score != $1.score ? $0.score > $1.score : $0.event.startDate < $1.event.startDate }
+            .map(\.event)
+            .filter { seenTitles.insert($0.title.lowercased()).inserted }
+            .prefix(limit).map { $0 }
+    }
+
+    private static let commonWords: Set<String> = [
+        "about", "after", "also", "been", "come", "event", "events", "from", "have", "here", "join", "laurier",
+        "more", "only", "other", "please", "students", "student", "that", "their", "there", "this", "will", "with",
+        "your", "what", "when", "where", "which", "while", "into", "over", "they", "them", "were", "would", "could",
+        "make", "time", "free", "welcome", "everyone", "information", "register", "registration", "campus", "university",
+    ]
+
+    static func keywords(_ text: String) -> Set<String> {
+        Set(text.lowercased().split { !$0.isLetter }.lazy
+            .filter { $0.count >= 4 }.map(String.init)
+            .filter { !commonWords.contains($0) })
+    }
+
     private static let minorWords: Set<String> = ["of", "and", "the", "for", "at", "in", "&"]
 
     /// Initials with and without minor words, letting `Experience` and `Extended` stand for X.

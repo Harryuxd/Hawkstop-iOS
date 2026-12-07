@@ -39,6 +39,7 @@ struct MatchListSportsView: View {
                     }
                     around
                 }.padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 96)
+                .scrollsToTopOnTabReselection()
             }
             .background(Color(.systemGroupedBackground))
             .refreshable { await store.refresh(force: true) }

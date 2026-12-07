@@ -7,7 +7,6 @@ struct CommitteeList: View {
     var title = "Committee"
     var primary = HawkstopColors.textPrimary
     var secondary = HawkstopColors.textSecondary
-    var avatarFill = HawkstopColors.laurierPurple
     var rowInset: CGFloat = 20
 
     var body: some View {
@@ -32,9 +31,9 @@ struct CommitteeList: View {
         HStack(spacing: 12) {
             Text(initials(member.name))
                 .font(.brand(.subheadline, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(primary)
                 .frame(width: 42, height: 42)
-                .background(avatarFill, in: Circle())
+                .background(primary.opacity(0.1), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(member.name).font(.brand(.body, weight: .semibold)).foregroundStyle(primary)

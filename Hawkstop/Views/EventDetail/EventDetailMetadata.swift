@@ -135,16 +135,18 @@ struct EventTagList: View {
     }
 }
 
-private struct DetailTagChip: View {
+struct DetailTagChip: View {
     let tag: String
+    /// Sized for list rows inside the event sheet.
+    var compact = false
     var body: some View {
         let icon = EventCategory(rawValue: tag)?.faIcon ?? EventTag(rawValue: tag)?.faIcon ?? .icons
-        HStack(spacing: 7) {
-            FAIcon(icon, size: 13, color: .white).frame(width: 16)
-            Text(tag).font(.openSans(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+        HStack(spacing: compact ? 5 : 7) {
+            FAIcon(icon, size: compact ? 10 : 13, color: .white).frame(width: compact ? 12 : 16)
+            Text(tag).font(.openSans(compact ? .caption2 : .subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .detailSurface(cornerRadius: 14)
+        .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 9)
+        .detailSurface(cornerRadius: compact ? 9 : 14)
     }
 }
 

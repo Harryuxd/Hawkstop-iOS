@@ -88,6 +88,7 @@ public struct HomeScreenView: View {
                 }
             }
             .padding(.bottom, 120)
+            .scrollsToTopOnTabReselection()
         }
         .task(id: outcome?.pendingPhrase) { await RelatedSearch.shared.resolve(outcome?.pendingPhrase) }
         // Before the inset: `.refreshable` reaches every scroll view below it, and the chip row would get its own.

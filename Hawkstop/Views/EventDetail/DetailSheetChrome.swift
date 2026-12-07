@@ -116,3 +116,80 @@ struct DetailBarBackdrop<Backdrop: View>: View {
             }
     }
 }
+
+/// A thin strip along the leading edge that reads a sideways drag, like the system back swipe. Touches elsewhere
+/// pass straight through, so rows that scroll sideways keep working.
+struct EdgeSwipeStrip: View {
+    let onChanged: (CGFloat) -> Void
+    let onEnded: (_ translation: CGFloat, _ predicted: CGFloat) -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(width: 16)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                    .onChanged { onChanged(max(0, $0.translation.width)) }
+                    .onEnded { onEnded(max(0, $0.translation.width), $0.predictedEndTranslation.width) }
+            )
+            .accessibilityHidden(true)
+    }
+
+    static func commits(_ translation: CGFloat, _ predicted: CGFloat, width: CGFloat) -> Bool {
+        translation > width * 0.33 || predicted > width * 0.6
+    }
+}
+
+/// Drags a page that slid in over the event sheet back off to the trailing edge, then calls `back`.
+struct EdgeSwipeBack: ViewModifier {
+    var isEnabled = true
+    let back: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var offset: CGFloat = 0
+    @State private var width: CGFloat = 400
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: offset)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .overlay(alignment: .leading) {
+                if isEnabled {
+                    EdgeSwipeStrip { offset = $0 } onEnded: { translation, predicted in
+                        if EdgeSwipeStrip.commits(translation, predicted, width: width) {
+                            // Left off-screen: the page is removed on `back`, so the offset is never reset.
+                            withAnimation(.snappy(duration: reduceMotion ? 0 : 0.22, extraBounce: 0)) { offset = width } completion: { back() }
+                        } else {
+                            withAnimation(.snappy(duration: 0.25)) { offset = 0 }
+                        }
+                    }
+                }
+            }
+    }
+}
+
+/// SwiftUI turns off UIKit's back swipe when a page hides its navigation bar. Placed on a stack's root page, this
+/// turns it back on for every page pushed onto that stack.
+struct BackSwipeEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            install()
+        }
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            install()
+        }
+        private func install() {
+            guard let pop = navigationController?.interactivePopGestureRecognizer else { return }
+            pop.delegate = self
+            pop.isEnabled = true
+        }
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            (navigationController?.viewControllers.count ?? 0) > 1
+        }
+    }
+}

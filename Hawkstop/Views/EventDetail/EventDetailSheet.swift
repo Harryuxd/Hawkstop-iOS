@@ -20,6 +20,7 @@ struct EventDetailSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.eventSheet) private var sheet
+    @Environment(\.inEventSheetStack) private var inStack
     @Environment(VenueMapStore.self) private var maps
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .caption) private var quickActionHeight = 76
@@ -40,11 +41,18 @@ struct EventDetailSheet: View {
     var isPushed = false
     @State private var hasForecast = false
     @State private var event: CampusEvent
+    @State private var similarEvents: [CampusEvent] = []
+    @State private var similarEvent: CampusEvent?
+    /// The organizer page has pushed another page, so the edge swipe belongs to the stack's own back swipe.
+    @State private var hostPageCovered = false
     @State private var bucketItem: BucketItem?
+    /// Set when this sheet slides in over another event's sheet, which Back returns to.
+    var onBack: (() -> Void)?
 
-    init(event: CampusEvent, isPushed: Bool = false) {
+    init(event: CampusEvent, isPushed: Bool = false, onBack: (() -> Void)? = nil) {
         _event = State(initialValue: event)
         self.isPushed = isPushed
+        self.onBack = onBack
     }
 
     private var isSaved: Bool { store.savedIDs.contains(event.id) }
@@ -76,6 +84,7 @@ struct EventDetailSheet: View {
                             EventDetailMetadata(event: event)
                         }
                     }
+                    if !similarEvents.isEmpty { similarSection }
                     Label(sourceNotice, symbol: "info.circle")
                         .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65))
                     if hasForecast { WeatherAttributionRow() }
@@ -90,6 +99,10 @@ struct EventDetailSheet: View {
                 guard !Task.isCancelled else { return }
                 await store.loadOrganizer(host.organizer)
             }
+        }
+        .task(id: event.id) {
+            let base = event, pool = store.index.upcoming
+            similarEvents = await Task.detached(priority: .utility) { EventBrowsing.similar(to: base, in: pool) }.value
         }
         .font(.openSans(.body))
         .coordinateSpace(name: "detail")
@@ -129,10 +142,18 @@ struct EventDetailSheet: View {
         .sheet(isPresented: $reporting) {
             ReportEventSheet(event: event) { store.showToast("Thanks — we’ll review this event", symbol: "checkmark.circle.fill") }
         }
+        .modifier(EdgeSwipeBack(isEnabled: onBack != nil) { onBack?() })
+        .overlay(alignment: .leading) {
+            if onBack == nil && !isPushed && sheet.isPresented {
+                EdgeSwipeStrip(onChanged: sheet.onSwipe, onEnded: sheet.onSwipeEnd)
+            }
+        }
+        .modifier(StackPushes(isEnabled: inStack, event: event, host: $selectedHost, similar: $similarEvent))
         .overlay {
             // Organizer pages slide in over the event inside the same sheet rather than stacking another sheet.
             // The event itself stays outside any navigation stack, whose live safe area would shift it during drag-to-dismiss.
-            if let host = selectedHost {
+            // Once inside that stack, later pages push onto it: SwiftUI can't navigate a stack nested in another.
+            if !inStack, let host = selectedHost {
                 NavigationStack {
                     CategoryClubDetailView(type: .club(host), backdropEvent: event) { openedEvent = $0 }
                         .toolbar {
@@ -146,8 +167,19 @@ struct EventDetailSheet: View {
                             }
                         }
                         .navigationDestination(item: $openedEvent) { EventDetailSheet(event: $0, isPushed: true) }
+                        .background(BackSwipeEnabler())
+                        .onAppear { hostPageCovered = false }
+                        .onDisappear { hostPageCovered = true }
                 }
+                .environment(\.inEventSheetStack, true)
+                .modifier(EdgeSwipeBack(isEnabled: !hostPageCovered) { withAnimation(.snappy) { selectedHost = nil } })
                 .transition(.move(edge: .trailing))
+            }
+        }
+        .overlay {
+            if !inStack, let similarEvent {
+                EventDetailSheet(event: similarEvent, isPushed: true) { withAnimation(.snappy) { self.similarEvent = nil } }
+                    .transition(.move(edge: .trailing))
             }
         }
         // The cover pads for the status bar and home indicator itself; a navigation stack would add them again.
@@ -161,11 +193,29 @@ struct EventDetailSheet: View {
 
     private var toolbar: some View {
         DetailSheetToolbar(title: event.title, showsTitle: titleScrolledAway, closeLabel: isPushed ? "Back" : "Close event") {
-            if sheet.isPresented && !isPushed { sheet.close() } else { dismiss() }
+            if let onBack { onBack() } else if sheet.isPresented && !isPushed { sheet.close() } else { dismiss() }
         } share: {
             Button { sharingEvent = event } label: { DetailShareLabel() }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("detail")).maxY } action: { barBottom = $0 }
+    }
+
+    /// Three rows per column, scrolling sideways a column at a time.
+    private var similarSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Similar events").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHGrid(rows: Array(repeating: GridItem(.fixed(96), spacing: 16), count: min(3, similarEvents.count)), spacing: 20) {
+                    ForEach(similarEvents) { similar in
+                        OrganizerEventRow(event: similar, showsTags: true) { withAnimation(.snappy) { similarEvent = similar } }
+                            .containerRelativeFrame(.horizontal) { width, _ in similarEvents.count > 3 ? width - 72 : width - 48 }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .edgeToEdgeRow(inset: 24)
+        }
     }
 
     private var showsClaim: Bool {
@@ -420,7 +470,7 @@ struct EventDetailSheet: View {
                 let members = committee(for: host)
                 if !members.isEmpty {
                     CommitteeList(members: members, title: event.isCollaboration ? "\(host.organizer.name) committee" : "Committee",
-                        primary: .white, secondary: .white.opacity(0.65), avatarFill: .white.opacity(0.1), rowInset: 24)
+                        primary: .white, secondary: .white.opacity(0.65), rowInset: 24)
                         .padding(.top, 6)
                 }
             }
@@ -646,5 +696,35 @@ private struct QuickTileStyle: ButtonStyle {
             .opacity(isEnabled ? 1 : 0.6)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(.snappy(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+/// Inside the sheet's organizer stack, organizer pages and similar events push onto that stack.
+private struct StackPushes: ViewModifier {
+    let isEnabled: Bool
+    let event: CampusEvent
+    @Binding var host: Organizer?
+    @Binding var similar: CampusEvent?
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+                .navigationDestination(item: $host) { PushedOrganizerPage(host: $0, backdropEvent: event) }
+                .navigationDestination(item: $similar) { EventDetailSheet(event: $0, isPushed: true) }
+        } else {
+            content
+        }
+    }
+}
+
+private struct PushedOrganizerPage: View {
+    let host: Organizer
+    let backdropEvent: CampusEvent
+    @State private var opened: CampusEvent?
+
+    var body: some View {
+        CategoryClubDetailView(type: .club(host), backdropEvent: backdropEvent) { opened = $0 }
+            .tint(.white)
+            .navigationDestination(item: $opened) { EventDetailSheet(event: $0, isPushed: true) }
     }
 }

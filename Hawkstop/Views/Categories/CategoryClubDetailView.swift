@@ -25,10 +25,16 @@ public struct CategoryClubDetailView: View {
     @State private var unionTab = UnionTab.events
     private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
     private enum UnionTab: String, CaseIterable { case events = "Events", clubs = "Clubs", associations = "Associations" }
-    private enum OrganizerLayout: String, CaseIterable { case dice, luma; var label: String { self == .dice ? "DICE" : "Luma" } }
+    private enum OrganizerLayout: String, CaseIterable {
+        case dice, mix, luma
+        var label: String {
+            switch self { case .dice: "DICE"; case .mix: "Mix"; case .luma: "Luma" }
+        }
+    }
     @AppStorage("organizerProfileLayout") private var organizerLayoutRaw = OrganizerLayout.dice.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lumaCollapsed = false
+    @State private var lumaTopInset: CGFloat = 0
     @State private var lumaSearching = false
     @State private var choseEventPeriod = false
     @State private var selectedBranch: CampusBranch?
@@ -78,20 +84,29 @@ public struct CategoryClubDetailView: View {
             if matches { merged[event.id] = event }
         }
         allEvents = merged.values.sorted { $0.startDate < $1.startDate }
+        rebuildPeriods()
         if isUnion {
             logoEvents = Dictionary(store.events.map { ($0.organizer.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
     }
-    private var matchingEvents: [CampusEvent] {
-        let matches = EventBrowsing.search(allEvents, query: query)
-        guard !isCategory else { return matches }
-        return matches.filter { $0.isUpcoming() == (eventPeriod == .upcoming) }
+    /// Both periods, searched and grouped once per change of events or query, so flipping Upcoming / Past is a lookup.
+    @State private var periodEvents: [OrganizerEventPeriod: [CampusEvent]] = [:]
+    @State private var periodSections: [OrganizerEventPeriod: [EventDaySection]] = [:]
+    private func rebuildPeriods() {
+        let matches = query.isEmpty ? allEvents : EventBrowsing.search(allEvents, query: query)
+        let now = Date.now
+        var upcoming: [CampusEvent] = [], past: [CampusEvent] = []
+        for event in matches {
+            if event.isUpcoming(at: now) { upcoming.append(event) } else { past.append(event) }
+        }
+        periodEvents = [.upcoming: upcoming, .past: past]
+        periodSections = [
+            .upcoming: EventDaySection.group(upcoming),
+            .past: EventDaySection.group(past).reversed().map { EventDaySection(day: $0.day, events: Array($0.events.reversed())) },
+        ]
     }
-    private var eventSections: [EventDaySection] {
-        let sections = EventDaySection.group(matchingEvents)
-        guard !isCategory, eventPeriod == .past else { return sections }
-        return sections.reversed().map { EventDaySection(day: $0.day, events: Array($0.events.reversed())) }
-    }
+    private var matchingEvents: [CampusEvent] { periodEvents[eventPeriod] ?? [] }
+    private var eventSections: [EventDaySection] { periodSections[eventPeriod] ?? [] }
     private var following: Bool {
         switch type {
         case .category(let category): store.followedCategoryIDs.contains(category.id)
@@ -116,16 +131,11 @@ public struct CategoryClubDetailView: View {
                 && (query.isEmpty || EventBrowsing.organizerMatches(profile, query: query))
         }
     }
-    private var tint: Color {
-        switch type { case .category(let category): category.tint; case .club, .branch, .campus: HawkstopColors.laurierPurple }
-    }
     private var clubs: [CampusEvent] {
         var seen = Set<String>()
         return allEvents.filter { seen.insert($0.organizer.id).inserted }
     }
 
-    /// DICE / Luma apply to organizer and campus-branch profiles; categories keep their grid.
-    private var usesVariant: Bool { !isCategory }
     /// Rubric's published links, or the Athletics team directory for varsity teams.
     private var profileLinks: [OrganizerLink] {
         if let links = organizerProfile?.links, !links.isEmpty { return links }
@@ -156,10 +166,13 @@ public struct CategoryClubDetailView: View {
     private var overviewText: String? {
         if let overview = organizerProfile?.overview, !overview.isEmpty { return overview }
         if let branch, !branch.summary.isEmpty { return branch.summary }
+        if case .category(let category) = type {
+            return "Every \(category.rawValue.lowercased()) event across Laurier, from clubs, the Students’ Union and campus offices."
+        }
         if let campus { return "Everything happening at Laurier \(campus): club meetups, Students’ Union events, games and campus programming, in one place." }
         return nil
     }
-    private var isLumaPage: Bool { usesVariant && layout == .luma }
+    private var isLumaPage: Bool { layout == .luma }
     /// The transparent bar over the Luma hero; it fills in once the hero scrolls away or search opens.
     private var lumaHeroUnderBar: Bool { isLumaPage && !lumaCollapsed && !lumaSearching }
     /// The branch an organizer belongs to; the Luma hero is that branch's banner.
@@ -170,9 +183,7 @@ public struct CategoryClubDetailView: View {
         let counts = Dictionary(grouping: allEvents, by: \.calendarBranch).mapValues(\.count)
         return counts.max { $0.value < $1.value }?.key ?? .laurier
     }
-    private func periodCount(_ period: OrganizerEventPeriod) -> Int {
-        EventBrowsing.search(allEvents, query: query).filter { $0.isUpcoming() == (period == .upcoming) }.count
-    }
+    private func periodCount(_ period: OrganizerEventPeriod) -> Int { periodEvents[period]?.count ?? 0 }
     /// Athletics teams (and the Athletics calendar) talk about games, not events.
     private var isAthleticTeam: Bool {
         if branch == .athletics { return true }
@@ -183,15 +194,17 @@ public struct CategoryClubDetailView: View {
     }
     private var eventNoun: String { isAthleticTeam ? "game" : "event" }
     private var eventNounPlural: String { isAthleticTeam ? "games" : "events" }
-    /// Calendar-sheet-style flat ordering (upcoming ascending, past descending) used by the variant layouts.
-    private var orderedEvents: [CampusEvent] { eventSections.flatMap(\.events) }
 
     public var body: some View {
         Group {
-            if isLumaPage { lumaPage } else { listPage }
+            switch layout {
+            case .dice: listPage
+            case .mix: mixPage
+            case .luma: lumaPage
+            }
         }
         .background { if let backdropEvent { EventDetailBackdrop(event: backdropEvent) } else { PageBackground() } }
-        .overlay(alignment: .bottom) { if usesVariant { layoutSwitcher } }
+        .overlay(alignment: .bottom) { layoutSwitcher }
         .navigationTitle(lumaHeroUnderBar ? "" : type.title).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(lumaHeroUnderBar ? .hidden : .automatic, for: .navigationBar)
@@ -225,14 +238,15 @@ public struct CategoryClubDetailView: View {
             if let branch { BranchCalendarView(branch: branch, open: open) }
         }
         .modifier(OrganizerSearch(query: $query, lumaSearching: $lumaSearching, isLuma: isLumaPage,
-                                  displayMode: usesVariant ? .automatic : .always, prompt: searchPrompt))
+                                  displayMode: .automatic, prompt: searchPrompt))
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.interactively)
         .sensoryFeedback(.selection, trigger: following)
         // An off-season team opens on its results rather than an empty Upcoming list, until the user picks a tab.
         .onChange(of: store.events, initial: true) { rebuildEvents() }
         .onChange(of: organizerPage?.events) { rebuildEvents() }
-        .onChange(of: usesVariant && periodCount(.upcoming) == 0 && periodCount(.past) > 0, initial: true) { _, onlyPast in
+        .onChange(of: query) { rebuildPeriods() }
+        .onChange(of: periodCount(.upcoming) == 0 && periodCount(.past) > 0, initial: true) { _, onlyPast in
             if onlyPast && !choseEventPeriod { eventPeriod = .past }
         }
         .task(id: club?.id) {
@@ -244,39 +258,40 @@ public struct CategoryClubDetailView: View {
         }
     }
 
-    // MARK: List page (DICE, categories, Students’ Union)
+    // MARK: List page (DICE)
 
     private var listPage: some View {
         List {
-            Group {
-                if usesVariant { diceHeader } else { legacyHeader }
-            }
+            diceHeader
             .padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
             if isUnion && unionTab != .events {
                 unionDirectory
             } else if isLoadingEvents {
-                if usesVariant {
-                    ForEach(0..<4, id: \.self) { _ in
-                        OrganizerEventRowSkeleton()
-                            .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                            .listRowSeparator(.hidden).listRowBackground(Color.clear)
-                    }
-                } else {
-                    EventListSkeleton(count: 3)
+                ForEach(0..<4, id: \.self) { _ in
+                    OrganizerEventRowSkeleton()
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
                 }
             } else if matchingEvents.isEmpty {
                 AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket)
                     .listRowSeparator(.hidden).listRowBackground(Color.clear)
-            } else if usesVariant {
-                ForEach(orderedEvents) { event in
-                    OrganizerEventRow(event: event) { open(event) }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+            } else {
+                ForEach(eventSections) { section in
+                    Section {
+                        ForEach(section.events) { event in
+                            OrganizerEventRow(event: event, showsDate: false) { open(event) }
+                                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                                .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                        }
+                    } header: {
+                        stickyDayHeader(section.day).listRowInsets(EdgeInsets())
+                    }
+                    .listSectionSeparator(.hidden)
                 }
-            } else { DatedEventList(sections: eventSections, open: open).id(isCategory ? "category" : eventPeriod.rawValue) }
+            }
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
-        .contentMargins(.bottom, usesVariant ? 80 : 0, for: .scrollContent)
+        .contentMargins(.bottom, 80, for: .scrollContent)
     }
 
     // MARK: Luma page
@@ -287,7 +302,7 @@ public struct CategoryClubDetailView: View {
     private var lumaPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                lumaHero
+                lumaHero.padding(.top, -lumaTopInset)
                 lumaProfile.padding(.horizontal, 20)
                 Rectangle().fill(HawkstopColors.divider).frame(height: 0.5).padding(.vertical, 20)
                 lumaEvents.padding(.horizontal, 20)
@@ -295,7 +310,9 @@ public struct CategoryClubDetailView: View {
             .padding(.bottom, 100)
         }
         .scrollIndicators(.hidden)
-        .ignoresSafeArea(.container, edges: .top)
+        // The hero rises under the bar by the top inset instead of the page ignoring the safe area,
+        // so pinned day headers stop below the bar.
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { lumaTopInset = $0 }
     }
 
     /// The parent branch's banner: its logo scaled up across the hero, tagged with the branch on organizer pages.
@@ -308,6 +325,8 @@ public struct CategoryClubDetailView: View {
                 Group {
                     if let campus {
                         Image(Self.campusImage(campus)).resizable().scaledToFill().accessibilityHidden(true)
+                    } else if case .category(let category) = type {
+                        categoryHero(category)
                     } else {
                         heroArtwork(parent)
                     }
@@ -317,7 +336,7 @@ public struct CategoryClubDetailView: View {
                     .overlay(alignment: .top) {
                         LinearGradient(colors: [.black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom).frame(height: 110)
                     }
-                if branch == nil && campus == nil {
+                if club != nil {
                     heroBranchTag(parent)
                         .padding(.trailing, 16).padding(.bottom, 14)
                 }
@@ -348,6 +367,18 @@ public struct CategoryClubDetailView: View {
                     Image(parent.asset).resizable().scaledToFill()
                 }
             }
+            .accessibilityHidden(true)
+    }
+
+    /// The category's colour with its icon large and faint, bleeding off the trailing edge.
+    private func categoryHero(_ category: EventCategory) -> some View {
+        LinearGradient(colors: [category.tint, category.tint.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay(alignment: .trailing) {
+                FAIcon(category.faIcon, size: 190, color: .white.opacity(0.16))
+                    .rotationEffect(.degrees(-12))
+                    .offset(x: 40, y: 24)
+            }
+            .clipped()
             .accessibilityHidden(true)
     }
 
@@ -391,12 +422,51 @@ public struct CategoryClubDetailView: View {
                     .joined(separator: " · "))
             }
             .font(.openSans(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
-            lumaSocialRow
-            if let branch { ResidenceProgramsSection(branch: branch) }
-            if let members = organizerProfile?.members, !members.isEmpty { CommitteeList(members: members) }
-            profileSkeletons(overview: false)
-            organizerStatus
+            profileDetails
         }
+    }
+
+    /// Socials, programs, committee and organizers: everything under the bio on the Luma and Mix pages.
+    @ViewBuilder private var profileDetails: some View {
+        lumaSocialRow
+        if let branch { ResidenceProgramsSection(branch: branch) }
+        if let members = organizerProfile?.members, !members.isEmpty { CommitteeList(members: members) }
+        if isCategory, !clubs.isEmpty, query.isEmpty { categoryOrganizers }
+        profileSkeletons(overview: false)
+        organizerStatus
+    }
+
+    // MARK: Mix page
+
+    /// DICE's centred header over Luma's bio, socials, chips and pinned day sections, without the banner.
+    private var mixPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(spacing: 14) {
+                    organizerLogo(size: 76).accessibilityHidden(true)
+                    VStack(spacing: 4) {
+                        Text(type.title).font(.brand(.title2, weight: .bold)).multilineTextAlignment(.center)
+                        metaLine
+                    }
+                    if campus == nil { followButton }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+                VStack(alignment: .leading, spacing: 14) {
+                    if let overview = overviewText {
+                        ExpandableOverviewText(text: overview).foregroundStyle(HawkstopColors.textSecondary)
+                    } else if isLoadingProfile {
+                        ParagraphSkeleton(lines: 3)
+                    }
+                    profileDetails
+                }
+                .padding(.horizontal, 20).padding(.top, 22)
+                Rectangle().fill(HawkstopColors.divider).frame(height: 0.5).padding(.vertical, 20)
+                lumaEvents.padding(.horizontal, 20)
+            }
+            .padding(.bottom, 100)
+        }
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder private var lumaLogo: some View {
@@ -405,6 +475,7 @@ public struct CategoryClubDetailView: View {
             switch type {
             case .branch(let branch): CampusBranchMark(branch: branch, size: size)
             case .campus: CampusBranchMark(branch: .laurier, size: size)
+            case .category(let category): CategoryMark(category: category, size: size)
             default: OrganizerMark(profile: organizerProfile, event: allEvents.first, size: size)
             }
         }
@@ -447,18 +518,34 @@ public struct CategoryClubDetailView: View {
                 AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket, compact: true)
                     .frame(maxWidth: .infinity)
             } else {
-                LazyVStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 12, pinnedViews: .sectionHeaders) {
                     ForEach(eventSections) { section in
-                        VStack(alignment: .leading, spacing: 12) {
-                            lumaDayHeader(section.day)
+                        Section {
                             ForEach(section.events) { event in
                                 OrganizerEventRow(event: event, showsDate: false) { open(event) }
                             }
+                            Color.clear.frame(height: 6)
+                        } header: {
+                            stickyDayHeader(section.day).padding(.horizontal, -20)
                         }
                     }
                 }
             }
         }
+    }
+
+    /// The day stays pinned under the bar while its events scroll, so a long day never loses its date.
+    private func stickyDayHeader(_ day: Date) -> some View {
+        lumaDayHeader(day)
+            .textCase(nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .background {
+                Rectangle().fill(.ultraThinMaterial)
+                    .padding(.bottom, -16)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            }
     }
 
     private func lumaDayHeader(_ day: Date) -> some View {
@@ -572,15 +659,7 @@ public struct CategoryClubDetailView: View {
         .accessibilityLabel("Profile layout")
     }
 
-    // MARK: Category header
-
-    private var legacyHeader: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            header
-            followButton
-            if !clubs.isEmpty, query.isEmpty { categoryOrganizers }
-        }
-    }
+    // MARK: Category organizers
 
     private var categoryOrganizers: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -647,8 +726,8 @@ public struct CategoryClubDetailView: View {
             CampusBranchMark(branch: branch, size: size)
         case .campus:
             CampusBranchMark(branch: .laurier, size: size)
-        case .category:
-            OrganizerMark(profile: organizerProfile, event: allEvents.first, size: size)
+        case .category(let category):
+            CategoryMark(category: category, size: size)
         }
     }
 
@@ -688,6 +767,7 @@ public struct CategoryClubDetailView: View {
         }
         if let branch { ResidenceProgramsSection(branch: branch) }
         if let members = organizerProfile?.members, !members.isEmpty { CommitteeList(members: members) }
+        if isCategory, !clubs.isEmpty, query.isEmpty { categoryOrganizers }
         if showsLinks { variantLinks(compact: false) }
         profileSkeletons(overview: overviewText == nil)
         organizerStatus
@@ -842,31 +922,11 @@ public struct CategoryClubDetailView: View {
         if club?.id.hasPrefix("su-directory-") == true {
             return "Event history is not linked in the Students’ Union directory. Use the organizer links above."
         }
-        if !isCategory && eventPeriod == .past { return "No published past \(eventNounPlural) are available for this organizer." }
-        return "Follow along. New \(eventNounPlural) will appear here."
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Group {
-                switch type {
-                case .category(let category):
-                    RoundedRectangle(cornerRadius: 20).fill(tint.opacity(0.12))
-                        .overlay(FAIcon(category.faIcon, size: 31, color: tint)).frame(width: 72, height: 72)
-                case .club:
-                    OrganizerMark(profile: organizerProfile, event: allEvents.first, size: 72)
-                case .branch(let branch):
-                    CampusBranchMark(branch: branch, size: 72)
-                case .campus:
-                    CampusBranchMark(branch: .laurier, size: 72)
-                }
-            }.accessibilityHidden(true)
-            Text(type.title).font(.brand(.title, weight: .bold))
-            HStack(spacing: 8) {
-                Text("\(allEvents.count) \(allEvents.count == 1 ? "event" : "events")")
-                if let campus = organizerProfile?.organizer.campus ?? club?.campus, !campus.isEmpty { Text("·"); Text(campus) }
-            }.font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+        if isCategory {
+            return eventPeriod == .past ? "No past \(type.title.lowercased()) events yet." : "No upcoming \(type.title.lowercased()) events right now. Check back soon."
         }
+        if eventPeriod == .past { return "No published past \(eventNounPlural) are available for this organizer." }
+        return "Follow along. New \(eventNounPlural) will appear here."
     }
 }
 
@@ -876,6 +936,8 @@ struct OrganizerEventRow: View {
     let event: CampusEvent
     /// Off under a day header, where the row only needs the time.
     var showsDate = true
+    /// A line of tag chips under the host. They don't scroll, so they can sit inside a sideways-scrolling grid.
+    var showsTags = false
     let open: () -> Void
 
     private var timeText: String {
@@ -910,7 +972,7 @@ struct OrganizerEventRow: View {
                     Text(event.title)
                         .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
                         .foregroundStyle(HawkstopColors.textPrimary)
-                        .lineLimit(2).multilineTextAlignment(.leading)
+                        .lineLimit(showsTags ? 1 : 2).multilineTextAlignment(.leading)
                     HStack(spacing: 3.5) {
                         FAIcon(.calendar, size: 11, color: HawkstopColors.textSecondary).frame(width: 12, height: 12)
                         Text(timeText).layoutPriority(1)
@@ -927,6 +989,18 @@ struct OrganizerEventRow: View {
                         Text(event.hostSummary).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote)).lineLimit(1)
                     }
                     .foregroundStyle(HawkstopColors.textSecondary)
+                    if showsTags && !event.displayTags.isEmpty {
+                        Color.clear.frame(height: 24)
+                        .overlay(alignment: .leading) {
+                            HStack(spacing: 5) {
+                                ForEach(event.displayTags.prefix(4), id: \.self) { DetailTagChip(tag: $0, compact: true).fixedSize() }
+                            }
+                        }
+                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .padding(.top, 2)
+                        .accessibilityElement().accessibilityLabel("Tags: " + event.displayTags.joined(separator: ", "))
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1053,3 +1127,13 @@ private extension View {
     }
 }
 
+/// A category's icon on its colour, in the round organizer-logo shape.
+private struct CategoryMark: View {
+    let category: EventCategory
+    let size: CGFloat
+    var body: some View {
+        Circle().fill(category.tint)
+            .overlay(FAIcon(category.faIcon, size: size * 0.42, color: .white))
+            .frame(width: size, height: size)
+    }
+}

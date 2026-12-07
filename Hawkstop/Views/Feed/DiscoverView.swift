@@ -38,12 +38,13 @@ public struct DiscoverView: View {
                             }
                         }
                     }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 96)
+                    .scrollsToTopOnTabReselection()
                 }
             }
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh(force: true) }
-        .background { PageBackground() }
+        .background { PageBackground(plain: true) }
         .navigationTitle(searching ? "Search" : "Discover").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .overlay(alignment: .bottomTrailing) {

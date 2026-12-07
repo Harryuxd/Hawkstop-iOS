@@ -108,6 +108,7 @@ struct ScoreboardSportsView: View {
                 around
             }
             .padding(.horizontal, 12).padding(.bottom, 96)
+            .scrollsToTopOnTabReselection()
         }
         .scrollIndicators(.hidden)
         .refreshable { await store.refresh(force: true) }

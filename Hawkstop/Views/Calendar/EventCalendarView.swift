@@ -6,6 +6,7 @@ import HawkstopKit
 struct EventCalendarView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabReselection) private var reselection
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     @State private var scope: CalendarScope = .day
     @State private var filters = CalendarFilters()
@@ -61,6 +62,14 @@ struct EventCalendarView: View {
             CalendarFilterSheet(filters: $filters)
         }
         .task(id: selectedDate) { await store.refresh(for: selectedDate) }
+        .onChange(of: reselection) {
+            let today = Calendar.current.startOfDay(for: .now)
+            guard scope != .day || selectedDate != today else { return }
+            withAnimation(reduceMotion ? nil : .snappy) {
+                scope = .day
+                selectedDate = today
+            }
+        }
     }
 
     private var sheet: some View {
@@ -158,6 +167,7 @@ struct EventCalendarView: View {
                               message: emptyMessage, icon: .calendar, compact: true)
                     .padding(.top, 24)
                     .modifier(CalendarReveal(start: revealStart, delay: 0.22))
+                    .scrollsToTopOnTabReselection()
             }
             .refreshable { await store.refresh(for: day, force: true) }
         } else {
@@ -170,6 +180,7 @@ struct EventCalendarView: View {
                 }
                 // A branch calendar's floating layout switch sits over the list's end.
                 .padding(.horizontal, 19.6).padding(.bottom, branch == nil ? 24 : 84)
+                .scrollsToTopOnTabReselection()
             }
             .refreshable { await store.refresh(for: day, force: true) }
         }
@@ -594,6 +605,7 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
     let sheet: Sheet
     @ViewBuilder let month: (_ close: @escaping () -> Void) -> Month
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabReselection) private var reselection
     @State private var open = calendarMonthOpensAtLaunch
     @State private var position: CGFloat = calendarMonthOpensAtLaunch ? 198 : 0
     @State private var dragStart: CGFloat?
@@ -621,6 +633,7 @@ private struct CalendarSheetStack<Sheet: View, Month: View>: View {
                 .overlay(alignment: .top) { grabArea }
                 .offset(y: position)
         }
+        .onChange(of: reselection) { if open { settle(false) } }
     }
 
     /// Covers the handle and date title, leaving the day chevrons at either end tappable.
