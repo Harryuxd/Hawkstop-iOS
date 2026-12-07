@@ -19,7 +19,7 @@ public struct BucketRoadmapView: View {
                 ForEach(BucketYear.allCases) { Text($0.shortTitle).tag($0) }
             }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 8) {
-                Text(activeYear.title).font(.brand(.title3, weight: .bold))
+                Text(activeYear.title).sectionTitleFont()
                 Text(activeYear.subtitle).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
                 ProgressView(value: store.progressFraction(for: activeYear))
                     .tint(HawkstopColors.laurierGold)

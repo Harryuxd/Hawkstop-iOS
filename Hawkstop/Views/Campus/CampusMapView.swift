@@ -7,7 +7,7 @@ struct CampusMapView: View {
     @Environment(VenueMapStore.self) private var maps
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
-    @State private var camera: MapCameraPosition = .region(Self.initialRegion)
+    @State private var camera: MapCameraPosition = Self.raisedPosition(for: Self.initialRegion)
     @State private var clusterZoom = 14
     @State private var clusters: [MapEventCluster] = []
     @State private var clustersArePosters = false
@@ -32,10 +32,20 @@ struct CampusMapView: View {
     /// Set when a date, price or category filter changes: once the matching pins are placed, the map frames them
     /// so the list never says "nothing here" while the results sit just off-screen.
     @State private var pendingFit = false
+    /// One early fit while venues are still being looked up, so the map doesn't keep jumping as each one resolves.
+    @State private var didInterimFit = false
     @State private var didSyncCampus = false
 
     private static var initialRegion: MKCoordinateRegion {
         MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.473, longitude: -80.528), latitudinalMeters: initialSpan, longitudinalMeters: initialSpan)
+    }
+
+    /// Keep campus changes and result fitting tilted so buildings remain visible after recentering.
+    private static func raisedPosition(for region: MKCoordinateRegion) -> MapCameraPosition {
+        let height = region.span.latitudeDelta * 111_320
+        let width = region.span.longitudeDelta * 111_320 * cos(region.center.latitude * .pi / 180)
+        return .camera(MapCamera(centerCoordinate: region.center, distance: max(height, width) * 1.5,
+                                 heading: 0, pitch: 45))
     }
 
     /// `-HawkstopMapSpan 2500` opens the map zoomed in to the poster pins for design review, since a pinch can't be scripted.
@@ -81,7 +91,7 @@ struct CampusMapView: View {
                 }.annotationTitles(.hidden)
             }
         }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll, showsTraffic: false))
+        .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll, showsTraffic: false))
         .mapControlVisibility(.hidden)
         .onMapCameraChange(frequency: .onEnd, cameraChanged)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { metrics.mapHeight = $0 }
@@ -111,17 +121,17 @@ struct CampusMapView: View {
             guard !didSyncCampus else { return }
             didSyncCampus = true
             let start = events.campus == .all ? "All" : events.campus.rawValue
-            if start != campus { campus = start } else { camera = .region(Self.cityRegion(for: campus)) }
+            if start != campus { campus = start } else { camera = Self.raisedPosition(for: Self.cityRegion(for: campus)) }
         }
         .onDisappear { eventsOpen = false }
         .onChange(of: campus) { _, new in
             filterChanged()
             pendingFit = false
-            move(to: .region(Self.cityRegion(for: new)))
+            move(to: Self.raisedPosition(for: Self.cityRegion(for: new)))
         }
-        .onChange(of: range) { _, _ in filterChanged(); pendingFit = true }
-        .onChange(of: freeOnly) { _, _ in filterChanged(); pendingFit = true }
-        .onChange(of: category) { _, _ in filterChanged(); pendingFit = true }
+        .onChange(of: range) { _, _ in filterChanged(); requestFit() }
+        .onChange(of: freeOnly) { _, _ in filterChanged(); requestFit() }
+        .onChange(of: category) { _, _ in filterChanged(); requestFit() }
         .task(id: filtering) {
             // A filter that leaves the pins unchanged never reruns the cluster task below.
             guard filtering else { return }
@@ -143,9 +153,14 @@ struct CampusMapView: View {
             if clusters != updated { clusters = updated }
             clustersArePosters = input.posters
             filtering = false
-            if pendingFit, maps.loading.isEmpty || !input.locations.isEmpty {
-                if maps.loading.isEmpty { pendingFit = false }
-                fit(input.locations)
+            if pendingFit {
+                if maps.loading.isEmpty {
+                    pendingFit = false
+                    fit(input.locations)
+                } else if !didInterimFit, !input.locations.isEmpty {
+                    didInterimFit = true
+                    fit(input.locations)
+                }
             }
         }
     }
@@ -288,6 +303,11 @@ struct CampusMapView: View {
         }
     }
 
+    private func requestFit() {
+        pendingFit = true
+        didInterimFit = false
+    }
+
     private func filterChanged() {
         focusedCluster = nil
         filtering = true
@@ -330,9 +350,9 @@ struct CampusMapView: View {
             rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
         }
         let target: MapCameraPosition
-        if bounds.isNull { target = .region(Self.initialRegion) }
+        if bounds.isNull { target = Self.raisedPosition(for: Self.initialRegion) }
         else {
-            target = .rect(bounds.insetBy(dx: -max(bounds.width * 0.2, 2000), dy: -max(bounds.height * 0.2, 2000)))
+            target = Self.raisedPosition(for: MKCoordinateRegion(bounds.insetBy(dx: -max(bounds.width * 0.2, 2000), dy: -max(bounds.height * 0.2, 2000))))
         }
         move(to: target)
     }
@@ -351,17 +371,33 @@ struct CampusMapView: View {
         }
     }
 
-    /// Frames filtered results with some room around them; leaves the camera alone when nothing matches.
+    /// Frames filtered results with some room around them, but only those in the selected campus's city:
+    /// away games in Thunder Bay or Ottawa would otherwise zoom the map out across the province.
+    /// Leaves the camera alone when nothing matches nearby.
     private func fit(_ locations: [MapVenueLocation]) {
-        let bounds = locations.reduce(MKMapRect.null) { rect, location in
+        let city = Self.mapRect(for: Self.cityRegion(for: campus))
+        let area = city.insetBy(dx: -city.width * 0.5, dy: -city.height * 0.5)
+        let nearby = locations.filter {
+            area.contains(MKMapPoint(CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)))
+        }
+        let bounds = nearby.reduce(MKMapRect.null) { rect, location in
             let point = MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude))
             return rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
         }
         guard !bounds.isNull else { return }
         let pad = max(max(bounds.width, bounds.height) * 0.25, 1_500 * MKMapPointsPerMeterAtLatitude(43.4))
         // Extra room at the bottom keeps pins clear of the events sheet.
-        move(to: .rect(MKMapRect(x: bounds.minX - pad, y: bounds.minY - pad,
-                                 width: bounds.width + pad * 2, height: bounds.height + pad * 3)))
+        move(to: Self.raisedPosition(for: MKCoordinateRegion(MKMapRect(x: bounds.minX - pad, y: bounds.minY - pad,
+                                 width: bounds.width + pad * 2, height: bounds.height + pad * 3))))
+    }
+
+    static func mapRect(for region: MKCoordinateRegion) -> MKMapRect {
+        let corner1 = MKMapPoint(CLLocationCoordinate2D(latitude: region.center.latitude + region.span.latitudeDelta / 2,
+                                                        longitude: region.center.longitude - region.span.longitudeDelta / 2))
+        let corner2 = MKMapPoint(CLLocationCoordinate2D(latitude: region.center.latitude - region.span.latitudeDelta / 2,
+                                                        longitude: region.center.longitude + region.span.longitudeDelta / 2))
+        return MKMapRect(x: min(corner1.x, corner2.x), y: min(corner1.y, corner2.y),
+                         width: abs(corner1.x - corner2.x), height: abs(corner1.y - corner2.y))
     }
 
     static func isFree(_ event: CampusEvent) -> Bool {
@@ -470,7 +506,7 @@ private final class MapEventsMemo {
         }
         visibleKey = (generation, resolved, rectKey)
         let ids = Set(locations(key, maps: maps).filter { location in
-            guard let rect else { return true }
+            guard let rect, !rect.isNull, rect.width > 0, rect.width < MKMapSize.world.width / 2 else { return true }
             return rect.contains(MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)))
         }.map(\.id))
         visibleResult = events.filter { ids.contains($0.venue.id) }

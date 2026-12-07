@@ -92,8 +92,18 @@ extension Font {
         return .custom(BrandFont.name(for: weight ?? metrics.weight), size: BrandFont.size(metrics.size), relativeTo: style)
     }
 
+    /// Section headings, set the way the Calendar tab sets its day title: SemiBold, a touch under 20 pt.
+    static let sectionTitle = Font.openSans(size: 19.5, weight: .semibold, relativeTo: .title3)
+
     /// Open Sans at a fixed size, mirroring `Font.system(size:weight:design:)`.
     static func brand(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design? = nil) -> Font {
         .custom(BrandFont.name(for: weight), fixedSize: BrandFont.size(size))
+    }
+}
+
+extension View {
+    /// The Calendar-style section heading: `Font.sectionTitle` with its slightly tightened tracking.
+    func sectionTitleFont() -> some View {
+        font(.sectionTitle).tracking(-0.32)
     }
 }

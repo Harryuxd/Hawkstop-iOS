@@ -71,7 +71,7 @@ struct ClubStrip: View {
     private var clubs: [OrganizerProfile] { store.organizerDirectory }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Campus Organizers").font(.brand(.title3, weight: .bold))
+            Text("Campus Organizers").sectionTitleFont()
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 16) {
                     ForEach(clubs, id: \.organizer.id) { profile in
