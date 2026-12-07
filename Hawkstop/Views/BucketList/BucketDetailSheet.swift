@@ -7,8 +7,10 @@ struct BucketDetailSheet: View {
     var store: BucketListStore
     @Environment(\.eventSheet) private var sheet
     @Environment(\.dismiss) private var dismiss
+    @Environment(EventStore.self) private var events
     @ScaledMetric(relativeTo: .headline) private var actionHeight = 56
     @State private var editingMemory = false
+    @State private var openedEvent: CampusEvent?
     @State private var titleScrolledAway = false
     @State private var barBottom: CGFloat = 0
     private var completed: Bool { store.isCompleted(item) }
@@ -21,6 +23,7 @@ struct BucketDetailSheet: View {
                 .overlay(alignment: .bottom) { completionAction(proxy) }
         }
         .sheet(isPresented: $editingMemory) { BucketCompletionSheet(item: item, store: store) }
+        .eventDetailSheet(item: $openedEvent)
         .sensoryFeedback(.selection, trigger: completed)
         .sensoryFeedback(.selection, trigger: store.completedOptionIDs(for: item))
         .preferredColorScheme(.dark)
@@ -40,6 +43,10 @@ struct BucketDetailSheet: View {
                     information
                     if item.isGrouped {
                         choices.id(Self.choicesID)
+                    }
+                    let upcoming = BucketEventMatcher.shared.events(for: item, in: events.index.upcoming)
+                    if !completed && !upcoming.isEmpty {
+                        upcomingEvents(Array(upcoming.prefix(5)))
                     }
                     if completed || store.reflection(for: item) != nil || store.proofImageURL(for: item) != nil {
                         memory
@@ -221,6 +228,20 @@ struct BucketDetailSheet: View {
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Open \(option.title) page")
+            }
+        }
+    }
+
+    private func upcomingEvents(_ upcoming: [CampusEvent]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Upcoming events that count").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text("Go to one of these to check this off.").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
+            VStack(spacing: 16) {
+                ForEach(upcoming) { event in
+                    OrganizerEventRow(event: event) { openedEvent = event }
+                }
             }
         }
     }

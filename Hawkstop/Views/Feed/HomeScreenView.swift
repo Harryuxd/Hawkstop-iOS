@@ -57,11 +57,11 @@ public struct HomeScreenView: View {
 
     public var body: some View {
         let upcoming = store.index.upcoming.filter(matches)
-        let results = searching ? EventBrowsing.search(store.index.upcoming, query: query, category: category) : []
+        let outcome = searching ? SearchOutcome(events: store.index.upcoming, text: query, category: category) : nil
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                if searching {
-                    searchResults(results)
+                if let outcome {
+                    searchResults(outcome)
                 } else if store.isLoadingFirstFeed {
                     EventListSkeleton(count: 4).padding(.horizontal, 16).padding(.top, 24)
                 } else if upcoming.isEmpty {
@@ -89,6 +89,7 @@ public struct HomeScreenView: View {
             }
             .padding(.bottom, 120)
         }
+        .task(id: outcome?.pendingPhrase) { await RelatedSearch.shared.resolve(outcome?.pendingPhrase) }
         // Before the inset: `.refreshable` reaches every scroll view below it, and the chip row would get its own.
         .refreshable {
             await store.refresh(force: true)
@@ -175,13 +176,25 @@ public struct HomeScreenView: View {
         .onTapGesture { searchFocused = true }
     }
 
-    @ViewBuilder private func searchResults(_ results: [CampusEvent]) -> some View {
-        Text(results.isEmpty ? "No matches" : "\(results.count) \(results.count == 1 ? "result" : "results")")
-            .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
-            .foregroundStyle(HawkstopColors.textPrimary)
-            .padding(.horizontal, 16).padding(.top, 8)
+    @ViewBuilder private func searchResults(_ outcome: SearchOutcome) -> some View {
+        let results = outcome.shown
+        VStack(alignment: .leading, spacing: 10) {
+            Text(outcome.isRelated ? "Related events" : results.isEmpty ? "No matches" : "\(results.count) \(results.count == 1 ? "result" : "results")")
+                .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                .foregroundStyle(HawkstopColors.textPrimary)
+            if outcome.isRelated {
+                Text("Nothing matched exactly, so these are the closest.")
+                    .font(.openSans(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+            }
+            if outcome.query.hasFilters { SearchUnderstoodRow(query: outcome.query) }
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
         if results.isEmpty {
-            AppEmptyState(title: "No Matches", message: "Try a club, venue or another word.", icon: .magnifyingGlass)
+            if outcome.isFindingRelated {
+                RelatedSearchProgress()
+            } else {
+                AppEmptyState(title: "No Matches", message: "Try a club, venue or another word.", icon: .magnifyingGlass)
+            }
         } else {
             LazyVStack(spacing: 16) {
                 ForEach(results.prefix(60)) { event in HomeEventListRow(event: event) { open(event) } }

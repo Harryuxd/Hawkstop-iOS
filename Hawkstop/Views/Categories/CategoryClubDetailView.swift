@@ -872,7 +872,7 @@ public struct CategoryClubDetailView: View {
 
 /// The calendar sheet's row — square poster, title, a time · place line, then the host — in adaptive
 /// colors so it reads on the organizer page in both light mode and the dark event-sheet backdrop.
-private struct OrganizerEventRow: View {
+struct OrganizerEventRow: View {
     let event: CampusEvent
     /// Off under a day header, where the row only needs the time.
     var showsDate = true

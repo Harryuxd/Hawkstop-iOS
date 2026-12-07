@@ -1,13 +1,40 @@
 import Foundation
 
 public enum EventBrowsing {
-    public static func search(_ events: [CampusEvent], query: String, category: EventCategory? = nil) -> [CampusEvent] {
-        let words = query.trimmingCharacters(in: .whitespacesAndNewlines).split(whereSeparator: \.isWhitespace).map(String.init)
-        return events.filter { event in
-            guard category == nil || event.categories.contains(category!) else { return false }
-            let haystack = ([event.title, event.description, event.buildingName, event.venue.city] + event.hosts.map(\.organizer.name) + event.displayTags).joined(separator: " ")
-            return words.allSatisfy { haystack.localizedStandardContains($0) }
+    /// Plain-language search: dates, campus, and synonyms are read by `EventSearchQuery`, and every remaining
+    /// concept must match.
+    public static func search(_ events: [CampusEvent], query: String, category: EventCategory? = nil, now: Date = .now) -> [CampusEvent] {
+        search(events, query: EventSearchQuery.parse(query, now: now), category: category)
+    }
+
+    public static func search(_ events: [CampusEvent], query: EventSearchQuery, category: EventCategory? = nil) -> [CampusEvent] {
+        events.filter { event in
+            (category == nil || event.categories.contains(category!)) && query.matches(event)
         }.sorted { $0.startDate < $1.startDate }
+    }
+
+    /// The fallback when a search finds nothing: the words the parser could not read are replaced by the worker's
+    /// interpretation, and events are ranked by how much of it they share. Dates, campus, and recognized concepts
+    /// still apply.
+    public static func related(_ events: [CampusEvent], query: EventSearchQuery, interpretation: SearchInterpretation,
+                               category: EventCategory? = nil, limit: Int = 40) -> [CampusEvent] {
+        guard !interpretation.isEmpty else { return [] }
+        let required = query.concepts.filter(\.isRecognized)
+        let tags = Set(interpretation.tags)
+        var scored: [(event: CampusEvent, score: Int)] = []
+        for event in events where (category == nil || event.categories.contains(category!)) && query.passesFilters(event) {
+            let text = EventSearchQuery.searchText(for: event)
+            guard required.allSatisfy({ $0.matches(event, text: text) }) else { continue }
+            let title = event.title.lowercased()
+            var score = 0
+            for keyword in interpretation.keywords {
+                if EventSearchQuery.contains(title, keyword) { score += 3 } else if EventSearchQuery.contains(text, keyword) { score += 2 }
+            }
+            score += event.displayTags.filter { EventTag(rawValue: $0).map(tags.contains) == true }.count
+            if score > 0 { scored.append((event, score)) }
+        }
+        return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.event.startDate < $1.event.startDate }
+            .prefix(limit).map(\.event)
     }
 
     /// Clubs are often searched by the acronym they use, such as UXDSA, which neither the name's

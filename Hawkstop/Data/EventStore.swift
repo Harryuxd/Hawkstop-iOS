@@ -698,6 +698,7 @@ final class EventStore {
     /// events are classified a bounded number at a time and the rest are retried on the next pass (the cron
     /// warms them in the meantime). Failures leave the existing deterministic tags untouched.
     func enrichTags() async {
+        BucketEventMatcher.shared.refresh { [weak self] in self?.allEvents ?? [] }
         guard !isTaggingInFlight else { return }
         let pending = allEvents
             .filter { $0.athletics == nil && $0.authoredDetails == nil && $0.isUpcoming() }

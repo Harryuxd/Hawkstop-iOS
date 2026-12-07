@@ -7,7 +7,6 @@ struct EventSearchContent: View {
     @Binding var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
     var resignSearch: () -> Void = {}
-    private var events: [CampusEvent] { EventBrowsing.search(store.index.upcoming, query: query, category: selectedCategory) }
     private var organizers: [OrganizerProfile] {
         let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !terms.isEmpty, selectedCategory == nil else { return [] }
@@ -19,6 +18,9 @@ struct EventSearchContent: View {
     }
 
     var body: some View {
+        let organizers = self.organizers
+        let outcome = SearchOutcome(events: store.index.upcoming, text: query, category: selectedCategory, allowsRelated: organizers.isEmpty)
+        let events = outcome.shown
         List {
             ScrollView(.horizontal, showsIndicators: false) {
                 HawkstopGlassGroup(spacing: 4) {
@@ -54,16 +56,22 @@ struct EventSearchContent: View {
                     }
                 }
             }
-            Text("\(events.count) \(events.count == 1 ? "event" : "events") found")
-                .font(.brand(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
-                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(outcome.isRelated ? "No exact matches. These look related." : "\(events.count) \(events.count == 1 ? "event" : "events") found")
+                    .font(.brand(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
+                if outcome.query.hasFilters { SearchUnderstoodRow(query: outcome.query, inset: 20) }
+            }
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
             if events.isEmpty && organizers.isEmpty && store.isLoadingFirstFeed {
                 EventListSkeleton(count: 4)
+            } else if events.isEmpty && outcome.isFindingRelated {
+                RelatedSearchProgress().listRowBackground(Color.clear).listRowSeparator(.hidden)
             } else if events.isEmpty && organizers.isEmpty {
                 AppEmptyState(title: "Nothing Here, Yet", message: "Try a different search or choose another category.", icon: .magnifyingGlass)
             } else {
                 ForEach(events) { event in EventRow(event: event) { resignSearch(); open(event) } }
             }
         }.listStyle(.plain).scrollContentBackground(.hidden)
+        .task(id: outcome.pendingPhrase) { await RelatedSearch.shared.resolve(outcome.pendingPhrase) }
     }
 }

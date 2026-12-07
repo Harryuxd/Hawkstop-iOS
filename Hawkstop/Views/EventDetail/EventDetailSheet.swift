@@ -40,6 +40,7 @@ struct EventDetailSheet: View {
     var isPushed = false
     @State private var hasForecast = false
     @State private var event: CampusEvent
+    @State private var bucketItem: BucketItem?
 
     init(event: CampusEvent, isPushed: Bool = false) {
         _event = State(initialValue: event)
@@ -63,6 +64,10 @@ struct EventDetailSheet: View {
                     eventHeading
                     quickActions
                     EventTagList(tags: event.displayTags)
+                    let bucketItems = BucketEventMatcher.shared.items(for: event, in: .shared)
+                    if !bucketItems.isEmpty {
+                        EventBucketItems(items: bucketItems) { bucketItem = $0 }
+                    }
                     eventInformation
                     if let details = event.authoredDetails { authoredInformation(details) }
                     if LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]).hasPhysicalLocation {
@@ -118,6 +123,9 @@ struct EventDetailSheet: View {
             }
         }
         .sheet(isPresented: $viewingPoster) { PosterViewer(event: event) }
+        .fullScreenCover(item: $bucketItem) { item in
+            FullScreenEventSheet { BucketDetailSheet(item: item, store: .shared) }
+        }
         .sheet(isPresented: $reporting) {
             ReportEventSheet(event: event) { store.showToast("Thanks — we’ll review this event", symbol: "checkmark.circle.fill") }
         }

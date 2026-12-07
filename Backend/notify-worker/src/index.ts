@@ -1,7 +1,9 @@
 import { athletics, type Pusher } from "./athletics";
+import { resolveBucketMatches, type BucketCandidate } from "./bucket";
 import { pexelsCovers } from "./pexels";
 import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
+import { interpretQuery } from "./search";
 import { resolveTags, type EventInput } from "./tags";
 
 /**
@@ -41,6 +43,24 @@ const MAX_DETAILS_PER_RUN = 40;
 // Keep a single app request fast: classify at most this many uncached events inline; the rest warm via cron.
 const MAX_TAGS_INLINE = 25;
 const MAX_TAGS_REQUEST = 150;
+// Two Groq batches: about 7k tokens, which fits one minute of the free tier's per-model limit.
+const MAX_BUCKET_INLINE = 44;
+const MAX_BUCKET_ITEMS = 300;
+
+function eventInputs(raw: unknown, limit: number): EventInput[] {
+  return (Array.isArray(raw) ? raw : [])
+    .slice(0, limit)
+    .flatMap((item: any) =>
+      item && typeof item.id === "string" && typeof item.title === "string"
+        ? [{
+            id: item.id,
+            title: String(item.title).slice(0, 300),
+            description: typeof item.description === "string" ? item.description.slice(0, 2000) : "",
+            organizer: typeof item.organizer === "string" ? item.organizer.slice(0, 200) : "",
+          }]
+        : [],
+    );
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -62,22 +82,35 @@ export default {
     // a bounded number of cache misses are classified inline via Groq, and any remainder warm on the cron.
     if (url.pathname === "/v1/tags/resolve" && request.method === "POST") {
       const body = (await request.json().catch(() => null)) as { events?: unknown } | null;
-      const raw = Array.isArray(body?.events) ? body!.events : [];
-      const events: EventInput[] = raw
-        .slice(0, MAX_TAGS_REQUEST)
-        .flatMap((item: any) =>
-          item && typeof item.id === "string" && typeof item.title === "string"
-            ? [{
-                id: item.id,
-                title: String(item.title).slice(0, 300),
-                description: typeof item.description === "string" ? item.description.slice(0, 2000) : "",
-                organizer: typeof item.organizer === "string" ? item.organizer.slice(0, 200) : "",
-              }]
-            : [],
-        );
+      const events = eventInputs(body?.events, MAX_TAGS_REQUEST);
       if (events.length === 0) return json({ tags: {} });
       const { resolved } = await resolveTags(env, events, env.GROQ_API_KEY ? MAX_TAGS_INLINE : 0);
       return json({ tags: resolved });
+    }
+
+    // Bucket-list matching. Same shape as tagging: cached matches return immediately, a bounded number of
+    // misses are matched inline, and the app asks again later for the rest.
+    if (url.pathname === "/v1/bucket/match" && request.method === "POST") {
+      const body = (await request.json().catch(() => null)) as { items?: unknown; events?: unknown } | null;
+      const items: BucketCandidate[] = (Array.isArray(body?.items) ? body!.items : [])
+        .slice(0, MAX_BUCKET_ITEMS)
+        .flatMap((item: any) =>
+          item && Number.isInteger(item.id) && typeof item.title === "string"
+            ? [{ id: item.id, title: String(item.title).slice(0, 120) }]
+            : [],
+        );
+      const events = eventInputs(body?.events, MAX_TAGS_REQUEST);
+      if (items.length === 0 || events.length === 0) return json({ matches: {} });
+      const { matches } = await resolveBucketMatches(env, items, events, MAX_BUCKET_INLINE);
+      return json({ matches });
+    }
+
+    // Search fallback: interprets words the app could not read itself. 503 tells the app to keep its own results.
+    if (url.pathname === "/v1/search/interpret" && request.method === "POST") {
+      const body = (await request.json().catch(() => null)) as { query?: unknown } | null;
+      if (typeof body?.query !== "string") return json({ error: "query required" }, 400);
+      const interpretation = await interpretQuery(env, body.query);
+      return interpretation ? json(interpretation) : json({ error: "unavailable" }, 503);
     }
 
     if (url.pathname === "/v1/devices" && request.method === "POST") {

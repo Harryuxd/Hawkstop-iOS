@@ -65,7 +65,10 @@ export type Catalog = Record<string, CatalogEntry>;
 
 /** A stable, fast FNV-1a hash of the fields that drive a classification. */
 export function contentHash(event: EventInput): string {
-  const input = `${(event.title ?? "").trim()}|${(event.description ?? "").trim().slice(0, 600)}`;
+  return fnv1a(`${(event.title ?? "").trim()}|${(event.description ?? "").trim().slice(0, 600)}`);
+}
+
+export function fnv1a(input: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     hash ^= input.charCodeAt(i);
