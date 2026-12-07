@@ -222,6 +222,16 @@ public final class BucketListStore {
         progressMap[item.id]?.completedDate
     }
 
+    public func completedOptionIDs(for item: BucketItem) -> Set<String> {
+        Set(progressMap[item.id]?.completedOptionIDs ?? [])
+    }
+
+    /// Checked options that exist for the campus being viewed, in catalog order.
+    public func completedOptions(for item: BucketItem) -> [BucketOption] {
+        let checked = completedOptionIDs(for: item)
+        return item.options(for: selectedCampus ?? .waterloo).filter { checked.contains($0.id) }
+    }
+
     public func reflection(for item: BucketItem) -> String? {
         progressMap[item.id]?.reflection
     }
@@ -250,6 +260,7 @@ public final class BucketListStore {
 
         progress.isCompleted = isCompleted
         progress.completedDate = isCompleted ? (completedDate ?? progress.completedDate ?? Date()) : nil
+        if !isCompleted { progress.completedOptionIDs = nil }
 
         if let trimmedReflection = reflection?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmedReflection.isEmpty {
             progress.reflection = trimmedReflection
@@ -288,6 +299,28 @@ public final class BucketListStore {
             }
         } else {
             progress.completedDate = nil
+            progress.completedOptionIDs = nil
+        }
+        progressMap[item.id] = progress
+        saveProgress()
+    }
+
+    /// Checking any option completes a grouped experience; unchecking the last one reopens it.
+    public func toggleOption(_ option: BucketOption, of item: BucketItem) {
+        var progress = self.progress(for: item)
+        var checked = progress.completedOptionIDs ?? []
+        if let index = checked.firstIndex(of: option.id) {
+            checked.remove(at: index)
+        } else {
+            checked.append(option.id)
+        }
+        progress.completedOptionIDs = checked.isEmpty ? nil : checked
+        if checked.isEmpty {
+            progress.isCompleted = false
+            progress.completedDate = nil
+        } else if !progress.isCompleted {
+            progress.isCompleted = true
+            progress.completedDate = Date()
         }
         progressMap[item.id] = progress
         saveProgress()
@@ -339,6 +372,41 @@ public final class BucketListStore {
         progressMap = Dictionary(list.filter { progress in
             return !(isLegacy && progress.proofImagePath == nil && syntheticMemories.contains(progress.reflection ?? ""))
         }.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-        if isLegacy { saveProgress() }
+        let migrated = migrateRetiredItemsIntoOptions()
+        if isLegacy || migrated { saveProgress() }
+    }
+
+    /// Standalone experiences that became options of a grouped one: retired ID → (group ID, option ID).
+    private static let retiredOptionItems: [Int: (group: Int, option: String)] = [
+        260: (372, "dance"),
+        261: (372, "flag_football"),
+        262: (371, "indoor_soccer"),
+    ]
+
+    /// Moves completed retired items into their group's options, along with a memory or photo when the group has
+    /// none. The retired entry is then marked not completed so a later uncheck isn't undone on the next launch.
+    private func migrateRetiredItemsIntoOptions() -> Bool {
+        var changed = false
+        for (retiredID, target) in Self.retiredOptionItems.sorted(by: { $0.key < $1.key }) {
+            guard var retired = progressMap[retiredID], retired.isCompleted else { continue }
+            var group = progressMap[target.group] ?? BucketItemProgress(id: target.group)
+            var checked = group.completedOptionIDs ?? []
+            if !checked.contains(target.option) { checked.append(target.option) }
+            group.completedOptionIDs = checked
+            if !group.isCompleted {
+                group.isCompleted = true
+                group.completedDate = retired.completedDate ?? Date()
+            }
+            if group.reflection == nil { group.reflection = retired.reflection }
+            if group.proofImagePath == nil {
+                group.proofImagePath = retired.proofImagePath
+                retired.proofImagePath = nil
+            }
+            retired.isCompleted = false
+            progressMap[target.group] = group
+            progressMap[retiredID] = retired
+            changed = true
+        }
+        return changed
     }
 }

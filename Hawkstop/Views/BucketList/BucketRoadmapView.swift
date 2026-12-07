@@ -49,7 +49,7 @@ public struct BucketRoadmapView: View {
                                         .clipShape(RoundedRectangle(cornerRadius: 14))
                                         .accessibilityHidden(true)
                                     Text(item.title).font(.brand(.headline, weight: .semibold))
-                                    Text("\(item.campus.rawValue) · \(item.points) pts")
+                                    Text("\(item.campus.rawValue) · \(item.points) pts\(item.isGrouped ? " · Choose one or more" : "")")
                                         .font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)

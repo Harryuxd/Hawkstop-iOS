@@ -126,50 +126,69 @@ struct FeatherBlur<Content: View>: View {
     }
 }
 
-/// The card's points badge, which doubles as the completion toggle.
+/// The card's points badge, which doubles as the completion toggle. Grouped experiences are completed by choosing
+/// options in the detail sheet, so their badge only shows progress and lets taps open the card.
 struct BucketCompletionPill: View {
     let item: BucketItem
     var store: BucketListStore
 
     var body: some View {
         let completed = store.isCompleted(item)
-        Button { store.toggleCompleted(item: item) } label: {
-            HStack(spacing: 5) {
-                FASymbol(completed ? "checkmark" : "circle").font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
-                Text(completed ? "Done" : "\(item.points) pts")
+        if item.isGrouped {
+            let done = store.completedOptions(for: item).count
+            badge(completed: completed, symbol: completed ? "checkmark" : "list.bullet",
+                  text: completed && done > 0 ? "\(done) done" : completed ? "Done" : "\(item.points) pts")
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            Button { store.toggleCompleted(item: item) } label: {
+                badge(completed: completed, symbol: completed ? "checkmark" : "circle", text: completed ? "Done" : "\(item.points) pts")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
-            .foregroundStyle(completed ? .black : .white)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background {
-                if completed {
-                    Capsule().fill(HawkstopColors.laurierGold)
-                } else {
-                    Capsule().fill(.black.opacity(0.22)).overlay(Capsule().strokeBorder(.white.opacity(0.9), lineWidth: 1))
-                }
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel(completed ? "Mark \(item.title) as to do" : "Mark \(item.title) as experienced")
+            .accessibilityValue(completed ? "Completed" : "To do, \(item.points) points")
+            .sensoryFeedback(.selection, trigger: completed)
         }
-        .buttonStyle(.plain)
+    }
+
+    private func badge(completed: Bool, symbol: String, text: String) -> some View {
+        HStack(spacing: 5) {
+            FASymbol(symbol).font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+            Text(text)
+        }
+        .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+        .foregroundStyle(completed ? .black : .white)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background {
+            if completed {
+                Capsule().fill(HawkstopColors.laurierGold)
+            } else {
+                Capsule().fill(.black.opacity(0.22)).overlay(Capsule().strokeBorder(.white.opacity(0.9), lineWidth: 1))
+            }
+        }
+        .frame(minHeight: 44)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityLabel(completed ? "Mark \(item.title) as to do" : "Mark \(item.title) as experienced")
-        .accessibilityValue(completed ? "Completed" : "To do, \(item.points) points")
-        .sensoryFeedback(.selection, trigger: completed)
     }
 }
 
 extension View {
-    /// Completion shortcuts shared by every photo card.
+    /// Completion shortcuts shared by every photo card. Grouped experiences are completed from the detail sheet.
+    @ViewBuilder
     func bucketCardInteractions(item: BucketItem, store: BucketListStore) -> some View {
-        let completed = store.isCompleted(item)
-        return contextMenu {
-            Button(completed ? "Mark as to do" : "Mark as experienced", systemImage: completed ? "arrow.uturn.backward" : "checkmark.circle") {
-                store.toggleCompleted(item: item)
+        if item.isGrouped {
+            self
+        } else {
+            let completed = store.isCompleted(item)
+            contextMenu {
+                Button(completed ? "Mark as to do" : "Mark as experienced", systemImage: completed ? "arrow.uturn.backward" : "checkmark.circle") {
+                    store.toggleCompleted(item: item)
+                }
             }
+            .accessibilityAction(named: completed ? "Mark as to do" : "Mark as experienced") { store.toggleCompleted(item: item) }
         }
-        .accessibilityAction(named: completed ? "Mark as to do" : "Mark as experienced") { store.toggleCompleted(item: item) }
     }
 }
 

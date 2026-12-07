@@ -40,7 +40,7 @@ struct FAGlyph: Hashable, Sendable {
         "shield.fill": FAGlyph(0xf132),
         "info.circle": FAGlyph(0xf05a), "info.circle.fill": FAGlyph(0xf05a),
         "eye": FAGlyph(0xf06e, .regular),
-        "calendar": FAGlyph(0xf133, .regular),
+        "calendar": FAGlyph(0xf133, .regular), "clock": FAGlyph(0xf017, .regular),
         "calendar.badge.plus": FAGlyph(0xf271, .regular),
         "calendar.badge.exclamationmark": FAGlyph(0xf273, .regular),
         "building.2": FAGlyph(0xf1ad), "building.columns": FAGlyph(0xf19c), "graduationcap": FAGlyph(0xf19d),

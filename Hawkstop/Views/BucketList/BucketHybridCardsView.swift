@@ -60,6 +60,12 @@ private struct HybridCard: View {
     @ScaledMetric(relativeTo: .title2) private var wideHeight = 230
     @ScaledMetric(relativeTo: .title2) private var tallHeight = 270
 
+    private var groupedValue: String {
+        let done = store.completedOptions(for: item).count
+        if done > 0 { return "\(done) of \(item.options(for: store.selectedCampus ?? .waterloo).count) tried" }
+        return store.isCompleted(item) ? "Completed" : "To do"
+    }
+
     var body: some View {
         let asset = item.photo(for: store.selectedCampus ?? .waterloo).assetName
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -102,7 +108,8 @@ private struct HybridCard: View {
             .buttonStyle(.plain)
         }
         .accessibilityLabel("\(item.title), \(item.category.rawValue), \(item.points) points")
-        .accessibilityHint("Opens experience details")
+        .accessibilityValue(item.isGrouped ? groupedValue : "")
+        .accessibilityHint(item.isGrouped ? "Opens experience details to choose what you tried" : "Opens experience details")
         .overlay(alignment: .topTrailing) { BucketCompletionPill(item: item, store: store).padding(4) }
         .bucketCardInteractions(item: item, store: store)
     }
