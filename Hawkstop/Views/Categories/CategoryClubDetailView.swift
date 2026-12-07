@@ -25,10 +25,13 @@ public struct CategoryClubDetailView: View {
     @State private var unionTab = UnionTab.events
     private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
     private enum UnionTab: String, CaseIterable { case events = "Events", clubs = "Clubs", associations = "Associations" }
-    private enum OrganizerLayout { case mix, luma }
-    /// Mix pages: day headers that have scrolled up under the bar, and where the bar ends.
-    @State private var passedDays: Set<Date> = []
-    @State private var barBottom: CGFloat = 0
+    private enum OrganizerLayout: String, CaseIterable {
+        case dice, mix, luma
+        var label: String {
+            switch self { case .dice: "DICE"; case .mix: "Mix"; case .luma: "Luma" }
+        }
+    }
+    @AppStorage("organizerProfileLayout") private var organizerLayoutRaw = OrganizerLayout.dice.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lumaCollapsed = false
     @State private var lumaTopInset: CGFloat = 0
@@ -36,6 +39,7 @@ public struct CategoryClubDetailView: View {
     @State private var choseEventPeriod = false
     @State private var selectedBranch: CampusBranch?
     @Namespace private var periodSelection
+    @Namespace private var layoutSelection
 
     public init(type: EntityDetailType, backdropEvent: CampusEvent? = nil, open: @escaping (CampusEvent) -> Void) {
         self.type = type; self.open = open; self.backdropEvent = backdropEvent
@@ -154,8 +158,7 @@ public struct CategoryClubDetailView: View {
         case .directory(let tab): unionOrganizers(in: tab).count
         }
     }
-    /// Organizer pages opened from an event keep the event's backdrop under a centred header; everything else uses the banner.
-    private var layout: OrganizerLayout { backdropEvent != nil ? .mix : .luma }
+    private var layout: OrganizerLayout { OrganizerLayout(rawValue: organizerLayoutRaw) ?? .dice }
     private var pageCampus: String? {
         let campus = organizerProfile?.organizer.campus ?? club?.campus ?? self.campus
         return (campus?.isEmpty == false) ? campus : nil
@@ -195,24 +198,17 @@ public struct CategoryClubDetailView: View {
     public var body: some View {
         Group {
             switch layout {
+            case .dice: listPage
             case .mix: mixPage
             case .luma: lumaPage
             }
         }
         .background { if let backdropEvent { EventDetailBackdrop(event: backdropEvent) } else { PageBackground() } }
+        .overlay(alignment: .bottom) { layoutSwitcher }
         .navigationTitle(lumaHeroUnderBar ? "" : type.title).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(lumaHeroUnderBar ? .hidden : .automatic, for: .navigationBar)
         .toolbar {
-            if let day = barDay {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 1) {
-                        Text(type.title).font(.openSans(.headline, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
-                        lumaDayHeader(day, size: 13)
-                    }
-                    .animation(nil, value: day)
-                }
-            }
             if isLumaPage && !lumaSearching {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { lumaSearching = true } label: {
@@ -236,7 +232,7 @@ public struct CategoryClubDetailView: View {
             }
         }
         .sheet(isPresented: $creatingEvent) { CreateEventView(branch: branch ?? .residence) { _ in } }
-        .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), backdropEvent: backdropEvent, open: open) }
+        .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), open: open) }
         .navigationDestination(item: $selectedBranch) { branch in CategoryClubDetailView(type: .branch(branch), open: open) }
         .navigationDestination(isPresented: $showingCalendar) {
             if let branch { BranchCalendarView(branch: branch, open: open) }
@@ -260,6 +256,42 @@ public struct CategoryClubDetailView: View {
             if let club { await store.loadOrganizer(club, force: true) }
             else { await store.refresh(force: true) }
         }
+    }
+
+    // MARK: List page (DICE)
+
+    private var listPage: some View {
+        List {
+            diceHeader
+            .padding(.vertical, 12).listRowSeparator(.hidden).listRowBackground(Color.clear)
+            if isUnion && unionTab != .events {
+                unionDirectory
+            } else if isLoadingEvents {
+                ForEach(0..<4, id: \.self) { _ in
+                    OrganizerEventRowSkeleton()
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                }
+            } else if matchingEvents.isEmpty {
+                AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket)
+                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
+            } else {
+                ForEach(eventSections) { section in
+                    Section {
+                        ForEach(section.events) { event in
+                            OrganizerEventRow(event: event, showsDate: false) { open(event) }
+                                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                                .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                        }
+                    } header: {
+                        stickyDayHeader(section.day).listRowInsets(EdgeInsets())
+                    }
+                    .listSectionSeparator(.hidden)
+                }
+            }
+        }
+        .listStyle(.plain).scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 80, for: .scrollContent)
     }
 
     // MARK: Luma page
@@ -435,9 +467,6 @@ public struct CategoryClubDetailView: View {
             .padding(.bottom, 100)
         }
         .scrollIndicators(.hidden)
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barBottom = $0 }
-        .onChange(of: eventPeriod) { passedDays = [] }
-        .onChange(of: query) { passedDays = [] }
     }
 
     @ViewBuilder private var lumaLogo: some View {
@@ -489,7 +518,7 @@ public struct CategoryClubDetailView: View {
                 AppEmptyState(title: "Nothing Here, Yet", message: emptyMessage, icon: .ticket, compact: true)
                     .frame(maxWidth: .infinity)
             } else {
-                LazyVStack(alignment: .leading, spacing: 12, pinnedViews: layout == .mix ? [] : .sectionHeaders) {
+                LazyVStack(alignment: .leading, spacing: 12, pinnedViews: .sectionHeaders) {
                     ForEach(eventSections) { section in
                         Section {
                             ForEach(section.events) { event in
@@ -497,7 +526,7 @@ public struct CategoryClubDetailView: View {
                             }
                             Color.clear.frame(height: 6)
                         } header: {
-                            if layout == .mix { trackedDayHeader(section.day) } else { stickyDayHeader(section.day).padding(.horizontal, -20) }
+                            stickyDayHeader(section.day).padding(.horizontal, -20)
                         }
                     }
                 }
@@ -519,24 +548,7 @@ public struct CategoryClubDetailView: View {
             }
     }
 
-    /// Scrolls with the list; once it passes under the bar, its day shows beneath the bar's title.
-    private func trackedDayHeader(_ day: Date) -> some View {
-        lumaDayHeader(day)
-            .textCase(nil)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 10)
-            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).midY < barBottom } action: { passed in
-                if passed { passedDays.insert(day) } else { passedDays.remove(day) }
-            }
-    }
-
-    /// The latest day whose header has scrolled under the bar.
-    private var barDay: Date? {
-        guard layout == .mix else { return nil }
-        return eventSections.last { passedDays.contains($0.day) }?.day
-    }
-
-    private func lumaDayHeader(_ day: Date, size: CGFloat = 17) -> some View {
+    private func lumaDayHeader(_ day: Date) -> some View {
         let sameYear = Calendar.current.isDate(day, equalTo: .now, toGranularity: .year)
         let date = Calendar.current.isDateInToday(day) ? "Today"
             : Calendar.current.isDateInTomorrow(day) ? "Tomorrow"
@@ -545,7 +557,7 @@ public struct CategoryClubDetailView: View {
             Text(date).foregroundStyle(HawkstopColors.textPrimary)
             Text(" / " + day.formatted(.dateTime.weekday(.wide))).foregroundStyle(HawkstopColors.textSecondary)
         }
-        .font(.openSans(size: size, weight: .semibold, relativeTo: size < 17 ? .footnote : .headline))
+        .font(.openSans(size: 17, weight: .semibold, relativeTo: .headline))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -613,6 +625,40 @@ public struct CategoryClubDetailView: View {
         eventPeriod = period
     }
 
+    // MARK: Floating layout switcher
+
+    private var layoutSwitcher: some View {
+        HStack(spacing: 2) {
+            ForEach(OrganizerLayout.allCases, id: \.self) { option in
+                let selected = layout == option
+                Button {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8)) { organizerLayoutRaw = option.rawValue }
+                } label: {
+                    Text(option.label)
+                        .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                        .foregroundStyle(selected ? Color.black : HawkstopColors.textPrimary)
+                        .padding(.horizontal, 16).frame(height: 34)
+                        .background {
+                            if selected {
+                                Capsule().fill(HawkstopColors.laurierGold)
+                                    .matchedGeometryEffect(id: "layout", in: layoutSelection)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressScaleButtonStyle())
+                .accessibilityLabel("\(option.label) layout")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .floatingCapsuleSurface()
+        .padding(.bottom, 12)
+        .sensoryFeedback(.selection, trigger: organizerLayoutRaw)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Profile layout")
+    }
+
     // MARK: Category organizers
 
     private var categoryOrganizers: some View {
@@ -670,7 +716,7 @@ public struct CategoryClubDetailView: View {
         }
     }
 
-    // MARK: Shared header pieces
+    // MARK: DICE and Luma variant headers
 
     @ViewBuilder private func organizerLogo(size: CGFloat) -> some View {
         switch type {
@@ -690,6 +736,41 @@ public struct CategoryClubDetailView: View {
             Text("\(allEvents.count) \(allEvents.count == 1 ? eventNoun : eventNounPlural)")
             if let campus = pageCampus, self.campus == nil { Text("·"); Text(campus) }
         }.font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+    }
+
+    private var diceHeader: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(spacing: 14) {
+                organizerLogo(size: 76).accessibilityHidden(true)
+                VStack(spacing: 4) {
+                    Text(type.title).font(.brand(.title2, weight: .bold)).multilineTextAlignment(.center)
+                    metaLine
+                }
+                if campus == nil { followButton }
+            }
+            .frame(maxWidth: .infinity)
+            variantExtras(overviewHeading: true, showsLinks: true)
+            if isUnion { sectionChips } else { eventPeriodHeader }
+        }
+    }
+
+    @ViewBuilder private func variantExtras(overviewHeading: Bool, showsLinks: Bool) -> some View {
+        if let overview = overviewText {
+            if overviewHeading {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Overview").font(.brand(.headline))
+                    ExpandableOverviewText(text: overview)
+                }
+            } else {
+                ExpandableOverviewText(text: overview)
+            }
+        }
+        if let branch { ResidenceProgramsSection(branch: branch) }
+        if let members = organizerProfile?.members, !members.isEmpty { CommitteeList(members: members) }
+        if isCategory, !clubs.isEmpty, query.isEmpty { categoryOrganizers }
+        if showsLinks { variantLinks(compact: false) }
+        profileSkeletons(overview: overviewText == nil)
+        organizerStatus
     }
 
     /// Stand-ins for the write-up, links and committee while the organizer page loads.
@@ -713,6 +794,29 @@ public struct CategoryClubDetailView: View {
         }
     }
 
+    @ViewBuilder private func variantLinks(compact: Bool) -> some View {
+        let links = profileLinks
+        if !links.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(links, id: \.id) { link in socialLink(link, compact: compact) }
+                }.padding(.vertical, compact ? 0 : 4)
+            }
+            .edgeToEdgeRow()
+        }
+    }
+
+    private func socialLink(_ link: OrganizerLink, compact: Bool) -> some View {
+        Link(destination: link.url) {
+            SocialGlyph(id: link.id)
+                .frame(width: compact ? 16 : 20, height: compact ? 16 : 20)
+                .frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
+        }
+        .hawkstopGlassButton(shape: .circle)
+        .accessibilityLabel(link.title)
+        .help(link.title)
+    }
+
     @ViewBuilder private var organizerStatus: some View {
         if let error = organizerError, let club {
             VStack(alignment: .leading, spacing: 8) {
@@ -721,6 +825,44 @@ public struct CategoryClubDetailView: View {
                     .font(.brand(.caption, weight: .semibold)).hawkstopGlassButton()
             }
         }
+    }
+
+    private var eventPeriodHeader: some View {
+        HStack {
+            Text("\(eventPeriod == .upcoming ? "Upcoming" : "Past") \(eventNounPlural)").font(.brand(.headline))
+            Spacer()
+            periodToggle
+        }
+    }
+
+    /// Sliding segmented control: the gold thumb travels between segments, each a full 36pt target.
+    private var periodToggle: some View {
+        HStack(spacing: 0) {
+            ForEach(OrganizerEventPeriod.allCases, id: \.self) { period in
+                let selected = eventPeriod == period
+                Button { selectPeriod(period) } label: {
+                    Text(period.rawValue)
+                        .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                        .foregroundStyle(selected ? Color.black : HawkstopColors.textSecondary)
+                        .padding(.horizontal, 14).frame(height: 32)
+                        .background {
+                            if selected {
+                                Capsule().fill(HawkstopColors.laurierGold)
+                                    .matchedGeometryEffect(id: "period", in: periodSelection)
+                                    .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressScaleButtonStyle())
+                .accessibilityLabel("\(period.rawValue) \(eventNounPlural), \(periodCount(period))")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(HawkstopColors.textPrimary.opacity(0.08), in: Capsule())
+        .animation(selectionAnimation, value: eventPeriod)
+        .sensoryFeedback(.selection, trigger: eventPeriod)
     }
 
     private var searchPrompt: String {
