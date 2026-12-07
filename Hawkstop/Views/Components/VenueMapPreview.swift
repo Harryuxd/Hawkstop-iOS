@@ -12,11 +12,11 @@ struct VenueMapPreview: View {
     var body: some View {
         Group {
             if let coordinate = maps.coordinate(for: located) {
-                Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 450, longitudinalMeters: 450)),
+                Map(initialPosition: .camera(MapCamera(centerCoordinate: coordinate, distance: 675, heading: 0, pitch: 45)),
                     interactionModes: interactive ? [.pan, .zoom, .rotate, .pitch] : []) {
                     Marker(located.name, coordinate: coordinate).tint(HawkstopColors.laurierGold)
                 }
-                .mapStyle(.standard(pointsOfInterest: .excludingAll))
+                .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
                 .allowsHitTesting(interactive)
             } else if maps.failures.contains(located.id) {
                 Button { Task { await maps.load(located) } } label: {
