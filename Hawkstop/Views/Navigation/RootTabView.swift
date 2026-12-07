@@ -17,8 +17,20 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     /// Template image drawn instead of `faIcon`.
     var assetIcon: String? {
-        self == .sports ? "tab-sports-hawk" : nil
+        switch self {
+        case .sports: "tab-sports-hawk"
+        case .bucket: "tab-bucket"
+        default: nil
+        }
     }
+
+    /// The asset icon's colour while its tab is selected.
+    var activeTint: Color {
+        self == .bucket ? HawkstopColors.olive : HawkstopColors.laurierGold
+    }
+
+    /// The bucket is a tall solid glyph, so it stays a point shorter than the frame to match the icon-font glyphs' weight.
+    var assetIconHeight: CGFloat { self == .bucket ? 22 : 23 }
 
     /// Pages whose content ends in a rounded edge just above the black tab bar. Calendar draws its own on the day card.
     var hasCurvedBottom: Bool {
@@ -56,6 +68,11 @@ struct RootTabView: View {
     @State private var selectedEvent: CampusEvent?
     @State private var streakStore = StreakStore.shared
     @State private var showingStreakCelebration = false
+    /// Bumped to rebuild a tab's stack at its root when it's re-tapped with pages pushed.
+    @State private var stackIDs: [AppTab: Int] = [:]
+    /// Bumped to scroll a tab's root screen to the top when it's re-tapped at its root.
+    @State private var reselections: [AppTab: Int] = [:]
+    @State private var roots = TabRoots()
 
     /// `-HawkstopInitialTab Calendar` opens a tab directly for profiling.
     private static var launchTab: AppTab {
@@ -71,11 +88,14 @@ struct RootTabView: View {
             PageBackground()
             TabView(selection: $tab) {
                 ForEach(AppTab.allCases) { item in
+                    let stackID = stackIDs[item, default: 0]
                     NavigationStack {
-                        TabScreen(tab: item, selectedTab: $tab, selectedEvent: $selectedEvent)
+                        TabScreen(tab: item, stackID: stackID, roots: roots, selectedTab: $tab, selectedEvent: $selectedEvent)
                             .equatable()
                             .toolbar(.hidden, for: .tabBar)
                     }
+                    .id(stackID)
+                    .environment(\.tabReselection, reselections[item, default: 0])
                     .modifier(CurvedTabPage(enabled: item.hasCurvedBottom))
                     .tag(item)
                 }
@@ -142,13 +162,16 @@ struct RootTabView: View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { item in
                 let color: Color = tab == item ? .white : .white.opacity(0.6)
-                Button { tab = item } label: {
+                Button {
+                    if tab == item { reselect(item) } else { tab = item }
+                } label: {
                     VStack(spacing: 3) {
                         Group {
                             if let asset = item.assetIcon {
                                 // The hawk's thin strokes read lighter than the solid glyphs, so it fills the whole frame.
                                 Image(asset).renderingMode(.template).resizable().scaledToFit()
-                                    .foregroundStyle(tab == item ? HawkstopColors.laurierGold : color)
+                                    .frame(height: item.assetIconHeight)
+                                    .foregroundStyle(tab == item ? item.activeTint : color)
                             } else {
                                 FAIcon(item.faIcon, size: 21, color: color)
                             }
@@ -171,18 +194,73 @@ struct RootTabView: View {
         .frame(height: Self.tabBarHeight, alignment: .top)
         .background(Color.black.ignoresSafeArea())
     }
+
+    /// Like the system tab bar: pops a pushed tab back to its root, or scrolls its root screen to the top.
+    private func reselect(_ item: AppTab) {
+        if roots.showing[item] == stackIDs[item, default: 0] {
+            reselections[item, default: 0] += 1
+        } else {
+            // Many pushes are value-less `NavigationLink`s, which no path binding can pop, so the stack is rebuilt.
+            stackIDs[item, default: 0] += 1
+        }
+    }
 }
 
-/// One tab's root screen. Equal whenever it's the same tab, so switching tabs doesn't re-run every loaded
+/// Which stack, by ID, is showing its root screen in each tab. Unobserved, so pushes and pops don't update the
+/// root view; it's only read when a tab is re-tapped.
+@MainActor private final class TabRoots {
+    var showing: [AppTab: Int] = [:]
+}
+
+extension EnvironmentValues {
+    /// Changes when the current tab is re-tapped while its root screen is showing.
+    @Entry var tabReselection = 0
+}
+
+extension View {
+    /// Scrolls the enclosing vertical scroll view to the top when the tab is re-tapped at its root.
+    /// Apply to the scroll view's content.
+    func scrollsToTopOnTabReselection() -> some View {
+        modifier(ScrollToTopOnTabReselection())
+    }
+}
+
+private struct ScrollToTopOnTabReselection: ViewModifier {
+    @Environment(\.tabReselection) private var reselection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .id(Self.top)
+                .onChange(of: reselection) {
+                    withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(Self.top, anchor: .top) }
+                }
+        }
+    }
+
+    private static let top = "tab-reselection-top"
+}
+
+/// One tab's root screen. Equal whenever it's the same tab and stack, so switching tabs doesn't re-run every loaded
 /// screen's body: the closures it hands down are rebuilt on each root update and would never compare equal.
 private struct TabScreen: View, Equatable {
     let tab: AppTab
+    let stackID: Int
+    let roots: TabRoots
     @Binding var selectedTab: AppTab
     @Binding var selectedEvent: CampusEvent?
 
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.tab == rhs.tab }
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.tab == rhs.tab && lhs.stackID == rhs.stackID }
 
     var body: some View {
+        screen
+            // Keyed by stack so a torn-down stack's late `onDisappear` can't clear its replacement's entry.
+            .onAppear { roots.showing[tab] = stackID }
+            .onDisappear { if roots.showing[tab] == stackID { roots.showing[tab] = nil } }
+    }
+
+    @ViewBuilder private var screen: some View {
         switch tab {
         case .home: HomeScreenView(open: { selectedEvent = $0 }, discover: { selectedTab = .discover })
         case .discover: DiscoverView { selectedEvent = $0 }

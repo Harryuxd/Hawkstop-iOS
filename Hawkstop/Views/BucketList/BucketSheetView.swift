@@ -85,31 +85,40 @@ struct BucketSheetView: View {
             .padding(.horizontal, 19.5).padding(.vertical, 1)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .padding(.bottom, 8)
+        .padding(.bottom, 2)
     }
 
     @ViewBuilder private var content: some View {
         ScrollView {
-            if viewMode == .roadmap {
-                BucketRoadmapView(store: store, onSelect: onSelect).padding(.top, 12)
-            } else if store.filteredItems.isEmpty {
-                VStack(spacing: 4) {
-                    AppEmptyState(title: "No Experiences Found",
-                                  message: "Try another search or clear your filters.", icon: .magnifyingGlass, compact: true)
-                    Button("Clear search and filters") { store.resetFilters() }
-                        .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                        .foregroundStyle(BucketSheetPalette.ink)
-                        .padding(.horizontal, 14)
-                        .modifier(BucketSheetPillShape())
-                        .buttonStyle(.plain)
+            Group {
+                if viewMode == .roadmap {
+                    BucketRoadmapView(store: store, onSelect: onSelect).padding(.top, 12)
+                } else if store.filteredItems.isEmpty {
+                    VStack(spacing: 4) {
+                        AppEmptyState(title: "No Experiences Found",
+                                      message: "Try another search or clear your filters.", icon: .magnifyingGlass, compact: true)
+                        Button("Clear search and filters") { store.resetFilters() }
+                            .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(BucketSheetPalette.ink)
+                            .padding(.horizontal, 14)
+                            .modifier(BucketSheetPillShape())
+                            .buttonStyle(.plain)
+                    }
+                    .padding(.top, 24)
+                } else {
+                    BucketHybridCardsView(store: store, onSelect: onSelect)
                 }
-                .padding(.top, 24)
-            } else {
-                BucketHybridCardsView(store: store, onSelect: onSelect)
             }
+            .scrollsToTopOnTabReselection()
         }
         .scrollDismissesKeyboard(.interactively)
+        .contentMargins(.top, 8, for: .scrollContent)
         .contentMargins(.bottom, 96, for: .scrollContent)
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [BucketSheetPalette.sheet, BucketSheetPalette.sheet.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 18)
+                .allowsHitTesting(false)
+        }
         .animation(.snappy, value: viewMode)
     }
 }
