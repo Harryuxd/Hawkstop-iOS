@@ -174,7 +174,7 @@ struct ScoreboardSportsView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Around U SPORTS").font(.brand(.title3, weight: .bold)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                    Text("Around U SPORTS").sectionTitleFont().foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                     Text(SportsBoard.relativeDay(aroundDay)).font(.brand(.caption)).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer()

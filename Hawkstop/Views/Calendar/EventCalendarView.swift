@@ -104,7 +104,7 @@ struct EventCalendarView: View {
             chevron("chevron.left", step: -1, label: scope.previousLabel)
             Spacer(minLength: 0)
             Text(title)
-                .font(.openSans(size: 19.5, weight: .semibold, relativeTo: .title3)).tracking(-0.32)
+                .sectionTitleFont()
                 .foregroundStyle(CalendarPalette.ink)
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: title)

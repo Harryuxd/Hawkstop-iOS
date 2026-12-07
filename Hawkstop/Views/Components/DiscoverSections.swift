@@ -41,7 +41,7 @@ struct CampusPhotoSection: View {
     let open: (CampusEvent) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Campuses").font(.brand(.title3, weight: .bold))
+            Text("Campuses").sectionTitleFont()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(DiscoverCampus.allCases) { campus in
@@ -103,7 +103,7 @@ struct CampusBranchSection: View {
     let open: (CampusEvent) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Campus branches").font(.brand(.title3, weight: .bold))
+            Text("Campus branches").sectionTitleFont()
             ForEach(CampusBranch.allCases) { branch in
                 NavigationLink { CategoryClubDetailView(type: .branch(branch), open: open) } label: {
                     HStack(spacing: 14) {
@@ -128,7 +128,7 @@ struct DailyGameSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Daily Game").font(.brand(.title3, weight: .bold))
+            Text("Daily Game").sectionTitleFont()
             Button(action: play) { card }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Hawkle, daily word game. \(status)")

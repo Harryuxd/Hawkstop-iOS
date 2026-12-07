@@ -85,7 +85,7 @@ struct MatchListSportsView: View {
     @ViewBuilder private var around: some View {
         let sections = AroundSection.build(usports.games(on: day) ?? [], conference: conference)
         HStack {
-            Text("Around U SPORTS").font(.brand(.title3, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text("Around U SPORTS").sectionTitleFont().accessibilityAddTraits(.isHeader)
             Spacer()
             ConferenceFilter(conference: $conference)
         }.padding(.top, 10).padding(.horizontal, 4)

@@ -22,7 +22,7 @@ public struct DiscoverView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 28) {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("Browse by Category").font(.brand(.title3, weight: .bold))
+                            Text("Browse by Category").sectionTitleFont()
                             CategoryBrowseChips(campus: "All", open: open)
                         }
                         DailyGameSection { playingHawkle = true }
@@ -30,7 +30,7 @@ public struct DiscoverView: View {
                         CampusBranchSection(open: open)
                         ClubStrip(open: open)
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("Upcoming Events").font(.brand(.title3, weight: .bold))
+                            Text("Upcoming Events").sectionTitleFont()
                             if store.isLoadingFirstFeed {
                                 DiscoverGridSkeleton()
                             } else {

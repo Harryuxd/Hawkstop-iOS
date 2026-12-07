@@ -163,7 +163,7 @@ private struct BranchMonthSection: View {
         let loading = store.isRefreshing && dayEvents.values.allSatisfy(\.isEmpty)
         VStack(alignment: .leading, spacing: 6) {
             Text(month.formatted(.dateTime.month(.wide).year()))
-                .font(.brand(.title3, weight: .bold))
+                .sectionTitleFont()
                 .frame(height: 46, alignment: .bottom)
                 .accessibilityAddTraits(.isHeader)
             ForEach(weeks.indices, id: \.self) { row in
