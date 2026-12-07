@@ -130,21 +130,23 @@ struct EventTagList: View {
                 ForEach(tags, id: \.self) { DetailTagChip(tag: $0).fixedSize() }
             }
         }
-        .scrollClipDisabled()
+        .edgeToEdgeRow(inset: 24)
         .accessibilityLabel("Event tags")
     }
 }
 
-private struct DetailTagChip: View {
+struct DetailTagChip: View {
     let tag: String
+    /// Sized for list rows inside the event sheet.
+    var compact = false
     var body: some View {
-        let category = EventCategory(rawValue: tag)
-        HStack(spacing: 7) {
-            FAIcon(category?.faIcon ?? .icons, size: 13, color: .white).frame(width: 16)
-            Text(tag).font(.openSans(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+        let icon = EventCategory(rawValue: tag)?.faIcon ?? EventTag(rawValue: tag)?.faIcon ?? .icons
+        HStack(spacing: compact ? 5 : 7) {
+            FAIcon(icon, size: compact ? 10 : 13, color: .white).frame(width: compact ? 12 : 16)
+            Text(tag).font(.openSans(compact ? .caption2 : .subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .detailSurface(cornerRadius: 14)
+        .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 9)
+        .detailSurface(cornerRadius: compact ? 9 : 14)
     }
 }
 
@@ -168,10 +170,9 @@ struct EventTagChip: View {
             OutlinedCategoryChip(category: category, compact: true)
         } else {
             HStack(spacing: 5) {
-                FAIcon(.icons, size: 11, color: HawkstopColors.violet)
+                FAIcon(EventTag(rawValue: tag)?.faIcon ?? .icons, size: 11, color: HawkstopColors.violet)
                 Text(tag).font(.openSans(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
-                .background(HawkstopColors.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))
         }
     }

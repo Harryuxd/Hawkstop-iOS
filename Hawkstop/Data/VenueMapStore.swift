@@ -61,32 +61,40 @@ final class VenueMapStore {
             items[venue.id] = item
             return
         }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = venue.searchQuery
-        request.resultTypes = .address
-        let search = SearchBox(search: MKLocalSearch(request: request))
-        do {
-            let response = try await withTaskCancellationHandler {
-                try await search.search.start()
-            } onCancel: {
-                search.search.cancel()
-            }
-            try Task.checkCancellation()
-            guard let item = response.mapItems.first else {
-                failures.insert(venue.id)
-                return
-            }
-            item.name = venue.name
-            resolvedAddresses[addressKey] = item
-            items[venue.id] = item
-            let coordinate = Self.coordinate(of: item)
-            storedCoordinates[addressKey] = StoredCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
-            if let data = try? JSONEncoder().encode(storedCoordinates) {
-                try? data.write(to: cacheURL, options: .atomic)
-            }
-        } catch {
-            if !Task.isCancelled { failures.insert(venue.id) }
+        // Arenas and halls are often listed by name ("Waterloo Memorial Recreation Complex") rather than street,
+        // so a failed address lookup tries again as a place search.
+        var found = await search(venue.searchQuery, types: .address)
+        if found == nil, !Task.isCancelled {
+            let placeQuery = [venue.name, venue.streetAddress, venue.city, "Ontario"]
+                .filter { !$0.isEmpty }.joined(separator: ", ")
+            found = await search(placeQuery, types: [.pointOfInterest, .address])
         }
+        guard !Task.isCancelled else { return }
+        guard let item = found else {
+            failures.insert(venue.id)
+            return
+        }
+        item.name = venue.name
+        resolvedAddresses[addressKey] = item
+        items[venue.id] = item
+        let coordinate = Self.coordinate(of: item)
+        storedCoordinates[addressKey] = StoredCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        if let data = try? JSONEncoder().encode(storedCoordinates) {
+            try? data.write(to: cacheURL, options: .atomic)
+        }
+    }
+
+    private func search(_ query: String, types: MKLocalSearch.ResultType) async -> MKMapItem? {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.resultTypes = types
+        let search = SearchBox(search: MKLocalSearch(request: request))
+        let response = try? await withTaskCancellationHandler {
+            try await search.search.start()
+        } onCancel: {
+            search.search.cancel()
+        }
+        return response?.mapItems.first
     }
 
     func coordinate(for venue: CampusVenue) -> CLLocationCoordinate2D? {

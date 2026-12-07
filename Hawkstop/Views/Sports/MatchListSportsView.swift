@@ -39,6 +39,7 @@ struct MatchListSportsView: View {
                     }
                     around
                 }.padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 96)
+                .scrollsToTopOnTabReselection()
             }
             .background(Color(.systemGroupedBackground))
             .refreshable { await store.refresh(force: true) }
@@ -134,6 +135,7 @@ struct MatchListSportsView: View {
             }
             Spacer()
             HStack(spacing: 6) {
+                GameDayStaffButton(tint: .primary)
                 Button { homeOnly.toggle() } label: {
                     HStack(spacing: 6) {
                         Circle().fill(homeOnly ? Color.green : Color.secondary.opacity(0.5)).frame(width: 8, height: 8)
@@ -203,7 +205,7 @@ struct MatchListSportsView: View {
                 HStack(spacing: 10) {
                     FASymbol(SportSymbol.name(for: group.sport)).foregroundStyle(HawkstopColors.laurierPurple)
                         .frame(width: 22)
-                    Text(group.sport).font(.brand(.headline))
+                    Text(group.title).font(.brand(.headline))
                     if store.followedIDs.contains(group.id) { FASymbol("star.fill").font(.brand(.caption)).foregroundStyle(HawkstopColors.laurierGold) }
                     Spacer()
                     if let record = board.records[group.id], !record.isEmpty {
@@ -215,7 +217,7 @@ struct MatchListSportsView: View {
                 .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(group.sport), \(group.fixtures.count) \(group.fixtures.count == 1 ? "game" : "games")")
+            .accessibilityLabel("\(group.title), \(group.fixtures.count) \(group.fixtures.count == 1 ? "game" : "games")")
             .accessibilityHint(isCollapsed ? "Shows games" : "Hides games")
             if !isCollapsed {
                 Divider()

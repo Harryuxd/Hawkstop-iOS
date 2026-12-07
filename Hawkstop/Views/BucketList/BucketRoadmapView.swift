@@ -43,11 +43,13 @@ public struct BucketRoadmapView: View {
                                     Rectangle().fill(HawkstopColors.divider).frame(width: 1).frame(maxHeight: .infinity).padding(.top, 8)
                                 }.frame(width: 24).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Image(item.photo(for: store.selectedCampus ?? .waterloo).assetName).resizable().scaledToFill()
-                                        .frame(height: 140).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
+                                    // Overlaid so wide photos fill the frame without widening the row.
+                                    Color.clear.frame(maxWidth: .infinity).frame(height: 140)
+                                        .overlay { Image(item.photo(for: store.selectedCampus ?? .waterloo).assetName).resizable().scaledToFill() }
+                                        .clipShape(RoundedRectangle(cornerRadius: 14))
                                         .accessibilityHidden(true)
                                     Text(item.title).font(.brand(.headline, weight: .semibold))
-                                    Text("\(item.campus.rawValue) · \(item.points) pts")
+                                    Text("\(item.campus.rawValue) · \(item.points) pts\(item.isGrouped ? " · Choose one or more" : "")")
                                         .font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)

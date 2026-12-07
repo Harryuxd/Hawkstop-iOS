@@ -81,7 +81,6 @@ public enum BucketCampus: String, CaseIterable, Identifiable, Codable, Sendable 
 }
 
 public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendable {
-    case tradition = "Tradition"
     case athletics = "Athletics"
     case social = "Social & Fun"
     case academics = "Academics"
@@ -92,7 +91,6 @@ public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendabl
 
     public var icon: String {
         switch self {
-        case .tradition: "star.fill"
         case .athletics: "figure.run"
         case .social: "person.2.fill"
         case .academics: "book.closed.fill"
@@ -103,13 +101,31 @@ public enum BucketCategory: String, CaseIterable, Identifiable, Codable, Sendabl
 
     public var color: Color {
         switch self {
-        case .tradition: Color(hex: 0xF2A900)
         case .athletics: Color(hex: 0xEE2737)
         case .social: Color(hex: 0x00A3E0)
         case .academics: Color(hex: 0x330072)
         case .food: Color(hex: 0xE87722)
         case .milestone: Color(hex: 0x10B981)
         }
+    }
+}
+
+/// One way to complete a grouped experience, such as a single club or team.
+public struct BucketOption: Identifiable, Codable, Sendable, Hashable {
+    /// Stable within its item; saved in progress, so never rename or reuse.
+    public let id: String
+    public let title: String
+    public let detail: String?
+    public let sourceURL: URL?
+    /// `nil` means the option is available on every campus the item is.
+    public let campus: BucketCampus?
+
+    public init(_ id: String, _ title: String, detail: String? = nil, sourceURL: URL? = nil, campus: BucketCampus? = nil) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.sourceURL = sourceURL
+        self.campus = campus
     }
 }
 
@@ -125,6 +141,16 @@ public struct BucketItem: Identifiable, Codable, Sendable, Hashable {
     public let tips: String
     public let sourceURL: URL?
     public let photoKey: String
+    /// Posted opening hours for building and facility experiences, one line per schedule.
+    public let hours: String?
+    /// Grouped experiences are completed by doing any one or more of these; points are awarded once.
+    public let options: [BucketOption]
+
+    public var isGrouped: Bool { !options.isEmpty }
+
+    public func options(for viewingCampus: BucketCampus) -> [BucketOption] {
+        options.filter { $0.campus == nil || $0.campus == viewingCampus || viewingCampus == .all }
+    }
 
     public init(
         id: Int,
@@ -137,7 +163,9 @@ public struct BucketItem: Identifiable, Codable, Sendable, Hashable {
         sfIcon: String = "checkmark.seal.fill",
         tips: String = "",
         sourceURL: URL? = nil,
-        photoKey: String = "campus"
+        photoKey: String = "campus",
+        hours: String? = nil,
+        options: [BucketOption] = []
     ) {
         self.id = id
         self.title = title
@@ -150,6 +178,8 @@ public struct BucketItem: Identifiable, Codable, Sendable, Hashable {
         self.tips = tips
         self.sourceURL = sourceURL
         self.photoKey = photoKey
+        self.hours = hours
+        self.options = options
     }
 }
 
@@ -159,19 +189,23 @@ public struct BucketItemProgress: Identifiable, Codable, Sendable {
     public var completedDate: Date?
     public var proofImagePath: String?
     public var reflection: String?
+    /// Checked options of a grouped experience. Optional so progress saved before grouping still decodes.
+    public var completedOptionIDs: [String]?
 
     public init(
         id: Int,
         isCompleted: Bool = false,
         completedDate: Date? = nil,
         proofImagePath: String? = nil,
-        reflection: String? = nil
+        reflection: String? = nil,
+        completedOptionIDs: [String]? = nil
     ) {
         self.id = id
         self.isCompleted = isCompleted
         self.completedDate = completedDate
         self.proofImagePath = proofImagePath
         self.reflection = reflection
+        self.completedOptionIDs = completedOptionIDs
     }
 }
 

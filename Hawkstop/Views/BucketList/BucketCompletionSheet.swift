@@ -25,10 +25,19 @@ public struct BucketCompletionSheet: View {
                 Section {
                     Text(item.title).font(.brand(.headline, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true)
-                    Toggle("Experienced", isOn: $isCompleted)
+                    if item.isGrouped {
+                        if isCompleted {
+                            let tried = store.completedOptions(for: item).map(\.title)
+                            LabeledContent("Tried", value: tried.isEmpty ? "Experienced" : tried.formatted(.list(type: .and)))
+                        }
+                    } else {
+                        Toggle("Experienced", isOn: $isCompleted)
+                    }
                     if isCompleted {
                         DatePicker("Date", selection: $completedDate, in: ...Date(), displayedComponents: .date)
                     }
+                } footer: {
+                    if item.isGrouped { Text("Change what you tried in the experience’s checklist.") }
                 }
                 Section {
                     if let preview {

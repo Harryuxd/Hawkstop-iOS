@@ -1,40 +1,37 @@
 import SwiftUI
 import HawkstopKit
 
-/// Design exploration: three Sports layouts over the same athletics data, switched from a floating button.
+/// Design exploration: two Sports layouts over the same athletics data, switched from a floating button.
 enum SportsVariant: String, CaseIterable, Identifiable {
-    case scoreboard, matchList, hybrid
+    case scoreboard, matchList
     var id: Self { self }
     var title: String {
         switch self {
         case .scoreboard: "Scoreboard"
         case .matchList: "Match list"
-        case .hybrid: "Hybrid"
         }
     }
     var reference: String {
         switch self {
         case .scoreboard: "After Apple Sports"
         case .matchList: "After FotMob"
-        case .hybrid: "Best of both"
         }
     }
     var symbol: String {
         switch self {
         case .scoreboard: "scoreboard"
         case .matchList: "list.bullet"
-        case .hybrid: "rectangle.3.group.fill"
         }
     }
 }
 
 struct SportsView: View {
     @Environment(EventStore.self) private var store
-    @AppStorage("sportsVariant") private var variant = SportsVariant.hybrid
+    @AppStorage("sportsVariant") private var variant = SportsVariant.scoreboard
     let open: (CampusEvent) -> Void
 
     var body: some View {
-        let board = SportsBoard(events: store.index.fixtures)
+        let board = SportsBoard(events: store.fixtures)
         let isLoading = store.isLoadingSeason || store.isRefreshing
         Group {
             switch variant {
@@ -42,7 +39,6 @@ struct SportsView: View {
             case .scoreboard: ScoreboardSportsView(board: board, isLoading: isLoading, open: open)
             // The match list refreshes only its games list, so the week calendar above stays horizontal-only.
             case .matchList: MatchListSportsView(board: board, isLoading: isLoading, open: open)
-            case .hybrid: HybridSportsView(board: board, isLoading: isLoading, open: open).refreshable { await store.refresh(force: true) }
             }
         }
         .overlay(alignment: .bottomTrailing) { SportsVariantButton(variant: $variant).padding(.trailing, 18).padding(.bottom, 14) }
@@ -69,7 +65,7 @@ private struct SportsVariantButton: View {
         }
         .menuOrder(.fixed)
         .accessibilityLabel("Sports layout, \(variant.title)")
-        .accessibilityHint("Switch between Scoreboard, Match list and Hybrid layouts")
+        .accessibilityHint("Switch between Scoreboard and Match list layouts")
         .sensoryFeedback(.selection, trigger: variant)
     }
 }

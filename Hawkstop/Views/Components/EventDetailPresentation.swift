@@ -2,6 +2,19 @@ import SwiftUI
 import UIKit
 import HawkstopKit
 
+@MainActor
+func dismissEditingKeyboard() {
+    let resign = {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .forEach { $0.endEditing(true) }
+    }
+    resign()
+    // Search stays first responder through the tap that presents the sheet, so resign again next turn.
+    Task { @MainActor in resign() }
+}
+
 extension View {
     func eventDetailSheet(item: Binding<CampusEvent?>) -> some View {
         modifier(EventDetailPresentation(item: item))
@@ -23,10 +36,15 @@ struct EventSheetContext: Sendable {
     var onPull: @MainActor @Sendable (CGSize) -> Void = { _ in }
     var onRelease: @MainActor @Sendable (CGFloat, CGFloat, Bool) -> Void = { _, _, _ in }
     var close: @MainActor @Sendable () -> Void = {}
+    /// A leading-edge swipe slides the whole sheet sideways; past a third of the width, or flicked, it closes.
+    var onSwipe: @MainActor @Sendable (CGFloat) -> Void = { _ in }
+    var onSwipeEnd: @MainActor @Sendable (CGFloat, CGFloat) -> Void = { _, _ in }
 }
 
 extension EnvironmentValues {
     @Entry var eventSheet = EventSheetContext()
+    /// Inside the sheet's organizer navigation stack, where further pages push rather than open another stack.
+    @Entry var inEventSheetStack = false
 }
 
 private struct EventDetailPresentation: ViewModifier {
@@ -96,7 +114,22 @@ struct FullScreenEventSheet<SheetContent: View>: View {
                         onRelease: { pull, velocity, cancelled in
                             release(pull: pull, velocity: velocity, height: height, cancelled: cancelled)
                         },
-                        close: { close(height: height) }
+                        close: { close(height: height) },
+                        onSwipe: { x in
+                            guard !settling, !closing, offset == 0 else { return }
+                            horizontalOffset = x
+                        },
+                        onSwipeEnd: { translation, predicted in
+                            guard !settling, !closing, offset == 0 else { return }
+                            if EdgeSwipeStrip.commits(translation, predicted, width: width) {
+                                closeSideways(width: width)
+                            } else {
+                                settling = true
+                                withAnimation(.snappy(duration: reduceMotion ? 0 : 0.3, extraBounce: 0), completionCriteria: .removed) {
+                                    horizontalOffset = 0
+                                } completion: { settling = false }
+                            }
+                        }
                     ))))
                     .frame(width: width, height: height)
                     .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
@@ -106,7 +139,10 @@ struct FullScreenEventSheet<SheetContent: View>: View {
             }
             .frame(width: width, height: height, alignment: .top)
             .ignoresSafeArea()
-            .onAppear { restingInsets = geometry.safeAreaInsets }
+            .onAppear {
+                restingInsets = geometry.safeAreaInsets
+                dismissEditingKeyboard()
+            }
             .onChange(of: geometry.safeAreaInsets) { _, insets in
                 if offset == 0, !closing, !settling { restingInsets = insets }
             }
@@ -132,6 +168,19 @@ struct FullScreenEventSheet<SheetContent: View>: View {
                 offset = 0
                 horizontalOffset = 0
             } completion: { settling = false }
+        }
+    }
+
+    private func closeSideways(width: CGFloat) {
+        guard !closing else { return }
+        closing = true
+        withAnimation(.snappy(duration: reduceMotion ? 0 : 0.25, extraBounce: 0), completionCriteria: .removed) {
+            horizontalOffset = width
+            dimOpacity = 0
+        } completion: {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dismiss() }
         }
     }
 

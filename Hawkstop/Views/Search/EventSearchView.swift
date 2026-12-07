@@ -6,7 +6,7 @@ struct EventSearchContent: View {
     let query: String
     @Binding var selectedCategory: EventCategory?
     let open: (CampusEvent) -> Void
-    private var events: [CampusEvent] { EventBrowsing.search(store.index.upcoming, query: query, category: selectedCategory) }
+    var resignSearch: () -> Void = {}
     private var organizers: [OrganizerProfile] {
         let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !terms.isEmpty, selectedCategory == nil else { return [] }
@@ -18,6 +18,9 @@ struct EventSearchContent: View {
     }
 
     var body: some View {
+        let organizers = self.organizers
+        let outcome = SearchOutcome(events: store.index.upcoming, text: query, category: selectedCategory, allowsRelated: organizers.isEmpty)
+        let events = outcome.shown
         List {
             ScrollView(.horizontal, showsIndicators: false) {
                 HawkstopGlassGroup(spacing: 4) {
@@ -30,12 +33,15 @@ struct EventSearchContent: View {
                         }
                     }
                 }.padding(.vertical, 6)
-            }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
             if !organizers.isEmpty {
                 Section("Campus Organizers") {
                     ForEach(organizers, id: \.organizer.id) { profile in
                         NavigationLink {
                             CategoryClubDetailView(type: .club(profile.organizer), open: open)
+                                .onAppear(perform: resignSearch)
                         } label: {
                             HStack(spacing: 12) {
                                 OrganizerMark(profile: profile, event: store.index.organizers.first { $0.organizer.id == profile.organizer.id }, size: 44)
@@ -50,14 +56,22 @@ struct EventSearchContent: View {
                     }
                 }
             }
-            Text("\(events.count) \(events.count == 1 ? "event" : "events") found")
-                .font(.brand(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
-                .listRowBackground(Color.clear).listRowSeparator(.hidden)
-            if events.isEmpty && organizers.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(outcome.isRelated ? "No exact matches. These look related." : "\(events.count) \(events.count == 1 ? "event" : "events") found")
+                    .font(.brand(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
+                if outcome.query.hasFilters { SearchUnderstoodRow(query: outcome.query, inset: 20) }
+            }
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            if events.isEmpty && organizers.isEmpty && store.isLoadingFirstFeed {
+                EventListSkeleton(count: 4)
+            } else if events.isEmpty && outcome.isFindingRelated {
+                RelatedSearchProgress().listRowBackground(Color.clear).listRowSeparator(.hidden)
+            } else if events.isEmpty && organizers.isEmpty {
                 AppEmptyState(title: "Nothing Here, Yet", message: "Try a different search or choose another category.", icon: .magnifyingGlass)
             } else {
-                ForEach(events) { event in EventRow(event: event) { open(event) } }
+                ForEach(events) { event in EventRow(event: event) { resignSearch(); open(event) } }
             }
         }.listStyle(.plain).scrollContentBackground(.hidden)
+        .task(id: outcome.pendingPhrase) { await RelatedSearch.shared.resolve(outcome.pendingPhrase) }
     }
 }

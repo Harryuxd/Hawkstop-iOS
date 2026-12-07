@@ -6,6 +6,8 @@
 	<array>
 		<string>ca.hawkstop.ios.refresh</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>OpenSans-Regular.ttf</string>

@@ -32,6 +32,7 @@ struct FAGlyph: Hashable, Sendable {
         "square.and.arrow.up": FAGlyph(0xe09a),
         "mappin.and.ellipse": FAGlyph(0xf3c5), "mappin.circle.fill": FAGlyph(0xf3c5),
         "location.fill": FAGlyph(0xf124),
+        "ellipsis": FAGlyph(0xf141),
         "figure.walk": FAGlyph(0xf554),
         "ticket": FAGlyph(0xf145), "ticket.fill": FAGlyph(0xf145),
         "star": FAGlyph(0xf005, .regular), "star.fill": FAGlyph(0xf005),
@@ -39,7 +40,7 @@ struct FAGlyph: Hashable, Sendable {
         "shield.fill": FAGlyph(0xf132),
         "info.circle": FAGlyph(0xf05a), "info.circle.fill": FAGlyph(0xf05a),
         "eye": FAGlyph(0xf06e, .regular),
-        "calendar": FAGlyph(0xf133, .regular),
+        "calendar": FAGlyph(0xf133, .regular), "clock": FAGlyph(0xf017, .regular),
         "calendar.badge.plus": FAGlyph(0xf271, .regular),
         "calendar.badge.exclamationmark": FAGlyph(0xf273, .regular),
         "building.2": FAGlyph(0xf1ad), "building.columns": FAGlyph(0xf19c), "graduationcap": FAGlyph(0xf19d),
@@ -117,12 +118,12 @@ extension Image {
 }
 
 extension Label where Title == Text, Icon == FASymbol {
-    init(_ title: LocalizedStringKey, symbol: String) {
+    @MainActor init(_ title: LocalizedStringKey, symbol: String) {
         self.init { Text(title) } icon: { FASymbol(symbol) }
     }
 
     @_disfavoredOverload
-    init<S: StringProtocol>(_ title: S, symbol: String) {
+    @MainActor init<S: StringProtocol>(_ title: S, symbol: String) {
         self.init { Text(title) } icon: { FASymbol(symbol) }
     }
 }

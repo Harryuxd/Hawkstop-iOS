@@ -1,23 +1,49 @@
 import SwiftUI
 import HawkstopKit
 
+/// Saved events: what's coming up, then an archive of saved events that have already happened.
 struct SavedEventsView: View {
     @Environment(EventStore.self) private var store
     let open: (CampusEvent) -> Void
+    @State private var showingArchive = false
+
     var body: some View {
+        let upcoming = store.savedEvents.filter { $0.isUpcoming() }
+        let archived = store.archivedSavedEvents
         List {
-                BrowseHeader(title: "Saved")
-                HStack {
-                    Text("Your Shortlist").font(.brand(.title3, weight: .bold))
-                    Spacer()
-                    Text("\(store.savedEvents.count) events").font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
+            if upcoming.isEmpty {
+                AppEmptyState(title: "Nothing Coming Up", message: "Save events you love and find them here.", icon: .bookmark)
+                    .padding(.vertical, 32)
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            } else {
+                DatedEventList(events: upcoming, open: open)
+            }
+            if !archived.isEmpty {
+                Section {
+                    if showingArchive {
+                        DatedEventList(sections: EventDaySection.group(archived).reversed(), open: open)
+                            .opacity(0.7)
+                    }
+                } header: {
+                    Button { withAnimation(.snappy) { showingArchive.toggle() } } label: {
+                        HStack {
+                            Label("Archive · \(archived.count) past", systemImage: "archivebox")
+                                .font(.openSans(.subheadline, weight: .semibold))
+                            Spacer()
+                            Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                                .rotationEffect(.degrees(showingArchive ? 0 : -90))
+                        }
+                        .foregroundStyle(HawkstopColors.textSecondary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(showingArchive ? "Hides past saved events" : "Shows past saved events")
                 }
-                if store.savedEvents.isEmpty {
-                    AppEmptyState(title: "Nothing Saved, Yet", message: "Save events you love and find them here.", icon: .bookmark)
-                        .padding(.top, 48)
-                } else {
-                    DatedEventList(events: store.savedEvents.sorted { $0.startDate < $1.startDate }, open: open)
-                }
-        }.listStyle(.plain).scrollContentBackground(.hidden).background { CampusBackground() }.toolbar(.hidden, for: .navigationBar)
+            }
+        }
+        .listStyle(.plain).scrollContentBackground(.hidden)
+        .background { PageBackground() }
+        .navigationTitle("Saved").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }

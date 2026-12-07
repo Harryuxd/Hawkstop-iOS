@@ -10,6 +10,7 @@ struct HawkstopApp: App {
     @State private var store = EventStore()
     @State private var maps = VenueMapStore()
     @State private var usports = USportsStore()
+    @State private var showingSplash = true
     @Environment(\.scenePhase) private var scenePhase
     nonisolated static let refreshTaskID = "ca.hawkstop.ios.refresh"
 
@@ -28,14 +29,22 @@ struct HawkstopApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            ZStack {
+                RootTabView()
+                if showingSplash {
+                    SplashView { showingSplash = false }
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+            }
                 .font(.brand(.body))
-                .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
+                .preferredColorScheme(showingSplash ? .dark : AppAppearance(rawValue: appearance)?.colorScheme)
                 .environment(store)
                 .environment(maps)
                 .environment(usports)
                 .tint(HawkstopColors.laurierGold)
                 .task { await store.startPushSync() }
+                .task { await HawkleNotifications.reschedule() }
                 #if DEBUG
                 .task {
                     // `-HawkstopWeatherProbe YES` prints one WeatherKit round trip for diagnosing entitlement issues.
@@ -46,6 +55,7 @@ struct HawkstopApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Self.scheduleRefresh() }
+            if phase == .active { Task { await HawkleNotifications.reschedule() } }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) { [store] in
             Self.scheduleRefresh()

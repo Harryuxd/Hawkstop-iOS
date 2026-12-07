@@ -54,6 +54,54 @@ private let observedFeed = #"""
     #expect(!room.prefersMeetingLink)
 }
 
+@Test func universityFeedLabelsTicketLinks() throws {
+    let payload = #"""
+    {"events":[
+      {"id":"recital","title":"Laurier Student Recital","url":"https://events.wlu.ca/2026/dec/laurier-student-recital.html","startDate":"2026-12-04T12:00-0500","additionDetails":[{"icon":"fas fa-ticket-alt","text":"Reserve Tickets","link":"https://www.eventbrite.ca/e/1996111665726?aff=oddtdtcreator"}]},
+      {"id":"orientation","title":"Orientation","url":"https://events.wlu.ca/2026/dec/gso.html","startDate":"2026-12-04T13:00-0500","additionDetails":[{"icon":"fas fa-ticket-alt","text":"Register now.","link":"https://navigator.wlu.ca/event/1"}]},
+      {"id":"piano","title":"Piano Recital","url":"https://events.wlu.ca/2026/nov/piano.html","startDate":"2026-12-04T14:00-0500","additionDetails":[{"icon":"fas fa-ticket-alt","text":"Reserve Tickets","link":""}]}
+    ]}
+    """#
+    let events = try LaurierEventsFeed.parse(data: Data(payload.utf8))
+    let recital = try #require(events.first { $0.id == "wlu-recital" })
+    #expect(recital.ticketURL?.host == "www.eventbrite.ca")
+    #expect(recital.ticketButtonTitle == "Reserve Tickets")
+    #expect(events.first { $0.id == "wlu-orientation" }?.ticketButtonTitle == "Register")
+    let piano = try #require(events.first { $0.id == "wlu-piano" })
+    #expect(piano.ticketURL == piano.source?.url)
+    #expect(piano.ticketButtonTitle == nil)
+}
+
+@Test func endedEventsAndEventbriteSalesCloseRegistration() throws {
+    let payload = #"""
+    {"events":[
+      {"id":"past","title":"Past Talk","url":"https://events.wlu.ca/2020/jan/talk.html","startDate":"2020-01-10T12:00-0500","endDate":"2020-01-10T13:00-0500"},
+      {"id":"recital","title":"Recital","url":"https://events.wlu.ca/2099/dec/recital.html","startDate":"2099-12-04T12:00-0500","additionDetails":[{"icon":"fas fa-ticket-alt","text":"Reserve Tickets","link":"https://www.eventbrite.ca/e/1996111665726"}]}
+    ]}
+    """#
+    let events = try LaurierEventsFeed.parse(data: Data(payload.utf8), now: ISO8601DateFormatter().date(from: "2019-12-01T12:00:00Z")!)
+    #expect(try #require(events.first { $0.id == "wlu-past" }).isUpcoming() == false)
+    let recital = try #require(events.first { $0.id == "wlu-recital" })
+    #expect(recital.ticketAvailability == .unknown)
+
+    let translations = #"{"Sales ended":"Sales ended"}"#
+    #expect(LaurierEventsFeed.eventbriteSalesStatus(in: translations) == nil)
+    #expect(LaurierEventsFeed.eventbriteSalesStatus(in: #""salesStatus":{"salesStatus":"on_sale","startSalesDate":null}"#) == "on_sale")
+
+    var page = LaurierEventsFeed.PageDetails()
+    page.fetchedAt = .now
+    #expect(page.isStale(ticketURL: recital.ticketURL))
+    page.ticketCheckedURL = recital.ticketURL
+    page.ticketSalesStatus = "on_sale"
+    #expect(!page.isStale(ticketURL: recital.ticketURL))
+    #expect(page.isStale(at: .now.addingTimeInterval(7200), ticketURL: recital.ticketURL))
+    page.ticketSalesStatus = "sales_ended"
+    #expect(!page.isStale(at: .now.addingTimeInterval(7200), ticketURL: recital.ticketURL))
+    #expect(LaurierEventsFeed.applying(page, to: recital).ticketAvailability == .closed)
+    page.ticketSalesStatus = "sold_out"
+    #expect(LaurierEventsFeed.applying(page, to: recital).ticketAvailability == .soldOut)
+}
+
 @Test func universityFeedRejectsInvalidEnvelope() {
     #expect(throws: (any Error).self) { try LaurierEventsFeed.parse(data: Data("<html>unavailable</html>".utf8)) }
 }

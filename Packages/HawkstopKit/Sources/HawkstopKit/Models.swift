@@ -2,7 +2,7 @@ import Foundation
 
 public enum EventCategory: String, CaseIterable, Identifiable, Sendable, Hashable, Codable {
     case academic = "Academic & Career", arts = "Arts & Culture", athletics = "Athletics"
-    case social = "Social & Greek Life", workshops = "Workshops", hobbies = "Hobbies"
+    case social = "Social", workshops = "Workshops", hobbies = "Hobbies"
     case campus = "Campus Life", music = "Music", technology = "Technology", wellness = "Wellness"
     public var id: String { rawValue }
     public var symbol: String {
@@ -21,6 +21,92 @@ public enum EventCategory: String, CaseIterable, Identifiable, Sendable, Hashabl
     }
 }
 
+/// The locked, human-friendly vocabulary of event sub-tags. Browse/filter chips use `EventCategory`;
+/// these add the concrete flavour of an event ("Free Food", "Trivia & Games") beneath its categories.
+/// Groq classifies events into this fixed set so the app never accumulates hundreds of raw source strings.
+public enum EventTag: String, CaseIterable, Identifiable, Sendable, Hashable, Codable {
+    case freeFood = "Free Food"
+    case freeStuffMerch = "Free Stuff & Merch"
+    case networking = "Networking"
+    case careerCoop = "Career & Co-op"
+    case casePitch = "Case & Pitch Comp"
+    case clubMeeting = "Club Meeting"
+    case partyNightlife = "Party & Nightlife"
+    case triviaGames = "Trivia & Games"
+    case artsCrafts = "Arts & Crafts"
+    case liveMusic = "Live Music"
+    case fitnessRec = "Fitness & Rec"
+    case varsityGame = "Varsity Game"
+    case codingTech = "Coding & Tech"
+    case studyCram = "Study & Cram"
+    case mentalHealth = "Mental Health"
+    case volunteering = "Volunteering"
+    case culturalFaith = "Cultural & Faith"
+    case outdoorsTrips = "Outdoors & Trips"
+
+    public var id: String { rawValue }
+
+    public var faIcon: FontAwesomeIcon {
+        switch self {
+        case .freeFood: .utensils
+        case .freeStuffMerch: .wallet
+        case .networking: .users
+        case .careerCoop: .briefcase
+        case .casePitch: .certificate
+        case .clubMeeting: .comments
+        case .partyNightlife: .champagneGlasses
+        case .triviaGames: .gamepad
+        case .artsCrafts: .palette
+        case .liveMusic: .music
+        case .fitnessRec: .personRunning
+        case .varsityGame: .trophy
+        case .codingTech: .laptopCode
+        case .studyCram: .book
+        case .mentalHealth: .heartPulse
+        case .volunteering: .handHoldingHeart
+        case .culturalFaith: .star
+        case .outdoorsTrips: .map
+        }
+    }
+
+    /// Maps a raw source/legacy/author tag onto the canonical vocabulary, or `nil` when the string is a
+    /// browse category, a placeholder ("Other"), or too generic to keep. Keeps messy feed strings out of the UI.
+    public static func normalize(_ raw: String) -> EventTag? {
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return nil }
+        // Browse categories and placeholders are not sub-tags.
+        if EventCategory(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines)) != nil { return nil }
+        if ["other", "others", "uncategorized", "general", "music", "wellness", "hobbies",
+            "academics and research", "arts and culture", "support and development",
+            "class/workshop", "workshops", "show/performance", "sport/competition"].contains(key) { return nil }
+        if let exact = aliases[key] { return exact }
+        // Canonical labels pass straight through.
+        return EventTag(rawValue: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private static let aliases: [String: EventTag] = [
+        "food": .freeFood, "food & drink": .freeFood, "free food": .freeFood, "snacks": .freeFood,
+        "merch": .freeStuffMerch, "free stuff": .freeStuffMerch, "giveaway": .freeStuffMerch,
+        "networking": .networking, "conferences": .networking, "mixer": .networking,
+        "industry/career": .careerCoop, "information sessions": .careerCoop, "business": .careerCoop,
+        "career": .careerCoop, "co-op": .careerCoop,
+        "competition": .casePitch, "competitive": .casePitch, "hackathon": .casePitch, "case": .casePitch,
+        "party/bbq/social": .partyNightlife, "ball/dinner/gala": .partyNightlife,
+        "party / dance": .partyNightlife, "party": .partyNightlife, "social": .partyNightlife,
+        "quiz/trivia": .triviaGames, "gaming": .triviaGames, "games": .triviaGames,
+        "arts & crafts": .artsCrafts, "pottery": .artsCrafts, "crafts": .artsCrafts,
+        "live music": .liveMusic, "concert": .liveMusic, "open mic": .liveMusic,
+        "sports": .fitnessRec, "sports and recreation": .fitnessRec, "fitness": .fitnessRec, "yoga": .fitnessRec,
+        "trip/camp": .outdoorsTrips, "outdoors": .outdoorsTrips, "trip": .outdoorsTrips,
+        "learning": .studyCram, "study": .studyCram, "tutoring": .studyCram,
+        "volunteering": .volunteering, "community": .volunteering, "charity": .volunteering,
+        "coding": .codingTech, "tech": .codingTech,
+        "mental health": .mentalHealth, "de-stress": .mentalHealth, "mindfulness": .mentalHealth,
+        "cultural": .culturalFaith, "faith": .culturalFaith, "club meeting": .clubMeeting,
+        "varsity": .varsityGame,
+    ]
+}
+
 public struct Organizer: Identifiable, Hashable, Sendable, Codable {
     public let id: String
     public let name: String
@@ -33,7 +119,7 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public let id: String
     public let title: String
     public let subtitle: String
-    public let description: String
+    public var description: String
     public var category: EventCategory
     public let startDate: Date
     public let endDate: Date
@@ -48,6 +134,10 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     public var meetingURL: URL? = nil
     /// When sign-up ends: a listed "Register by" date, or the moment the registration form was found inactive.
     public var registrationClosesAt: Date? = nil
+    /// The listing's own text for its ticket or registration link, e.g. "Reserve Tickets".
+    public var ticketLabel: String? = nil
+    /// The external ticket page reported every ticket gone.
+    public var ticketsSoldOut: Bool? = nil
     public var tags: [String]
     public let hawkPoints: Int
     public var source: EventSource? = nil
@@ -107,6 +197,30 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
         return place.localizedCaseInsensitiveContains("online") || place.localizedCaseInsensitiveContains("virtual")
     }
 
+    public var usesEventbrite: Bool {
+        guard let host = ticketURL?.host?.lowercased() else { return false }
+        return host.contains("eventbrite.")
+    }
+
+    /// A short call to action for a ticket or sign-up link that leads somewhere other than the event's own listing.
+    public var ticketButtonTitle: String? {
+        guard let ticketURL, ticketURL != source?.url, let raw = ticketLabel else { return nil }
+        var label = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        for suffix in [" Here", " here", " now", " Now", " Today", " today", " Online", " online"] where label.hasSuffix(suffix) {
+            label = String(label.dropLast(suffix.count))
+        }
+        let lower = label.lowercased()
+        if lower.contains("ticket") {
+            if lower == "tickets" || label.count > 20 { return "Get Tickets" }
+            return label
+        }
+        if lower.contains("regist") || lower.contains("reserve") || lower.contains("rsvp") || lower.contains("sign up") {
+            if label.count <= 22, !lower.contains("(") { return label }
+            return lower.hasPrefix("reserve") ? "Reserve" : "Register"
+        }
+        return nil
+    }
+
     public var meetingButtonTitle: String? {
         guard let url = meetingURL, let host = url.host?.lowercased() else { return nil }
         if host == "zoom.us" || host.hasSuffix(".zoom.us") {
@@ -141,20 +255,28 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     /// Rubric's event page keys the buy button off `ticketStatus`, stored here as `registrationStatus`.
     /// `Offline` is the "Online sales are currently closed" state. Search rows that have not loaded details stay `.unknown`.
     public var ticketAvailability: TicketAvailability {
+        if ticketsSoldOut == true { return .soldOut }
         if let closes = registrationClosesAt, closes <= .now { return .closed }
         return TicketAvailability(rubricStatus: source?.registrationStatus ?? "")
     }
 
-    /// Useful labels only; source placeholders never become visible event tags.
+    /// Canonical labels only: browse categories first, then curated sub-tags. Raw source strings
+    /// ("Party/BBQ/Social", "Information Sessions") are normalized or dropped so no stray tags leak into the UI.
     public var displayTags: [String] {
         var seen = Set<String>()
-        let labels = categories.map(\.rawValue) + tags
-        return labels.compactMap { value in
-            let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            let key = text.lowercased()
-            guard !text.isEmpty, !["other", "others", "uncategorized"].contains(key), seen.insert(key).inserted else { return nil }
-            return text
+        var output: [String] = []
+        func append(_ label: String) {
+            let key = label.lowercased()
+            if seen.insert(key).inserted { output.append(label) }
         }
+        for category in categories { append(category.rawValue) }
+        for tag in tags {
+            let text = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            if let category = EventCategory(rawValue: text) { append(category.rawValue) }
+            else if let canonical = EventTag.normalize(text) { append(canonical.rawValue) }
+        }
+        return output
     }
 }
 
@@ -215,6 +337,22 @@ public struct AthleticsFixture: Hashable, Sendable, Codable {
     public let result: Result?
     /// Season phase or round from the athletics calendar ("OUA Semifinal", "Playoffs", "Exhibition"); nil for ordinary regular-season games.
     public var stage: String?
+    /// One game of a staff-posted game day, with its score once staff add it.
+    public struct GameSlot: Hashable, Sendable, Codable {
+        public let startsAt: Date
+        public let opponent: String
+        public let location: String?
+        public let result: Result?
+        public init(startsAt: Date, opponent: String, location: String?, result: Result?) {
+            self.startsAt = startsAt; self.opponent = opponent; self.location = location; self.result = result
+        }
+    }
+    /// The day's games when Laurier Athletics staff posted a schedule; optional so older caches still decode.
+    public var schedule: [GameSlot]?
+    /// Staff notes for fans: parking, admission, what to bring.
+    public var fanNotes: String?
+    /// The staff post this fixture came from, so it can be edited.
+    public var staffPostID: String?
 
     public init(gameID: Int, sport: String, sportCode: String, opponent: String, side: Side, isConference: Bool, isMeet: Bool, result: Result?) {
         self.gameID = gameID; self.sport = sport; self.sportCode = sportCode; self.opponent = opponent

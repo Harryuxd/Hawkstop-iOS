@@ -59,6 +59,7 @@ public enum LaurierEventsFeed {
                 event.remotePosterURL = row.image.flatMap { safeURL(plainText($0.url)) }
                 event.isAllDay = row.allDay == "true" || row.startDate.count == 10
                 event.meetingURL = meeting
+                event.ticketLabel = ticket.map { plainText($0.text) }
                 output.append(event)
             }
         }
@@ -79,17 +80,25 @@ public enum LaurierEventsFeed {
         public var actionTitle: String?
         /// The registration form itself reported that it no longer takes responses.
         public var formClosed: Bool?
+        /// Eventbrite's own sales state for the ticket link, e.g. "on_sale", "sales_ended" or "sold_out".
+        public var ticketSalesStatus: String?
+        public var ticketCheckedURL: URL?
         public var fetchedAt: Date?
 
-        /// Pages saved before the button text was kept, and registration forms that may have closed since, are fetched again.
-        public func isStale(at now: Date = .now) -> Bool {
+        /// Pages saved before the button text was kept, and registration forms or ticket sales that may have closed since, are fetched again.
+        public func isStale(at now: Date = .now, ticketURL: URL? = nil) -> Bool {
+            let age = fetchedAt.map { now.timeIntervalSince($0) } ?? .infinity
+            if let tickets = actionURL ?? ticketURL, LaurierEventsFeed.isEventbrite(tickets) {
+                if ticketCheckedURL != tickets { return true }
+                if ticketSalesStatus != "sales_ended" && age > 3600 { return true }
+            }
             guard actionURL != nil else { return false }
             if actionTitle == nil { return true }
-            return formClosed != true && fetchedAt.map { now.timeIntervalSince($0) > 6 * 3600 } ?? true
+            return formClosed != true && age > 6 * 3600
         }
     }
 
-    public static func fetchPage(_ url: URL, session: URLSession = .shared) async throws -> PageDetails {
+    public static func fetchPage(_ url: URL, ticketURL: URL? = nil, session: URLSession = .shared) async throws -> PageDetails {
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
         let (data, response) = try await session.data(for: request)
@@ -101,7 +110,30 @@ public enum LaurierEventsFeed {
         if let form = page.actionURL, isQualtricsForm(form) {
             page.formClosed = await qualtricsFormClosed(form, session: session)
         }
+        if let tickets = page.actionURL ?? ticketURL, isEventbrite(tickets) {
+            page.ticketSalesStatus = await eventbriteSalesStatus(tickets, session: session)
+            page.ticketCheckedURL = tickets
+        }
         return page
+    }
+
+    static func isEventbrite(_ url: URL) -> Bool {
+        url.host?.lowercased().contains("eventbrite.") == true
+    }
+
+    /// Eventbrite embeds the listing's state as `"salesStatus":{"salesStatus":"sales_ended",…}`. The visible
+    /// "Sales ended" text also appears in every page's translation table, so only the structured field is trusted.
+    static func eventbriteSalesStatus(_ url: URL, session: URLSession) async -> String? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await session.data(for: request),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+        return eventbriteSalesStatus(in: String(decoding: data, as: UTF8.self))
+    }
+
+    static func eventbriteSalesStatus(in html: String) -> String? {
+        firstGroup(#""salesStatus"\s*:\s*\{\s*"salesStatus"\s*:\s*"([a-z_]+)""#, in: html)
     }
 
     static func isQualtricsForm(_ url: URL) -> Bool {
@@ -216,7 +248,9 @@ public enum LaurierEventsFeed {
         updated.calendarBranch = event.calendarBranch
         updated.athletics = event.athletics
         updated.meetingURL = page.meetingURL ?? event.meetingURL
-        if page.formClosed == true {
+        updated.ticketLabel = page.actionURL != nil ? (page.actionTitle ?? event.ticketLabel) : event.ticketLabel
+        updated.ticketsSoldOut = page.ticketSalesStatus == "sold_out" ? true : nil
+        if page.formClosed == true || page.ticketSalesStatus == "sales_ended" {
             updated.registrationClosesAt = page.fetchedAt ?? .distantPast
         } else {
             updated.registrationClosesAt = registrationDeadline(in: page.actionTitle ?? "", eventStart: event.startDate)
@@ -295,7 +329,7 @@ public enum LaurierEventsFeed {
     }
 
     /// Preserve readable source text without embedding markup in event descriptions.
-    private static func plainText(_ string: String) -> String {
+    static func plainText(_ string: String) -> String {
         var result = string.replacingOccurrences(of: "(?i)<br\\s*/?>|</p>|</li>", with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
         let numeric = try! NSRegularExpression(pattern: "&#(x[0-9a-fA-F]+|[0-9]+);")

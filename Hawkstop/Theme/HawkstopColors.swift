@@ -33,7 +33,7 @@ public enum HawkstopColors {
     public static var background: Color {
         Color(uiColor: UIColor { trait in
             trait.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: 0x0A0A0C))
+                ? UIColor(Color(hex: 0x1B1B1B))
                 : UIColor(Color(hex: 0xFFFFFF))
         })
     }
@@ -41,7 +41,7 @@ public enum HawkstopColors {
     public static var cardBackground: Color {
         Color(uiColor: UIColor { trait in
             trait.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: 0x14141A))
+                ? UIColor(Color(hex: 0x2A2A2A))
                 : UIColor(Color(hex: 0xF8F9FC))
         })
     }
@@ -76,6 +76,22 @@ public enum HawkstopColors {
             UIColor(trait.userInterfaceStyle == .dark ? laurierGold : laurierPurpleLight)
         })
     }
+
+    /// Page headers: Laurier purple in light mode, black in dark mode.
+    public static let header = dynamic(light: UIColor(laurierPurple), dark: .black)
+
+    /// The rounded light sheets under a header (Calendar, Rewards, Bucket List, Campus) and their content colours.
+    public static let sheet = dynamic(light: UIColor(Color(hex: 0xFDFDFD)), dark: UIColor(Color(hex: 0x1B1B1B)))
+    public static let sheetInk = dynamic(light: UIColor(Color(hex: 0x1C1C1C)), dark: UIColor(Color(hex: 0xF5F5F5)))
+    public static let sheetMeta = dynamic(light: UIColor(Color(hex: 0x68645F)), dark: UIColor(Color(hex: 0xA8A8A8)))
+    public static let sheetStroke = dynamic(light: UIColor(Color(hex: 0xE8E8E8)), dark: UIColor(Color(hex: 0x333333)))
+    public static let sheetHandle = dynamic(light: UIColor(Color(hex: 0xE7E7E7)), dark: UIColor(Color(hex: 0x4A4A4A)))
+    public static let sheetPill = dynamic(light: UIColor(Color(hex: 0xEDEDEA)), dark: UIColor(Color(hex: 0x2C2C2C)))
+    public static let sheetBand = dynamic(light: UIColor(Color(hex: 0xF3F3F0)), dark: UIColor(Color(hex: 0x242424)))
+    /// Text on a `sheetInk` fill, such as a selected pill.
+    public static let sheetInkInverse = dynamic(light: .white, dark: .black)
+    /// Laurier purple for text and icons on a sheet; a light lavender in dark mode, where the brand purple disappears.
+    public static let sheetPurple = dynamic(light: UIColor(laurierPurple), dark: UIColor(Color(hex: 0xB79CF2)))
 
     public static var pillBackground: Color {
         Color(uiColor: UIColor { trait in

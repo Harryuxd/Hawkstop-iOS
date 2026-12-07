@@ -13,6 +13,7 @@ struct BrowseHeader: View {
 
 /// Day-grouped rows that reveal a week at a time; a skeleton footer loads the next batch as it scrolls in.
 struct DatedEventList: View {
+    @Environment(EventStore.self) private var store
     let sections: [EventDaySection]
     let open: (CampusEvent) -> Void
     private static let batch = 7
@@ -28,7 +29,9 @@ struct DatedEventList: View {
     }
 
     var body: some View {
-        if sections.isEmpty {
+        if sections.isEmpty && store.isLoadingFirstFeed {
+            EventListSkeleton(count: 4)
+        } else if sections.isEmpty {
             AppEmptyState(title: "Nothing Here, Yet", message: "There are no events to show right now.", icon: .calendar)
         } else {
             ForEach(sections.prefix(visibleDays)) { section in
@@ -84,6 +87,7 @@ struct ClubStrip: View {
                     }
                 }
             }
+            .edgeToEdgeRow()
         }
     }
 }

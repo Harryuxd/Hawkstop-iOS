@@ -171,6 +171,14 @@ final class USportsStore {
     func track(_ game: USportsGame) async {
         await loadBoxScore(for: game)
         guard let path = game.boxScorePath else { return }
+        #if DEBUG
+        // `defaults write ca.hawkstop.wlu HawkstopFakeLiveJSON <path>` replays a saved live feed into any game, for layout checks.
+        if let file = UserDefaults.standard.string(forKey: "HawkstopFakeLiveJSON"), let data = FileManager.default.contents(atPath: file),
+           let state = try? USportsParsing.live(data) {
+            liveStates[path] = state
+            return
+        }
+        #endif
         while !Task.isCancelled {
             guard let handle = boxScores[path]?.live, !handle.isFinal else { return }
             let untilWarmup = game.start.addingTimeInterval(-30 * 60).timeIntervalSinceNow

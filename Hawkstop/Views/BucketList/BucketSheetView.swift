@@ -15,7 +15,7 @@ struct BucketSheetView: View {
                 progress
             }
             .padding(.bottom, 16)
-            .background(HawkstopColors.laurierPurple.padding(.bottom, -56).ignoresSafeArea(edges: .top))
+            .background(HawkstopColors.header.padding(.bottom, -56).ignoresSafeArea(edges: .top))
             sheet
         }
         .background(Color.black.ignoresSafeArea())
@@ -26,26 +26,17 @@ struct BucketSheetView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(store.completedCount) of \(store.totalCount) experienced")
-                    .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(BucketSheetPalette.headerTitle)
-                Spacer(minLength: 8)
-                HStack(spacing: 4) {
-                    HawkCoin(size: 14, relativeTo: .caption).foregroundStyle(HawkstopColors.laurierGold)
-                    Text("\(store.totalPointsEarned) pts")
-                }
-                .font(.openSans(size: 12.8, weight: .semibold, relativeTo: .caption))
-                .foregroundStyle(BucketSheetPalette.headerSubtitle)
-            }
+            Text("\(store.completedCount) of \(store.totalCount) experienced")
+                .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                .foregroundStyle(BucketSheetPalette.headerTitle)
             GeometryReader { geometry in
                 Capsule().fill(.white.opacity(0.14))
                     .overlay(alignment: .leading) {
                         Capsule().fill(HawkstopColors.laurierGold)
-                            .frame(width: max(6, geometry.size.width * store.progressFraction))
+                            .frame(width: max(12, geometry.size.width * store.progressFraction))
                     }
             }
-            .frame(height: 6)
+            .frame(height: 12)
             .animation(.snappy, value: store.progressFraction)
         }
         .padding(.horizontal, 19.6)
@@ -64,6 +55,7 @@ struct BucketSheetView: View {
                 .accessibilityAddTraits(.isHeader)
                 .frame(minHeight: 44)
                 .padding(.top, 9)
+                .padding(.bottom, 12)
             BucketSearchField(query: $store.searchQuery)
                 .padding(.horizontal, 19.5).padding(.bottom, 10)
             filterRow
@@ -72,7 +64,6 @@ struct BucketSheetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(BucketSheetPalette.sheet)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 56, topTrailingRadius: 56, style: .continuous))
-        .environment(\.colorScheme, .light)
     }
 
     private var filterRow: some View {
@@ -94,43 +85,52 @@ struct BucketSheetView: View {
             .padding(.horizontal, 19.5).padding(.vertical, 1)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .padding(.bottom, 8)
+        .padding(.bottom, 2)
     }
 
     @ViewBuilder private var content: some View {
         ScrollView {
-            if viewMode == .roadmap {
-                BucketRoadmapView(store: store, onSelect: onSelect).padding(.top, 12)
-            } else if store.filteredItems.isEmpty {
-                VStack(spacing: 4) {
-                    AppEmptyState(title: "No Experiences Found",
-                                  message: "Try another search or clear your filters.", icon: .magnifyingGlass, compact: true)
-                    Button("Clear search and filters") { store.resetFilters() }
-                        .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                        .foregroundStyle(BucketSheetPalette.ink)
-                        .padding(.horizontal, 14)
-                        .modifier(BucketSheetPillShape())
-                        .buttonStyle(.plain)
+            Group {
+                if viewMode == .roadmap {
+                    BucketRoadmapView(store: store, onSelect: onSelect).padding(.top, 12)
+                } else if store.filteredItems.isEmpty {
+                    VStack(spacing: 4) {
+                        AppEmptyState(title: "No Experiences Found",
+                                      message: "Try another search or clear your filters.", icon: .magnifyingGlass, compact: true)
+                        Button("Clear search and filters") { store.resetFilters() }
+                            .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(BucketSheetPalette.ink)
+                            .padding(.horizontal, 14)
+                            .modifier(BucketSheetPillShape())
+                            .buttonStyle(.plain)
+                    }
+                    .padding(.top, 24)
+                } else {
+                    BucketHybridCardsView(store: store, onSelect: onSelect)
                 }
-                .padding(.top, 24)
-            } else {
-                BucketHybridCardsView(store: store, onSelect: onSelect)
             }
+            .scrollsToTopOnTabReselection()
         }
         .scrollDismissesKeyboard(.interactively)
+        .contentMargins(.top, 8, for: .scrollContent)
         .contentMargins(.bottom, 96, for: .scrollContent)
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [BucketSheetPalette.sheet, BucketSheetPalette.sheet.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 18)
+                .allowsHitTesting(false)
+        }
         .animation(.snappy, value: viewMode)
     }
 }
 
-/// The light card is designed light-only, like Calendar's day card, so its colours are fixed.
 enum BucketSheetPalette {
-    static let sheet = Color(hex: 0xFDFDFD)
-    static let ink = Color(hex: 0x1C1C1C)
-    static let meta = Color(hex: 0x68645F)
-    static let pillStroke = Color(hex: 0xE8E8E8)
-    static let headerTitle = Color(hex: 0xE3E3E3)
-    static let headerSubtitle = Color(hex: 0xA4A4A4)
+    static let sheet = HawkstopColors.sheet
+    static let ink = HawkstopColors.sheetInk
+    static let inkInverse = HawkstopColors.sheetInkInverse
+    static let meta = HawkstopColors.sheetMeta
+    static let pillStroke = HawkstopColors.sheetStroke
+    static let headerTitle = Color.white.opacity(0.9)
+    static let headerSubtitle = Color.white.opacity(0.65)
 }
 
 /// Campus thumbnail and picker on the left, the journey toggle on the right.
@@ -166,15 +166,31 @@ private struct BucketSheetHeader: View {
             }
             .accessibilityLabel("Campus, \(campus.rawValue)")
             Spacer(minLength: 0)
+            HStack(spacing: 5) {
+                HawkCoin(size: 18, relativeTo: .subheadline)
+                Text("\(StreakStore.shared.totalPoints)")
+                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11)
+            .frame(height: 40)
+            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .animation(.snappy, value: StreakStore.shared.totalPoints)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(StreakStore.shared.totalPoints) Hawk Points")
             Button {
                 withAnimation(.snappy) { viewMode = viewMode == .cards ? .roadmap : .cards }
             } label: {
-                FAIcon(viewMode == .cards ? .map : .listCheck, size: 17, color: .white)
+                Image(systemName: viewMode == .cards ? "chart.bar.xaxis" : "list.bullet")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(viewMode == .cards ? "Show your journey" : "Show experiences")
+            .accessibilityLabel(viewMode == .cards ? "Show your journey" : "Show campus experiences")
         }
         .padding(.leading, 19.6).padding(.trailing, 20)
         .frame(height: 51)
@@ -231,9 +247,9 @@ private struct BucketSheetPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
+                if let icon { FAIcon(icon, size: 15, color: isSelected ? BucketSheetPalette.inkInverse : tint).frame(width: 16, height: 16) }
                 Text(title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(isSelected ? .white : BucketSheetPalette.ink)
+                    .foregroundStyle(isSelected ? BucketSheetPalette.inkInverse : BucketSheetPalette.ink)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -272,7 +288,7 @@ private struct BucketSheetFilterMenu: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFiltering ? .white : BucketSheetPalette.ink)
+                .foregroundStyle(isFiltering ? BucketSheetPalette.inkInverse : BucketSheetPalette.ink)
                 .frame(width: 40)
                 .modifier(BucketSheetPillShape(isSelected: isFiltering))
         }
@@ -303,7 +319,6 @@ private struct BucketSheetSortMenu: View {
 private extension BucketCategory {
     var faIcon: FontAwesomeIcon {
         switch self {
-        case .tradition: .star
         case .athletics: .personRunning
         case .social: .users
         case .academics: .book

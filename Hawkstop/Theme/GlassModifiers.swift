@@ -41,6 +41,7 @@ extension View {
 private struct HawkstopGlassButtonModifier: ViewModifier {
     let tint: Color
     let prominent: Bool
+    let shape: ButtonBorderShape
     @Environment(\.colorScheme) private var colorScheme
 
     @ViewBuilder func body(content: Content) -> some View {
@@ -57,15 +58,40 @@ private struct HawkstopGlassButtonModifier: ViewModifier {
                 content.buttonStyle(.borderedProminent).tint(tint)
                     .foregroundStyle(tint == HawkstopColors.laurierGold ? Color.black : Color.white)
             } else {
-                content.buttonStyle(.bordered).tint(tint)
+                content.buttonStyle(MaterialGlassFallbackStyle(tint: tint, shape: shape))
             }
         }
     }
 }
 
+/// Before iOS 26: a blurred material capsule or circle sized like the glass buttons, instead of the flat grey
+/// `.bordered` style (which also pads more, so the same buttons came out bigger). Colored tints keep a faint wash.
+private struct MaterialGlassFallbackStyle: ButtonStyle {
+    let tint: Color
+    let shape: ButtonBorderShape
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isNeutral: Bool { tint == .primary || tint == .white }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let circle = shape == .circle
+        configuration.label
+            .foregroundStyle(isNeutral ? Color.primary : tint)
+            .padding(.horizontal, circle ? 6 : 12)
+            .padding(.vertical, circle ? 6 : 5)
+            .background(.ultraThinMaterial, in: shape)
+            .background(isNeutral ? Color.clear : tint.opacity(0.14), in: shape)
+            .overlay(shape.stroke(.white.opacity(0.18), lineWidth: 0.5))
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(.snappy(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
 extension View {
     public func hawkstopGlassButton(tint: Color = .primary, prominent: Bool = false, shape: ButtonBorderShape = .capsule) -> some View {
-        modifier(HawkstopGlassButtonModifier(tint: tint, prominent: prominent))
+        modifier(HawkstopGlassButtonModifier(tint: tint, prominent: prominent, shape: shape))
             .buttonBorderShape(shape)
     }
 
@@ -164,13 +190,13 @@ struct FollowButtonStyle: ButtonStyle {
     }
 }
 
-/// Follow control on the dark event detail: a quiet white wash in both states; the label carries the state.
+/// Follow control on event and organizer details: a quiet wash in both states; the label carries the state.
 struct DetailFollowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 18).padding(.vertical, 10)
-            .foregroundStyle(.white)
-            .background(.white.opacity(0.1), in: Capsule())
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .background(HawkstopColors.textPrimary.opacity(0.1), in: Capsule())
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.65 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)

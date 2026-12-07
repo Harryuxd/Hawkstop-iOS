@@ -1,5 +1,11 @@
 # Laurier Athletics schedule import
 
+## Ticket descriptions — December 4, 2026
+
+Athletics event and game screens now enrich the schedule with the public UniversityTickets description, preserving doors-open times, each doubleheader tip-off, paragraph breaks, bullets and streaming links. Descriptions are cached by canonical ticket URL for one hour and retained offline. Loading tries HTTP first, then a bounded WebKit render; browser checks and missing descriptions never replace existing copy with error-page text.
+
+The Battle of Waterloo listing (`id=1986`, January 8, 2027) also has the organizer copy supplied in the issue as a fallback, verified against its public browser page: doors 5pm, women's tip-off 6pm, men's tip-off 8pm. This fallback matches the ticket ID and Toronto event date only. Other blocked pages retain their schedule descriptions until a successful refresh. Published fixture start times are unchanged; the ticket page's 6pm start applies to the women's game, while the men's game keeps its own 8pm start.
+
 Investigated November 3, 2026. Sources are the public [athletics homepage](https://laurierathletics.com/index.aspx), [Baseball schedule](https://laurierathletics.com/sports/baseball/schedule), and [Composite Calendar](https://laurierathletics.com/calendar).
 
 ## Observed findings

@@ -123,15 +123,19 @@ struct HomeEventCard: View {
     }
 
     /// White in light mode, the app's card surface in dark mode.
-    private static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x1C1C22)))
+    private static let surface = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x2A2A2A)))
 
-    /// Organizer names take one of the design's accent colors, stable per organizer.
+    /// Organizer names take one of the design's accent colors, stable per organizer. Each has a lighter dark-mode
+    /// partner so the names stay readable on dark cards and rows.
     static func accent(for organizerID: String) -> Color {
-        let palette: [Color] = [Color(hex: 0xFF8A00), Color(hex: 0x0082E0), HawkstopColors.violet, HawkstopColors.olive,
-                                Color(hex: 0xE0457B), Color(hex: 0x00A39A), HawkstopColors.studentsUnion]
         let hash = organizerID.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
-        return palette[Int(hash % UInt32(palette.count))]
+        return accentPalette[Int(hash % UInt32(accentPalette.count))]
     }
+
+    private static let accentPalette: [Color] = [
+        (0xFF8A00, 0xFFA640), (0x0082E0, 0x5CB8FF), (0xA05EB5, 0xD0A2EC), (0x8F993E, 0xC5D06E),
+        (0xE0457B, 0xFF85AE), (0x00A39A, 0x3FD9CD), (0x25358D, 0x9AA8FF),
+    ].map { HawkstopColors.dynamic(light: UIColor(Color(hex: $0.0)), dark: UIColor(Color(hex: $0.1))) }
 }
 
 /// A tap opens the event. The system button highlight was outlining the poster on a long press.
@@ -153,7 +157,31 @@ struct HomeEventCardRow: View {
                 ForEach(events) { event in HomeEventCard(event: event) { open(event) } }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 20)
+            .padding(.top, 4).padding(.bottom, 28)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollClipDisabled()
+    }
+}
+
+/// Saved events as the compact list-row card, scrolling sideways with the next card peeking in.
+struct HomeCompactCardRow: View {
+    let events: [CampusEvent]
+    let open: (CampusEvent) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(events) { event in
+                    HomeEventListRow(event: event) { open(event) }
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            events.count == 1 ? width - 32 : width - 64
+                        }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4).padding(.bottom, 28)
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned)

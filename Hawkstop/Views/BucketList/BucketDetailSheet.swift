@@ -7,14 +7,31 @@ struct BucketDetailSheet: View {
     var store: BucketListStore
     @Environment(\.eventSheet) private var sheet
     @Environment(\.dismiss) private var dismiss
+    @Environment(EventStore.self) private var events
     @ScaledMetric(relativeTo: .headline) private var actionHeight = 56
     @State private var editingMemory = false
+    @State private var openedEvent: CampusEvent?
     @State private var titleScrolledAway = false
     @State private var barBottom: CGFloat = 0
     private var completed: Bool { store.isCompleted(item) }
-    private var photo: BucketPhoto { item.photo(for: store.selectedCampus ?? .waterloo) }
+    private var campus: BucketCampus { store.selectedCampus ?? .waterloo }
+    private var photo: BucketPhoto { item.photo(for: campus) }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content
+                .overlay(alignment: .bottom) { completionAction(proxy) }
+        }
+        .sheet(isPresented: $editingMemory) { BucketCompletionSheet(item: item, store: store) }
+        .eventDetailSheet(item: $openedEvent)
+        .sensoryFeedback(.selection, trigger: completed)
+        .sensoryFeedback(.selection, trigger: store.completedOptionIDs(for: item))
+        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
+        .accessibilityAction(.escape) { close() }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 DetailHeroArtwork { Image(photo.assetName).resizable().scaledToFill() }
@@ -24,6 +41,13 @@ struct BucketDetailSheet: View {
                 VStack(alignment: .leading, spacing: 26) {
                     heading
                     information
+                    if item.isGrouped {
+                        choices.id(Self.choicesID)
+                    }
+                    let upcoming = BucketEventMatcher.shared.events(for: item, in: events.index.upcoming)
+                    if !completed && !upcoming.isEmpty {
+                        upcomingEvents(Array(upcoming.prefix(5)))
+                    }
                     if completed || store.reflection(for: item) != nil || store.proofImageURL(for: item) != nil {
                         memory
                     }
@@ -59,12 +83,6 @@ struct BucketDetailSheet: View {
             }
         }
         .overlay(alignment: .top) { toolbar }
-        .overlay(alignment: .bottom) { completionAction }
-        .sheet(isPresented: $editingMemory) { BucketCompletionSheet(item: item, store: store) }
-        .sensoryFeedback(.selection, trigger: completed)
-        .preferredColorScheme(.dark)
-        .environment(\.colorScheme, .dark)
-        .accessibilityAction(.escape) { close() }
     }
 
     private var backdrop: some View {
@@ -85,9 +103,20 @@ struct BucketDetailSheet: View {
                     withAnimation(.snappy(duration: 0.25)) { titleScrolledAway = away }
                 }
             if let date = store.completedDate(for: item), completed {
-                Label("Experienced \(date.formatted(date: .abbreviated, time: .omitted))", symbol: "checkmark.circle.fill")
-                    .font(.openSans(.subheadline, weight: .semibold))
-                    .foregroundStyle(HawkstopColors.laurierGold)
+                HStack(spacing: 12) {
+                    Label("Experienced \(date.formatted(date: .abbreviated, time: .omitted))", symbol: "checkmark.circle.fill")
+                        .font(.openSans(.subheadline, weight: .semibold))
+                        .foregroundStyle(HawkstopColors.laurierGold)
+                    Spacer(minLength: 0)
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) { store.toggleCompleted(item: item) }
+                    } label: {
+                        Text("Mark as to do").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                    }
+                    .buttonStyle(DetailFollowButtonStyle())
+                    .accessibilityHint(item.isGrouped ? "Clears what you tried and removes \(item.points) points"
+                                                      : "Removes \(item.points) points. Your memory is kept.")
+                }
             }
             facts.padding(.top, 8)
         }
@@ -98,8 +127,13 @@ struct BucketDetailSheet: View {
             fact(item.campus == .all ? "Waterloo & Brantford" : item.campus.rawValue, subtitle: "Campus & community") {
                 FASymbol("mappin.and.ellipse")
             }
+            if let hours = item.hours {
+                fact(hours, subtitle: "Posted hours · may change for holidays and exams") { FASymbol("clock") }
+            }
             fact(item.year.shortTitle, subtitle: "Suggested year · go at your own pace") { FASymbol("graduationcap") }
-            fact("\(item.points) points", subtitle: "For your personal bucket list") { HawkCoin(size: 27) }
+            fact("\(item.points) points", subtitle: item.isGrouped ? "Earned once, however many you try" : "For your personal bucket list") {
+                HawkCoin(size: 27)
+            }
         }
     }
 
@@ -138,6 +172,80 @@ struct BucketDetailSheet: View {
         }.detailPanel()
     }
 
+    private static let choicesID = "choices"
+
+    private var choices: some View {
+        let options = item.options(for: campus)
+        let checked = store.completedOptionIDs(for: item)
+        let done = options.filter { checked.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Choose one or more").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text(done == 0 ? "Check off each one you try. Your first one completes this experience."
+                               : "\(done) of \(options.count) tried")
+                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                    .contentTransition(.numericText())
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                    if index > 0 { Divider().overlay(.white.opacity(0.12)) }
+                    choiceRow(option, isOn: checked.contains(option.id))
+                }
+            }
+        }.detailPanel()
+    }
+
+    private func choiceRow(_ option: BucketOption, isOn: Bool) -> some View {
+        HStack(spacing: 4) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { store.toggleOption(option, of: item) }
+            } label: {
+                HStack(spacing: 14) {
+                    FASymbol(isOn ? "checkmark.circle.fill" : "circle")
+                        .font(.openSans(size: 22, weight: .regular))
+                        .foregroundStyle(isOn ? HawkstopColors.laurierGold : .white.opacity(0.5))
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(option.title).font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
+                        if let detail = option.detail {
+                            Text(detail).font(.openSans(.footnote)).foregroundStyle(.white.opacity(0.65))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            .accessibilityValue(isOn ? "Tried" : "Not tried")
+            if let url = option.sourceURL {
+                Link(destination: url) {
+                    FASymbol("arrow.up.right").font(.openSans(.footnote, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Open \(option.title) page")
+            }
+        }
+    }
+
+    private func upcomingEvents(_ upcoming: [CampusEvent]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Upcoming events that count").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text("Go to one of these to check this off.").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+            }
+            VStack(spacing: 16) {
+                ForEach(upcoming) { event in
+                    OrganizerEventRow(event: event) { openedEvent = event }
+                }
+            }
+        }
+    }
+
     private var memory: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -170,14 +278,16 @@ struct BucketDetailSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("detail")).maxY } action: { barBottom = $0 }
     }
 
-    private var completionAction: some View {
-        Button {
+    private func completionAction(_ proxy: ScrollViewProxy) -> some View {
+        let choosing = item.isGrouped && !completed
+        return Button {
             if completed { editingMemory = true }
+            else if choosing { withAnimation(.snappy) { proxy.scrollTo(Self.choicesID, anchor: .top) } }
             else { store.toggleCompleted(item: item) }
         } label: {
             HStack(spacing: 10) {
-                FASymbol(completed ? "camera" : "checkmark.circle.fill").font(.system(size: 18, weight: .semibold))
-                Text(completed ? "Add a memory" : "Mark as experienced")
+                FASymbol(completed ? "camera" : choosing ? "list.bullet" : "checkmark.circle.fill").font(.system(size: 18, weight: .semibold))
+                Text(completed ? "Add a memory" : choosing ? "Choose what you tried" : "Mark as experienced")
             }
             .font(.openSans(.headline, weight: .bold))
             .padding(.horizontal, 30)

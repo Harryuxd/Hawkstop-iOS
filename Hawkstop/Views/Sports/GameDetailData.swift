@@ -13,7 +13,19 @@ struct GameDetailData {
 
     var score: ScoreState { ScoreState(game: game, live: live) }
 
-    var plays: [USportsPlayEvent] { box?.plays ?? [] }
+    /// The live feed's plays while the game is on (the published page lags it); the box score's once it's final.
+    var plays: [USportsPlayEvent] {
+        let published = box?.plays ?? [], streamed = live?.plays ?? []
+        if score.isLive, !streamed.isEmpty { return streamed }
+        return published.isEmpty ? streamed : published
+    }
+
+    /// Away then home, only while the game is live and the feed says who's on the floor.
+    var onCourt: [(team: USportsTeamLine, players: [USportsLivePlayer])] {
+        guard score.isLive, let live else { return [] }
+        let sides = [(game.away, live.away?.onCourt ?? []), (game.home, live.home?.onCourt ?? [])]
+        return sides.contains { !$0.1.isEmpty } ? sides.map { ($0.0, $0.1) } : []
+    }
     var hasPlayers: Bool { !(box?.players.isEmpty ?? true) }
 
     /// Player tables for one side. Tables name their team; anything unnamed follows the box score's team order.

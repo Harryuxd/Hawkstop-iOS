@@ -334,5 +334,208 @@
     "credit": "Emily Wassmansdorf / Unsplash",
     "source": "https://unsplash.com/photos/wooden-boardwalk-curves-alongside-a-calm-river-with-buildings-K6rvdM6TdYU",
     "assetURL": "https://images.unsplash.com/photo-1759193532268-d060e7112aa3?q=80&w=1746&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+  },
+  {
+    "key": "bricker",
+    "caption": "Third-floor study tables in the Bricker Academic Building",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/bricker-third-floor-1.jpg"
+  },
+  {
+    "key": "peters",
+    "caption": "A study lounge in the Peters Building",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/peters-1.jpg"
+  },
+  {
+    "key": "schlegel",
+    "caption": "The first-floor atrium in the Schlegel Building",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/schlegel-arts-atrium-1.jpg"
+  },
+  {
+    "key": "lounge_24",
+    "caption": "The 24-Hour Lounge in the Fred Nichols Campus Centre",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/fncc-24-lounge-1.jpg"
+  },
+  {
+    "key": "solarium",
+    "caption": "The Solarium in the Fred Nichols Campus Centre",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/fncc-solarium-1.jpg"
+  },
+  {
+    "key": "concourse",
+    "caption": "Seating in the Fred Nichols Campus Centre Concourse",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/fncc-concourse-3.jpg"
+  },
+  {
+    "key": "library_outdoors",
+    "caption": "Outdoor tables on the library’s lower level",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/waterloo.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/waterloo/library-outside-1.jpg"
+  },
+  {
+    "key": "music_building",
+    "caption": "The Savvas Chamberlain Music Building in summer",
+    "credit": "Laurier Photos",
+    "source": "https://www.flickr.com/photos/laurierphotos/54308978164/",
+    "assetURL": "https://live.staticflickr.com/65535/54308978164_91f8ef4a9b_b.jpg"
+  },
+  {
+    "key": "luther",
+    "caption": "The Bricker Avenue entrance to Martin Luther University College",
+    "credit": "Mirko Petricevic / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dawn_exteriors_-_Aug_31_2018_72_ppi-6030.jpg",
+    "assetURL": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Dawn_exteriors_-_Aug_31_2018_72_ppi-6030.jpg/1920px-Dawn_exteriors_-_Aug_31_2018_72_ppi-6030.jpg"
+  },
+  {
+    "key": "carnegie_lounge",
+    "caption": "The commuter lounge in the Carnegie Building",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/carnegie-commuter-lounge-1.jpg"
+  },
+  {
+    "key": "mdc_lounge",
+    "caption": "The lower-level lounge in the Market Darling Centre",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/mdc-lounge-1.jpg"
+  },
+  {
+    "key": "learning_commons",
+    "caption": "The Student Learning Commons in One Market",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/one-market-learning-commons-1.jpg"
+  },
+  {
+    "key": "one_market_atrium",
+    "caption": "The lower-level atrium in One Market",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/one-market-atrium-1.jpg"
+  },
+  {
+    "key": "rac_east",
+    "caption": "A second-floor quiet lounge in the Research and Academic Centre East",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/rac-e-second-floor-lounge.jpg"
+  },
+  {
+    "key": "scj",
+    "caption": "The SC Johnson Building on the Brantford campus in winter",
+    "credit": "Laurier Photos",
+    "source": "https://www.flickr.com/photos/laurierphotos/54994548419/",
+    "assetURL": "https://live.staticflickr.com/65535/54994548419_366561d3fd_b.jpg"
+  },
+  {
+    "key": "student_centre",
+    "caption": "The first-floor lounge in the Brantford Student Centre",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/student-centre-first-floor-lounge.jpg"
+  },
+  {
+    "key": "csedi",
+    "caption": "The CSEDI lounge in the Brantford Student Centre",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/student-centre-csedi-lounge-1.jpg"
+  },
+  {
+    "key": "grand_river_hall",
+    "caption": "The library study space in Grand River Hall",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/grand-river-hall-library-1.jpg"
+  },
+  {
+    "key": "hawks_nest",
+    "caption": "The Hawk’s Nest lounge in the Laurier Brantford YMCA",
+    "credit": "Wilfrid Laurier University",
+    "source": "https://students.wlu.ca/campus-services/classrooms-and-spaces/study-spaces/brantford.html",
+    "assetURL": "https://www.wlu.ca/_common/photo-galleries/study-spaces/brantford/lbymca-hawks-nest-1.jpg"
+  },
+  {
+    "key": "golden_hawks",
+    "caption": "Laurier women’s lacrosse at a home game, September 2026",
+    "credit": "Hailey Tripodi / Laurier Athletics",
+    "source": "https://laurierathletics.com/news/2026/9/14/womens-lacrosse-laurier-womens-lacrosse-open-2026-season-with-pair-of-home-victories.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wila.sidearmsports.com/images/2026/9/14/5K8A5369_DxO_web.jpg"
+  },
+  {
+    "key": "soccer",
+    "caption": "Laurier men’s soccer celebrating a goal, August 2026",
+    "credit": "Evan Gombocz / Laurier Athletics",
+    "source": "https://laurierathletics.com/news/2026/8/31/mens-soccer-golden-hawks-blank-lancers-in-rain-soaked-season-ppener.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wila.sidearmsports.com/images/2026/8/31/5T1A5347.JPEG"
+  },
+  {
+    "key": "brantford_volleyball",
+    "caption": "Laurier Brantford’s co-ed volleyball team, 2026–27",
+    "credit": "Olga Steblyk / Laurier Brantford Athletics",
+    "source": "https://brantford.laurierathletics.com/news/2026/11/24/co-ed-volleyball-laurier-brantford-golden-hawks-open-extramural-volleyball-season.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilabrantford.sidearmsports.com/images/2026/11/24/Laurier_Brantford.jpeg"
+  },
+  {
+    "key": "brantford_midas",
+    "caption": "Midas in a Laurier Brantford jersey",
+    "credit": "Hailey Tripodi / Laurier Brantford Athletics",
+    "source": "https://brantford.laurierathletics.com/news/2026/9/3/general-2026-2027-tryout-dates-varsity-extramurals-and-sport-clubs.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilabrantford.sidearmsports.com/images/2026/7/7/Midas_1_eYkkg.jpg"
+  },
+  {
+    "key": "field_hockey",
+    "caption": "Laurier’s field hockey club in a home match",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/news/2026/8/20/clubs-laurier-field-hockey-hosting-open-tryouts-sept-9-10-14-and-15.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilfridlaurierrec.sidearmsports.com/images/2026/8/20/IMG_4586.JPG"
+  },
+  {
+    "key": "hawkline",
+    "caption": "Hawkline drummers in the stands at University Stadium",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/sports/2024/4/15/hawk-line.aspx",
+    "assetURL": "https://recreation.laurierathletics.com/images/2026/8/26/Marshall.jpeg"
+  },
+  {
+    "key": "intramural_soccer",
+    "caption": "An intramural soccer game on the Waterloo campus",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/sports/intramurals",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilfridlaurierrec.sidearmsports.com/images/2025/8/26/IMG_9120-Enhanced-NR.jpg"
+  },
+  {
+    "key": "intramural_dodgeball",
+    "caption": "An intramural dodgeball championship team",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/sports/2021/6/30/88_132695382774713731.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilfridlaurierrec.sidearmsports.com/images/2022/6/24/Dodgeball_RedLeague_PurpleCobras_horizontal.jpg"
+  },
+  {
+    "key": "open_gym",
+    "caption": "Badminton players in a Laurier Recreation gym",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/sports/2022/10/18/intramural-tournaments.aspx",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilfridlaurierrec.sidearmsports.com/images/2025/8/26/img_7756.jpg"
+  },
+  {
+    "key": "group_exercise",
+    "caption": "A Laurier Recreation group exercise class",
+    "credit": "Laurier Recreation",
+    "source": "https://recreation.laurierathletics.com/",
+    "assetURL": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/wilfridlaurierrec.sidearmsports.com/images/2025/10/8/img_7926.jpg"
   }
 ]

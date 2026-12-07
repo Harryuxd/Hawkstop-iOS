@@ -8,6 +8,7 @@ public enum PointSourceType: String, Codable, Sendable {
     case eventCheckin = "Event Check-in"
     case eventView = "Event View"
     case welcomeBonus = "Welcome Bonus"
+    case dailyGame = "Hawkle"
 
     public var icon: String {
         switch self {
@@ -16,6 +17,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventCheckin: "ticket.fill"
         case .eventView: "eye.fill"
         case .welcomeBonus: "sparkles"
+        case .dailyGame: "square.grid.3x3.fill"
         }
     }
 
@@ -26,6 +28,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventCheckin: Color(hex: 0x330072)
         case .eventView: Color(hex: 0xE87722)
         case .welcomeBonus: Color(hex: 0x10B981)
+        case .dailyGame: Color(hex: 0x4B1B9C)
         }
     }
 }
@@ -70,6 +73,8 @@ public struct StreakDataPayload: Codable {
     public var history: [PointTransaction]
     /// Optional so streak files saved before event claims existed still decode.
     public var claimedEventIDs: [String]?
+    /// Bucket experience ID → points paid into the total. Optional for older files.
+    public var bucketAwards: [Int: Int]?
 }
 
 @MainActor @Observable
@@ -82,6 +87,8 @@ public final class StreakStore {
     public private(set) var lastLoginDate: Date? = nil
     public private(set) var history: [PointTransaction] = []
     public private(set) var claimedEventIDs: Set<String> = []
+    /// Points paid into `totalPoints` for each completed bucket experience, so totals stay in sync with the Bucket tab.
+    public private(set) var bucketAwards: [Int: Int] = [:]
 
     /// 30 points per event, at most 5 events a day (150 points).
     public static let eventClaimPoints = 30
@@ -222,6 +229,29 @@ public final class StreakStore {
         return .claimed(points)
     }
 
+    // MARK: - Bucket List
+
+    /// Pays in points for newly completed experiences and takes back points for un-completed ones,
+    /// so the one points total always includes exactly the bucket experiences marked done.
+    public func syncBucketCompletions(_ completed: [BucketItem]) {
+        let current = Dictionary(completed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var changed = false
+        for item in current.values where bucketAwards[item.id] == nil {
+            bucketAwards[item.id] = item.points
+            totalPoints += item.points
+            history.insert(PointTransaction(date: Date(), amount: item.points, title: item.title, sourceType: .bucketList), at: 0)
+            changed = true
+        }
+        for (id, points) in bucketAwards where current[id] == nil {
+            bucketAwards[id] = nil
+            totalPoints = max(0, totalPoints - points)
+            let title = BucketListCatalog.allItems.first { $0.id == id }?.title ?? "Bucket experience"
+            history.insert(PointTransaction(date: Date(), amount: -points, title: "Unmarked: \(title)", sourceType: .bucketList), at: 0)
+            changed = true
+        }
+        if changed { saveData() }
+    }
+
     public func addPoints(amount: Int, title: String, type: PointSourceType) {
         totalPoints += amount
         let transaction = PointTransaction(
@@ -245,7 +275,8 @@ public final class StreakStore {
                 totalPoints: totalPoints,
                 lastLoginDate: lastLoginDate,
                 history: history,
-                claimedEventIDs: Array(claimedEventIDs)
+                claimedEventIDs: Array(claimedEventIDs),
+                bucketAwards: bucketAwards
             )
             let data = try JSONEncoder().encode(payload)
             try data.write(to: storageURL, options: .atomic)
@@ -268,6 +299,7 @@ public final class StreakStore {
         self.lastLoginDate = payload.lastLoginDate
         self.history = payload.history
         self.claimedEventIDs = Set(payload.claimedEventIDs ?? [])
+        self.bucketAwards = payload.bucketAwards ?? [:]
     }
 
     /// Seeds realistic starter streak and history so the user immediately sees a functional ledger

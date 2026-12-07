@@ -12,6 +12,18 @@ import Testing
     #expect(EventBrowsing.search(events, query: "unlikely-no-matching-event").isEmpty)
 }
 
+@Test func similarEventsShareCategoriesSkipTheOwnSeriesAndRepeatNoTitle() throws {
+    let events = try CurrentEventsStore.events()
+    let pottery = try #require(events.first { $0.title == "Pottery Smash" })
+    let past = pottery.startDate.addingTimeInterval(-86_400 * 30)
+    let similar = EventBrowsing.similar(to: pottery, in: events, now: past)
+    #expect(!similar.isEmpty && similar.count <= 9)
+    #expect(similar.allSatisfy { $0.title != pottery.title && $0.isUpcoming(at: past) })
+    #expect(similar.allSatisfy { !Set($0.categories).isDisjoint(with: pottery.categories) || !$0.displayTags.isEmpty })
+    #expect(Set(similar.map { $0.title.lowercased() }).count == similar.count)
+    #expect(EventBrowsing.keywords("Join the Pottery pottery WORKSHOP, with clay!") == ["pottery", "workshop", "clay"])
+}
+
 @Test func calendarAlignsMondayAndHandlesLeapYearsAndYearRollover() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "America/Toronto"))

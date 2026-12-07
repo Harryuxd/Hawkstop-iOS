@@ -23,7 +23,7 @@ struct CategoriesGridView: View {
                     }
                 }
             }.padding(24)
-        }.background { CampusBackground() }.navigationTitle("Browse").navigationBarTitleDisplayMode(.inline)
+        }.background { PageBackground() }.navigationTitle("Browse").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -55,5 +55,6 @@ struct CategoryBrowseChips: View {
                 }
             }.padding(.vertical, 1)
         }
+        .edgeToEdgeRow()
     }
 }

@@ -60,6 +60,8 @@ struct SportGroup: Identifiable, Hashable {
     let organizer: Organizer
     let fixtures: [SportsFixture]
     var id: String { organizer.id }
+    /// Both campuses field a Men's Basketball team, so Brantford's teams are named for their campus.
+    var title: String { organizer.campus == "Brantford" ? "\(sport) · Brantford" : sport }
 }
 
 /// Day buckets, sport groups and season records shared by every Sports layout.
@@ -153,7 +155,7 @@ struct SportsBoard {
         }
         .sorted { lhs, rhs in
             let l = followed.contains(lhs.id), r = followed.contains(rhs.id)
-            return l != r ? l : lhs.sport < rhs.sport
+            return l != r ? l : lhs.title < rhs.title
         }
     }
 }

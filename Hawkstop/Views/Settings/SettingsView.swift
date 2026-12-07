@@ -65,6 +65,9 @@ struct SettingsView: View {
                     SafetyView().navigationTitle("Campus Safety").navigationBarTitleDisplayMode(.inline)
                 } label: { SettingsRow(title: "Campus Safety", icon: .shield, color: .green) }
             }
+            Section("Laurier Athletics") {
+                NavigationLink { AthleticsStaffSettingsView() } label: { SettingsRow(title: "Athletics staff", icon: .trophy, color: .purple) }
+            }
             Section("More") {
                 NavigationLink { EventTicketsView() } label: { SettingsRow(title: "Event Tickets", icon: .ticket, color: .orange) }
             }
@@ -281,8 +284,9 @@ struct EditProfileView: View {
             Section {
                 VStack(spacing: 14) {
                     ProfileAvatar(size: 96)
+                    let photoLabel = photoFilename.isEmpty ? "Add a photo" : "Change photo"
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        Label(photoFilename.isEmpty ? "Add a photo" : "Change photo", systemImage: "photo.badge.plus")
+                        Label(photoLabel, systemImage: "photo.badge.plus")
                             .frame(minHeight: 44)
                     }
                     if loadingPhoto { ProgressView("Loading photo…") }
@@ -377,8 +381,15 @@ private struct NotificationPreferencesView: View {
     @AppStorage("notifyReminders") private var reminders = true
     @AppStorage("notifyUpdates") private var updates = true
     @AppStorage("notifyClubs") private var clubs = false
+    @AppStorage(HawkleNotifications.enabledKey) private var hawkle = true
     var body: some View {
         Form {
+            Section {
+                Toggle("New Hawkle", isOn: $hawkle)
+                    .onChange(of: hawkle) { _, _ in Task { await HawkleNotifications.reschedule() } }
+            } header: { Text("Daily Game") } footer: {
+                Text("A heads-up at \(HawkleNotifications.hour) AM when the day's Hawkle word is out. Skipped if you've already played.")
+            }
             Section {
                 Toggle("Event Reminders", isOn: $reminders)
                 Toggle("Event Updates", isOn: $updates)

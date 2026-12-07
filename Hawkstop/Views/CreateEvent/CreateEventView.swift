@@ -1,4 +1,3 @@
-import MapKit
 import SwiftUI
 import HawkstopKit
 
@@ -15,8 +14,8 @@ struct CreateEventView: View {
     @FocusState private var focusedField: String?
     let editing: Bool
     let onSaved: (CampusEvent) -> Void
-    private enum Panel: String, Identifiable, Hashable { case cover, description, location, tags, audience, bring; var id: Self { self } }
-    private let tagChoices = ["Food", "Gaming", "Free stuff", "Music", "Sports", "Competitive", "Party / Dance", "Arts & Crafts", "Social", "Learning", "Wellness", "Volunteering"]
+    private enum Panel: String, Identifiable, Hashable { case cover, description, location, category, tags, audience, bring; var id: Self { self } }
+    private let tagChoices = EventTag.allCases.map(\.rawValue)
 
     init(branch: CampusBranch = .residence, editing draft: EventDraft? = nil, onSaved: @escaping (CampusEvent) -> Void) {
         var initial = draft ?? EventDraft()
@@ -65,53 +64,69 @@ struct CreateEventView: View {
                     Text(duration).font(.brand(.caption)).foregroundStyle(.white.opacity(0.7)).padding(.horizontal, 8)
                     actionRow("Description", value: draft.description.isEmpty ? "Add Description" : RichMarkdown.plainText(draft.description), symbol: "text.alignleft") { panel = .description }
                     section("Campus") {
-                        chips(["Brantford", "Waterloo", "Milton"], selected: $draft.campuses)
+                        TagFlowLayout(spacing: 8) {
+                            chip("All campuses", selected: draft.campuses.count == EventDraft.allCampuses.count) {
+                                draft.campuses = draft.campuses.count == EventDraft.allCampuses.count ? [] : EventDraft.allCampuses
+                            }
+                            ForEach(EventDraft.allCampuses, id: \.self) { campus in
+                                chip(campus, selected: draft.campuses.contains(campus)) { toggle(campus, in: &draft.campuses) }
+                            }
+                        }
                     }
                     section("Attendance") {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack {
-                                ForEach(AttendanceMode.allCases, id: \.self) { mode in
-                                    Button { toggle(mode, in: &draft.attendance) } label: {
-                                        Text(mode.rawValue).padding(.horizontal, 16).padding(.vertical, 10)
-                                            .background(draft.attendance.contains(mode) ? .white.opacity(0.28) : .white.opacity(0.08), in: Capsule())
-                                    }.buttonStyle(.plain).accessibilityAddTraits(draft.attendance.contains(mode) ? .isSelected : [])
-                                }
+                        TagFlowLayout(spacing: 8) {
+                            ForEach(AttendanceMode.allCases, id: \.self) { mode in
+                                chip(mode.rawValue, selected: draft.attendance.contains(mode)) { toggle(mode, in: &draft.attendance) }
                             }
-                            Toggle("RSVP required", isOn: $draft.requiresRSVP).tint(.white.opacity(0.5))
                         }
                     }
                     if draft.attendance.contains(.inPerson) {
-                        actionRow("Location", value: draft.venueName.isEmpty ? "Choose Location" : draft.venueName, symbol: "mappin.and.ellipse") { panel = .location }
+                        locationRow
                         input("Event space / room", prompt: "e.g. MDC 201", text: $draft.room)
                     }
                     if draft.attendance.contains(.virtual) {
                         input("Virtual link", prompt: "https://…", text: $draft.virtualLink, url: true)
                     }
-                    actionRow("Event Tags", value: draft.tags.isEmpty ? "Choose Tags" : draft.tags.joined(separator: " · "), symbol: "tag") { panel = .tags }
+                    Toggle("RSVP required", isOn: $draft.requiresRSVP).tint(HawkstopColors.laurierGold)
+                        .padding(.horizontal, 16).frame(minHeight: 52).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                     input("Registration link" + (draft.requiresRSVP ? "" : " (optional)"), prompt: "https://forms.gle/…", text: $draft.registrationLink, url: true)
-                    actionRow("Target audience", value: draft.audience, symbol: "person.2") { panel = .audience }
+                    section("Event category") {
+                        actionRow("Event category", value: draft.categories.isEmpty ? "Choose Category" : draft.categories.map(\.rawValue).joined(separator: " · "), symbol: "square.grid.2x2") { panel = .category }
+                    }
+                    section("Event tags") {
+                        actionRow("Event tags", value: draft.tags.isEmpty ? "Choose Tags" : draft.tags.joined(separator: " · "), symbol: "tag") { panel = .tags }
+                    }
+                    section("Target audience") {
+                        actionRow("Target audience", value: draft.audience.isEmpty ? "Choose Audience" : draft.audience, symbol: "person.2") { panel = .audience }
+                    }
                     section("Optional") {
-                        VStack(spacing: 18) {
-                            actionRow("What to bring", value: draft.whatToBring.isEmpty ? "Add Requirements" : RichMarkdown.plainText(draft.whatToBring), symbol: "bag") { panel = .bring }
+                        VStack(alignment: .leading, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("What to bring").font(.brand(.subheadline)).foregroundStyle(.white.opacity(0.7))
+                                TagFlowLayout(spacing: 8) {
+                                    ForEach(EventDraft.bringPresets, id: \.self) { item in
+                                        chip(item, selected: (draft.bringItems ?? []).contains(item)) {
+                                            var items = draft.bringItems ?? []
+                                            toggle(item, in: &items)
+                                            draft.bringItems = items.isEmpty ? nil : EventDraft.bringPresets.filter(items.contains)
+                                        }
+                                    }
+                                }
+                                actionRow("Other items", value: draft.whatToBring.isEmpty ? "Add other items" : RichMarkdown.plainText(draft.whatToBring), symbol: "plus") { panel = .bring }
+                            }
                             input("Instagram post reference", prompt: "https://www.instagram.com/p/…", text: $draft.instagramLink, url: true)
                         }
                     }
                     Label("Saved on this iPhone. These events aren’t published to other students yet.", systemImage: "iphone")
                         .font(.brand(.caption)).foregroundStyle(.white.opacity(0.7))
-                    Button(action: save) {
-                        HStack(spacing: 10) {
-                            if saving { ProgressView().tint(.black) } else { FAIcon(editing ? .calendar : .calendarPlus, size: 18) }
-                            Text(editing ? "Save Changes" : "Create Event")
-                        }
-                        .font(.openSans(.headline, weight: .bold))
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: HawkstopColors.laurierGold, prominent: true))
-                    .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
-                    .disabled(saving)
-                }.padding(20).padding(.bottom, 30)
+                }.padding(20).padding(.bottom, 12)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Out of the way while typing, so the keyboard doesn't push the buttons over the field.
+                if focusedField == nil { floatingActions.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            }
+            .animation(.snappy(duration: 0.25), value: focusedField == nil)
             .background { EventCreationBackground(draft: draft) }
             .navigationTitle(editing ? "Edit Event" : "Create Event").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -121,14 +136,12 @@ struct CreateEventView: View {
                             Text("Residence Education").tag(CampusBranch.residence)
                             Text("LOCUS / FYLP Events").tag(CampusBranch.locus)
                         }
-                        Divider()
-                        Button("Save Draft & Close", systemImage: "square.and.arrow.down") { closeWithDraft() }
                     } label: {
                         HStack(spacing: 4) {
                             Image(draft.branch.asset).resizable().scaledToFit().frame(width: 28, height: 28).clipShape(Circle())
                             Image(systemName: "chevron.down").font(.caption2)
                         }
-                    }.accessibilityLabel("Event calendar and draft options")
+                    }.accessibilityLabel("Event calendar")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: save) { Image(systemName: "checkmark").fontWeight(.semibold) }.disabled(saving).accessibilityLabel("Save event")
@@ -168,17 +181,21 @@ struct CreateEventView: View {
         return "DURATION · \(minutes / 60)h \(minutes % 60)m · Toronto time"
     }
     private func dateRow(_ label: String, selection: Binding<Date>, symbol: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Image(systemName: symbol).font(.caption).foregroundStyle(.white.opacity(0.6))
             Text(label).foregroundStyle(.white.opacity(0.7))
             Spacer(minLength: 8)
-            DatePicker(label, selection: selection, displayedComponents: [.date, .hourAndMinute])
-                .datePickerStyle(.compact)
-                .labelsHidden()
-                .environment(\.timeZone, TimeZone(identifier: "America/Toronto")!)
+            datePill(label + " date", selection: selection, components: .date, style: Self.dayStyle)
+            datePill(label + " time", selection: selection, components: .hourAndMinute, style: Self.timeStyle)
         }
-        .font(.brand(.subheadline)).frame(maxWidth: .infinity, minHeight: 52).padding(.horizontal, 16).padding(.vertical, 4)
+        .font(.brand(.subheadline)).frame(maxWidth: .infinity, minHeight: 56).padding(.horizontal, 16).padding(.vertical, 4)
         .accessibilityElement(children: .contain)
+    }
+    private static let toronto = TimeZone(identifier: "America/Toronto")!
+    private static let dayStyle: Date.FormatStyle = { var style = Date.FormatStyle.dateTime.month(.abbreviated).day().year(); style.timeZone = toronto; return style }()
+    private static let timeStyle: Date.FormatStyle = { var style = Date.FormatStyle.dateTime.hour().minute(); style.timeZone = toronto; return style }()
+    private func datePill(_ label: String, selection: Binding<Date>, components: DatePickerComponents, style: Date.FormatStyle) -> some View {
+        DatePill(label: label, date: selection, components: components, style: style, timeZone: Self.toronto)
     }
     private func group<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0, content: content)
@@ -205,15 +222,92 @@ struct CreateEventView: View {
                 .simultaneousGesture(TapGesture().onEnded { focusedField = title })
         }
     }
-    private func chips(_ choices: [String], selected: Binding<[String]>) -> some View {
-        TagFlowLayout(spacing: 8) {
-            ForEach(choices, id: \.self) { choice in
-                Button { toggle(choice, in: &selected.wrappedValue) } label: {
-                    Text(choice).padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(selected.wrappedValue.contains(choice) ? .white.opacity(0.28) : .white.opacity(0.08), in: Capsule())
-                }.buttonStyle(.plain).accessibilityAddTraits(selected.wrappedValue.contains(choice) ? .isSelected : [])
+    /// Selected capsules fill white with a checkmark, matching across campus, attendance, tags and bring items.
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if selected { Image(systemName: "checkmark").font(.caption.weight(.bold)).transition(.scale.combined(with: .opacity)) }
+                Text(title)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .foregroundStyle(selected ? Color.black : .white)
+            .background(selected ? Color.white : Color.white.opacity(0.08), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy(duration: 0.2), value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+    private var locationRow: some View {
+        HStack(spacing: 10) {
+            Button { panel = .location } label: {
+                HStack(spacing: 14) {
+                    FAIcon(.locationDot, size: 18, color: .white).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(draft.venueName.isEmpty ? "Choose Location" : draft.venueName).font(.brand(.body)).lineLimit(1)
+                        if !draft.venueName.isEmpty, !draft.address.isEmpty {
+                            Text(draft.address).font(.brand(.caption)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if draft.venueName.isEmpty { Image(systemName: "chevron.right").font(.caption) }
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel(draft.venueName.isEmpty ? "Location, Choose Location" : "Location, \(draft.venueName), \(draft.address)")
+            if !draft.venueName.isEmpty {
+                Button {
+                    draft.venueName = ""
+                    draft.address = ""
+                } label: {
+                    Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 28, height: 28).background(.white.opacity(0.14), in: Circle())
+                }.buttonStyle(.plain).accessibilityLabel("Clear location")
             }
         }
+        .padding(.horizontal, 16).padding(.vertical, 11).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+    }
+    private var floatingActions: some View {
+        HStack(spacing: 12) {
+            Button(action: closeWithDraft) {
+                Label("Save Draft", systemImage: "square.and.arrow.down")
+                    .font(.openSans(.headline, weight: .semibold)).padding(.horizontal, 20)
+            }
+            .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: .white, neutral: true))
+            .accessibilityHint("Saves this event as a draft and closes the form")
+            Button(action: save) {
+                HStack(spacing: 10) {
+                    if saving { ProgressView().tint(.black) } else { FAIcon(editing ? .calendar : .calendarPlus, size: 18) }
+                    Text(editing ? "Save Changes" : "Create Event")
+                }
+                .font(.openSans(.headline, weight: .bold))
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SizedGlassButtonStyle(height: 56, cornerRadius: 28, tint: HawkstopColors.laurierGold, prominent: true))
+            .shadow(color: HawkstopColors.laurierGold.opacity(0.22), radius: 24, y: 8)
+            .disabled(saving)
+        }
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea().allowsHitTesting(false)
+        }
+    }
+    private func dividedList<Item: Hashable, Label: View>(_ items: [Item], selected: @escaping (Item) -> Bool, toggle: @escaping (Item) -> Void, @ViewBuilder label: @escaping (Item) -> Label) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element) { index, item in
+                if index > 0 { Divider().overlay(.white.opacity(0.15)).padding(.leading, 16) }
+                Button { toggle(item) } label: {
+                    HStack {
+                        label(item)
+                        Spacer()
+                        if selected(item) { Image(systemName: "checkmark").fontWeight(.semibold) }
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 50).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected(item) ? .isSelected : [])
+            }
+        }
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
     }
     private func toggle<T: Equatable>(_ value: T, in values: inout [T]) { if values.contains(value) { values.removeAll { $0 == value } } else { values.append(value) } }
 
@@ -221,29 +315,47 @@ struct CreateEventView: View {
         switch panel {
         case .cover: EventCoverPicker(draft: $draft)
         case .description: RichDescriptionEditor(title: "Event Description", text: $draft.description)
-        case .bring: RichDescriptionEditor(title: "What to Bring", text: $draft.whatToBring)
+        case .bring: RichDescriptionEditor(title: "Other Items to Bring", text: $draft.whatToBring)
         case .location: DraftLocationPicker(draft: $draft)
+        case .category:
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Where students browse for this event. The first one you pick is its main category.")
+                        .font(.brand(.footnote)).foregroundStyle(.white.opacity(0.7))
+                    dividedList(EventCategory.allCases, selected: { draft.categories.contains($0) }, toggle: { toggle($0, in: &draft.categories) }) { category in
+                        Label(category.rawValue, systemImage: category.symbol)
+                    }
+                }.padding(20)
+            }.navigationTitle("Event Category").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         case .tags:
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text("Event Tags").font(.brand(.headline))
-                    chips(tagChoices, selected: $draft.tags)
-                    Text("Browse Categories").font(.brand(.headline))
-                    ForEach(EventCategory.allCases) { category in
-                        Button { toggle(category, in: &draft.categories) } label: {
-                            HStack { Text(category.rawValue); Spacer(); if draft.categories.contains(category) { Image(systemName: "checkmark") } }.padding(.vertical, 8)
-                        }.buttonStyle(.plain)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Short labels shown on the event, like Free Food or Networking.")
+                        .font(.brand(.footnote)).foregroundStyle(.white.opacity(0.7))
+                    TagFlowLayout(spacing: 8) {
+                        ForEach(tagChoices, id: \.self) { tag in
+                            chip(tag, selected: draft.tags.contains(tag)) { toggle(tag, in: &draft.tags) }
+                        }
                     }
-                }.padding(24)
+                }.padding(20)
             }.navigationTitle("Event Tags").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         case .audience:
-            List(["All students", "Residence students", "First-year students", "Upper-year students", "Graduate students", "LOCUS / FYLP participants"], id: \.self) { value in
-                Button { draft.audience = value; self.panel = nil } label: {
-                    HStack { Text(value); Spacer(); if draft.audience == value { Image(systemName: "checkmark") } }
-                }.listRowBackground(Color.white.opacity(0.08))
-            }.scrollContentBackground(.hidden)
-                .navigationTitle("Target Audience").navigationBarTitleDisplayMode(.inline)
+            ScrollView {
+                dividedList([EventDraft.allStudents] + EventDraft.audienceGroups, selected: { value in
+                    value == EventDraft.allStudents ? draft.audience == EventDraft.allStudents : draft.audiences.contains(value)
+                }, toggle: { value in
+                    if value == EventDraft.allStudents {
+                        draft.audiences = draft.audience == EventDraft.allStudents ? [] : EventDraft.audienceGroups
+                    } else {
+                        var chosen = draft.audiences
+                        toggle(value, in: &chosen)
+                        draft.audiences = chosen
+                    }
+                }) { Text($0) }
+                .padding(20)
+            }.navigationTitle("Target Audience").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         }
     }
@@ -279,123 +391,39 @@ struct CreateEventView: View {
     }
 }
 
-private struct DraftLocationPicker: View {
-    @Binding var draft: EventDraft
-    @Environment(\.dismiss) private var dismiss
-    @State private var search = PlaceSearch()
-    @State private var resolving = false
-    @FocusState private var nameFocused: Bool
-
-    private var query: String { draft.venueName.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var laurierMatches: [LaurierPlace] {
-        LaurierPlaces.all.filter { place in
-            draft.campuses.contains(place.campus) && (query.isEmpty || (place.name + (place.code ?? "")).localizedCaseInsensitiveContains(query))
-        }
-    }
+/// A soft capsule showing the date or time; tapping it opens the system picker in a popover.
+private struct DatePill: View {
+    let label: String
+    @Binding var date: Date
+    let components: DatePickerComponents
+    let style: Date.FormatStyle
+    let timeZone: TimeZone
+    @State private var open = false
 
     var body: some View {
-        List {
-            Section("Custom Location") {
-                TextField("Building or venue name", text: $draft.venueName)
-                    .focused($nameFocused)
-                    .submitLabel(.done)
-                    .onSubmit { nameFocused = false }
-                TextField("Street address", text: $draft.address)
-            }.listRowBackground(Color.white.opacity(0.08))
-            if nameFocused, !query.isEmpty, !search.results.isEmpty {
-                Section("Apple Maps") {
-                    ForEach(search.results, id: \.self) { result in
-                        Button { choose(result) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "mappin.circle.fill").font(.title3).foregroundStyle(.red)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(result.title)
-                                    if !result.subtitle.isEmpty {
-                                        Text(result.subtitle).font(.brand(.caption)).foregroundStyle(.secondary).lineLimit(1)
-                                    }
-                                }
-                            }
-                        }.disabled(resolving)
-                    }
-                }.listRowBackground(Color.white.opacity(0.08))
+        Button { open = true } label: {
+            Text(date.formatted(style))
+                .font(.brand(.body)).monospacedDigit().lineLimit(1)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(.white.opacity(open ? 0.16 : 0.07), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(date.formatted(style))
+        .popover(isPresented: $open) {
+            Group {
+                if components == .date {
+                    DatePicker(label, selection: $date, displayedComponents: components).datePickerStyle(.graphical)
+                } else {
+                    DatePicker(label, selection: $date, displayedComponents: components).datePickerStyle(.wheel)
+                }
             }
-            if !laurierMatches.isEmpty {
-                Section("Laurier Buildings") {
-                    ForEach(laurierMatches) { place in
-                        Button {
-                            draft.venueName = place.name
-                            draft.address = place.venue.streetAddress
-                            dismiss()
-                        } label: { VStack(alignment: .leading) { Text(place.name); Text(place.campus + (place.code.map { " · " + $0 } ?? "")).font(.brand(.caption)).foregroundStyle(.secondary) } }
-                    }
-                }.listRowBackground(Color.white.opacity(0.08))
-            }
+            .labelsHidden()
+            .environment(\.timeZone, timeZone)
+            .tint(HawkstopColors.laurierGold)
+            .padding(12)
+            .frame(minWidth: 320)
+            .presentationCompactAdaptation(.popover)
         }
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Choose Location").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        .onChange(of: draft.venueName, initial: true) { _, _ in
-            guard nameFocused || draft.venueName.isEmpty else { return }
-            search.update(query: query, near: draft.campuses.first)
-        }
-        .onChange(of: nameFocused) { _, focused in
-            if focused { search.update(query: query, near: draft.campuses.first) }
-        }
-    }
-
-    private func choose(_ result: MKLocalSearchCompletion) {
-        resolving = true
-        Task {
-            let place = await search.resolve(result)
-            draft.venueName = place.name
-            draft.address = place.address
-            resolving = false
-            dismiss()
-        }
-    }
-}
-
-@MainActor @Observable
-private final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
-    private(set) var results: [MKLocalSearchCompletion] = []
-    @ObservationIgnored private let completer = MKLocalSearchCompleter()
-
-    override init() {
-        super.init()
-        completer.delegate = self
-        completer.resultTypes = [.pointOfInterest, .address]
-    }
-
-    func update(query: String, near campus: String?) {
-        guard !query.isEmpty else { results = []; completer.cancel(); return }
-        let center = switch campus {
-        case "Brantford": CLLocationCoordinate2D(latitude: 43.1394, longitude: -80.2644)
-        case "Milton": CLLocationCoordinate2D(latitude: 43.5183, longitude: -79.8774)
-        default: CLLocationCoordinate2D(latitude: 43.4738, longitude: -80.5275)
-        }
-        completer.region = MKCoordinateRegion(center: center, latitudinalMeters: 25_000, longitudinalMeters: 25_000)
-        completer.queryFragment = query
-    }
-
-    func resolve(_ completion: MKLocalSearchCompletion) async -> (name: String, address: String) {
-        let fallback = (completion.title, completion.subtitle)
-        guard let item = try? await MKLocalSearch(request: MKLocalSearch.Request(completion: completion)).start().mapItems.first else { return fallback }
-        let name = item.name ?? completion.title
-        let address: String?
-        if #available(iOS 26, *) {
-            address = item.address?.shortAddress ?? item.address?.fullAddress
-        } else {
-            address = item.placemark.title
-        }
-        return (name, address.flatMap { $0.isEmpty ? nil : $0 } ?? completion.subtitle)
-    }
-
-    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        MainActor.assumeIsolated { results = Array(self.completer.results.prefix(6)) }
-    }
-
-    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        MainActor.assumeIsolated { results = [] }
     }
 }

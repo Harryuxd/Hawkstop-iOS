@@ -13,7 +13,7 @@ struct TodayEventView: View {
                 ForEach(EventCategory.allCases) { Text($0.rawValue).tag(Optional($0)) }
             }.listRowBackground(Color.clear).listRowSeparator(.hidden)
             DatedEventList(events: filtered, open: open)
-        }.listStyle(.plain).scrollContentBackground(.hidden).background { CampusBackground() }
+        }.listStyle(.plain).scrollContentBackground(.hidden).background { PageBackground() }
             .navigationTitle("Events").navigationBarTitleDisplayMode(.inline)
     }
 }

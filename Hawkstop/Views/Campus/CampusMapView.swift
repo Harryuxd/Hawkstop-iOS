@@ -14,8 +14,6 @@ struct CampusMapView: View {
     @State private var spanMeters: Double = 7000
     @State private var visibleRect: MKMapRect?
     @State private var lastRegion: MKCoordinateRegion?
-    @State private var cameraHistory: [MKCoordinateRegion] = []
-    @State private var restoringCamera = false
     @State private var metrics = MapSheetMetrics()
     @State private var memo = MapEventsMemo()
     @State private var campusOpen = false
@@ -28,6 +26,13 @@ struct CampusMapView: View {
     @State private var freeOnly = false
     @State private var category: EventCategory?
     @State private var detailEvent: CampusEvent?
+    /// Set when a filter changes and cleared once the pins are rebuilt for it, so the sheet shows placeholders
+    /// instead of a list that doesn't match the map yet.
+    @State private var filtering = false
+    /// Set when a date, price or category filter changes: once the matching pins are placed, the map frames them
+    /// so the list never says "nothing here" while the results sit just off-screen.
+    @State private var pendingFit = false
+    @State private var didSyncCampus = false
 
     private static var initialRegion: MKCoordinateRegion {
         MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.473, longitude: -80.528), latitudinalMeters: initialSpan, longitudinalMeters: initialSpan)
@@ -78,13 +83,12 @@ struct CampusMapView: View {
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll, showsTraffic: false))
         .mapControlVisibility(.hidden)
-        .environment(\.colorScheme, .light)
         .onMapCameraChange(frequency: .onEnd, cameraChanged)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { metrics.mapHeight = $0 }
         .ignoresSafeArea()
         .overlay(alignment: .top) { topChrome }
         .overlay(alignment: .topLeading) {
-            MapControls(metrics: metrics, canUndo: !cameraHistory.isEmpty, undo: undoCamera, showAll: showAll)
+            MapControls(metrics: metrics, showAll: showAll)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detent)
         .toolbar(.hidden, for: .navigationBar)
@@ -101,12 +105,29 @@ struct CampusMapView: View {
                 .interactiveDismissDisabled()
         }
         .sensoryFeedback(.selection, trigger: focusedCluster?.id)
-        .onAppear { eventsOpen = true }
+        .onAppear {
+            eventsOpen = true
+            // Open on the campus the rest of the app is set to, framed to its whole city.
+            guard !didSyncCampus else { return }
+            didSyncCampus = true
+            let start = events.campus == .all ? "All" : events.campus.rawValue
+            if start != campus { campus = start } else { camera = .region(Self.cityRegion(for: campus)) }
+        }
         .onDisappear { eventsOpen = false }
-        .onChange(of: campus) { _, _ in showAll() }
-        .onChange(of: range) { _, _ in focusedCluster = nil }
-        .onChange(of: freeOnly) { _, _ in focusedCluster = nil }
-        .onChange(of: category) { _, _ in focusedCluster = nil }
+        .onChange(of: campus) { _, new in
+            filterChanged()
+            pendingFit = false
+            move(to: .region(Self.cityRegion(for: new)))
+        }
+        .onChange(of: range) { _, _ in filterChanged(); pendingFit = true }
+        .onChange(of: freeOnly) { _, _ in filterChanged(); pendingFit = true }
+        .onChange(of: category) { _, _ in filterChanged(); pendingFit = true }
+        .task(id: filtering) {
+            // A filter that leaves the pins unchanged never reruns the cluster task below.
+            guard filtering else { return }
+            do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
+            filtering = false
+        }
         .task(id: venues.map(\.id)) {
             guard !Task.isCancelled else { return }
             await maps.preload(venues)
@@ -121,6 +142,11 @@ struct CampusMapView: View {
             guard !Task.isCancelled else { return }
             if clusters != updated { clusters = updated }
             clustersArePosters = input.posters
+            filtering = false
+            if pendingFit, maps.loading.isEmpty || !input.locations.isEmpty {
+                if maps.loading.isEmpty { pendingFit = false }
+                fit(input.locations)
+            }
         }
     }
 
@@ -131,55 +157,60 @@ struct CampusMapView: View {
         return nil
     }
 
-    /// Purple campus header, then the filter pills floating on the map. At full height the sheet covers the pills,
+    /// Location header and filter pills on a frosted fade over the map. At full height the sheet covers the pills,
     /// so they move into the sheet's header instead.
     private var topChrome: some View {
         VStack(spacing: 0) {
             header
             if detent != .large {
                 pills(includesFree: true)
-                    .padding(.top, 8).padding(.bottom, 14)
-                    .background {
-                        Rectangle().fill(.ultraThinMaterial)
-                            .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
-                            .environment(\.colorScheme, .light)
-                            .allowsHitTesting(false)
-                    }
+                    .padding(.top, 10)
                     .transition(.opacity)
             }
+        }
+        .padding(.bottom, 18)
+        .background {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
         }
     }
 
     private var header: some View {
-        HStack(spacing: 11.4) {
-            Button(action: back) {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Back")
+        HStack(spacing: 12) {
             Button { campusOpen = true } label: {
-                VStack(alignment: .leading, spacing: 1.7) {
-                    HStack(spacing: 3.5) {
-                        Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                HStack(spacing: 12) {
+                    MapLocationTile()
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 19, weight: .semibold, relativeTo: .title3))
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(MapPalette.meta)
+                        }
+                        .foregroundStyle(MapPalette.ink)
+                        Text("Wilfrid Laurier University")
+                            .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(MapPalette.meta)
                     }
-                    .foregroundStyle(MapPalette.headerTitle)
-                    Text("Wilfrid Laurier University")
-                        .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
-                        .foregroundStyle(MapPalette.headerSubtitle)
+                    .lineLimit(1)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Location, \(MapCampusSheet.title(for: campus))")
             Spacer(minLength: 0)
+            Button(action: back) {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapPalette.ink)
+                    .frame(width: MapLocationTile.size, height: MapLocationTile.size)
+                    .background(MapPalette.pill, in: RoundedRectangle(cornerRadius: MapLocationTile.radius, style: .continuous))
+                    .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close map")
         }
-        .padding(.leading, 19.6).padding(.trailing, 20)
-        .frame(height: 51)
-        .padding(.top, 3).padding(.bottom, 9)
-        .background(HawkstopColors.laurierPurple.ignoresSafeArea(edges: .top))
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
     }
 
     private func pills(includesFree: Bool) -> some View {
@@ -189,7 +220,7 @@ struct CampusMapView: View {
                               showAll: showAll, retry: retryFailedVenues)
                 Button { datesOpen = true } label: {
                     HStack(spacing: 6) {
-                        Text(range.label).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
+                        Text(range.label).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
                         Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
                     }
                     .foregroundStyle(MapPalette.ink)
@@ -207,8 +238,8 @@ struct CampusMapView: View {
                     }
                 }
             }
-            .shadow(color: .black.opacity(includesFree ? 0.1 : 0), radius: 5, y: 1)
-            .padding(.horizontal, 19.5).padding(.vertical, 4)
+            .shadow(color: .black.opacity(includesFree ? 0.08 : 0), radius: 6, y: 2)
+            .padding(.horizontal, 20).padding(.vertical, 6)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
@@ -225,7 +256,7 @@ struct CampusMapView: View {
     private var eventsSheet: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16.2) {
-                if !maps.loading.isEmpty && sheetEvents.isEmpty {
+                if filtering || (!maps.loading.isEmpty && sheetEvents.isEmpty) {
                     ForEach(0..<3, id: \.self) { _ in MapRowSkeleton() }
                 } else if sheetEvents.isEmpty {
                     AppEmptyState(title: "Nothing On The Map",
@@ -246,7 +277,6 @@ struct CampusMapView: View {
         }
         // Written every frame of a sheet drag; only `MapControls` reads it, so the map itself isn't re-rendered.
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { metrics.top = $0 }
-        .environment(\.colorScheme, .light)
     }
 
     private func tap(_ cluster: MapEventCluster) {
@@ -258,14 +288,14 @@ struct CampusMapView: View {
         }
     }
 
-    /// A user pan or zoom drops a tapped cluster's focus and is remembered for undo.
+    private func filterChanged() {
+        focusedCluster = nil
+        filtering = true
+    }
+
+    /// A user pan or zoom drops a tapped cluster's focus.
     private func cameraChanged(_ context: MapCameraUpdateContext) {
-        if let lastRegion, !restoringCamera {
-            cameraHistory.append(lastRegion)
-            if cameraHistory.count > 20 { cameraHistory.removeFirst() }
-            focusedCluster = nil
-        }
-        restoringCamera = false
+        if lastRegion != nil { focusedCluster = nil }
         lastRegion = context.region
         visibleRect = context.rect
         spanMeters = context.region.span.longitudeDelta * 111_320 * cos(context.region.center.latitude * .pi / 180)
@@ -274,12 +304,6 @@ struct CampusMapView: View {
         let width = context.region.span.longitudeDelta / 360 * MKMapSize.world.width
         let columns: Double = spanMeters < Self.posterSpan ? 5 : 9
         clusterZoom = Int(log2(max(width / columns, 128)).rounded())
-    }
-
-    private func undoCamera() {
-        guard let previous = cameraHistory.popLast() else { return }
-        restoringCamera = true
-        move(to: .region(previous))
     }
 
     private func retryFailedVenues() {
@@ -313,6 +337,33 @@ struct CampusMapView: View {
         move(to: target)
     }
 
+    /// Each campus framed to its whole city; "All" frames Waterloo, Brantford and Milton together.
+    static func cityRegion(for campus: String) -> MKCoordinateRegion {
+        switch campus {
+        case "Waterloo": // Waterloo and Kitchener, which holds the downtown and music venues.
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.458, longitude: -80.507), latitudinalMeters: 13_000, longitudinalMeters: 13_000)
+        case "Brantford":
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.145, longitude: -80.265), latitudinalMeters: 11_000, longitudinalMeters: 11_000)
+        case "Milton":
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.513, longitude: -79.885), latitudinalMeters: 11_000, longitudinalMeters: 11_000)
+        default:
+            MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 43.33, longitude: -80.2), span: MKCoordinateSpan(latitudeDelta: 0.62, longitudeDelta: 0.9))
+        }
+    }
+
+    /// Frames filtered results with some room around them; leaves the camera alone when nothing matches.
+    private func fit(_ locations: [MapVenueLocation]) {
+        let bounds = locations.reduce(MKMapRect.null) { rect, location in
+            let point = MKMapPoint(CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude))
+            return rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+        }
+        guard !bounds.isNull else { return }
+        let pad = max(max(bounds.width, bounds.height) * 0.25, 1_500 * MKMapPointsPerMeterAtLatitude(43.4))
+        // Extra room at the bottom keeps pins clear of the events sheet.
+        move(to: .rect(MKMapRect(x: bounds.minX - pad, y: bounds.minY - pad,
+                                 width: bounds.width + pad * 2, height: bounds.height + pad * 3)))
+    }
+
     static func isFree(_ event: CampusEvent) -> Bool {
         let price = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return price.isEmpty || price.contains("free") || price == "$0" || price == "$0.00"
@@ -326,18 +377,15 @@ private final class MapSheetMetrics {
     var mapHeight: CGFloat = 0
 }
 
-/// Undo and show-all ride just above the sheet's top edge, and fade out once the sheet rises past its low height.
+/// Show-all rides just above the sheet's top edge, and fades out once the sheet rises past its low height.
 private struct MapControls: View {
     let metrics: MapSheetMetrics
-    let canUndo: Bool
-    let undo: () -> Void
     let showAll: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shown = metrics.top > 0 && metrics.top > metrics.mapHeight - 230
         HStack {
-            button("arrow.uturn.backward", size: 15, label: "Undo map move", enabled: canUndo, action: undo)
             Spacer()
             button("location.fill", size: 16, label: "Show all event locations", enabled: true, action: showAll)
         }
@@ -353,7 +401,7 @@ private struct MapControls: View {
             Image(systemName: symbol).font(.system(size: size, weight: .semibold))
                 .foregroundStyle(enabled ? MapPalette.ink : MapPalette.muted)
                 .frame(width: 40, height: 40)
-                .background(.white, in: Circle())
+                .background(MapPalette.pill, in: Circle())
                 .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
@@ -389,7 +437,7 @@ private final class MapEventsMemo {
         generation += 1
         let events = key.source.filter { event in
             event.venue.hasPhysicalLocation
-                && (key.campus == "All" || event.organizer.campus.localizedCaseInsensitiveContains(key.campus))
+                && (HomeCampus(rawValue: key.campus) ?? .all).includes(event)
                 && key.range.contains(event.startDate)
                 && (!key.freeOnly || CampusMapView.isFree(event))
                 && (key.category.map { event.categories.contains($0) } ?? true)
@@ -518,8 +566,8 @@ private struct MapPosterAnnotation: View, Equatable {
             }
             .foregroundStyle(MapPalette.ink)
             .multilineTextAlignment(.center)
-            .shadow(color: .white, radius: 1)
-            .shadow(color: .white, radius: 2)
+            .shadow(color: MapPalette.inkInverse, radius: 1)
+            .shadow(color: MapPalette.inkInverse, radius: 2)
             .frame(width: 112)
         }
         .accessibilityElement(children: .ignore)
@@ -534,13 +582,13 @@ private struct MapCountBadge: View {
         Group {
             if count == 1 {
                 Circle().fill(MapPalette.ink).frame(width: 9, height: 9)
-                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                    .overlay(Circle().stroke(MapPalette.inkInverse, lineWidth: 1.5))
             } else {
                 Text("\(count)").font(.openSans(size: 13.5, weight: .semibold, relativeTo: .caption)).monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(MapPalette.inkInverse)
                     .padding(.horizontal, 6).frame(minWidth: 26, minHeight: 26)
                     .background(Capsule().fill(MapPalette.ink))
-                    .overlay(Capsule().stroke(.white, lineWidth: 1.2))
+                    .overlay(Capsule().stroke(MapPalette.inkInverse, lineWidth: 1.2))
             }
         }
         .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
@@ -549,26 +597,53 @@ private struct MapCountBadge: View {
     }
 }
 
-/// The map's sheet and pills are designed light-only, matching the calendar's day card.
 private enum MapPalette {
-    static let sheet = Color(hex: 0xFDFDFD)
-    static let ink = Color(hex: 0x1C1C1C)
-    static let meta = Color(hex: 0x68645F)
-    static let muted = Color(hex: 0xC7C7CC)
-    static let pillStroke = Color(hex: 0xE8E8E8)
-    static let skeleton = Color(hex: 0xEFEFEF)
-    static let headerTitle = Color(hex: 0xE3E3E3)
-    static let headerSubtitle = Color(hex: 0xA4A4A4)
+    static let sheet = HawkstopColors.sheet
+    static let ink = HawkstopColors.sheetInk
+    static let inkInverse = HawkstopColors.sheetInkInverse
+    static let meta = HawkstopColors.sheetMeta
+    static let muted = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xC7C7CC)), dark: UIColor(Color(hex: 0x5A5A5E)))
+    static let pillStroke = HawkstopColors.sheetStroke
+    static let pill = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x2A2A2A)))
+    static let skeleton = HawkstopColors.dynamic(light: UIColor(Color(hex: 0xEFEFEF)), dark: UIColor(Color(hex: 0x2C2C2C)))
 }
 
 private struct MapPillShape: ViewModifier {
     var isSelected = false
     func body(content: Content) -> some View {
         content
-            .frame(height: 32)
-            .background(isSelected ? MapPalette.ink : MapPalette.sheet, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(isSelected ? MapPalette.ink : MapPalette.pillStroke, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(height: 38)
+            .background(isSelected ? MapPalette.ink : MapPalette.pill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isSelected ? MapPalette.ink : MapPalette.pillStroke.opacity(0.6), lineWidth: 0.5))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// The header's location tile: a pin on a small street-map sketch.
+private struct MapLocationTile: View {
+    static let size: CGFloat = 50
+    static let radius: CGFloat = 16
+
+    var body: some View {
+        ZStack {
+            HawkstopColors.sheetPill
+            Canvas { context, size in
+                var roads = Path()
+                roads.move(to: CGPoint(x: size.width * 0.62, y: 0))
+                roads.addLine(to: CGPoint(x: size.width * 0.7, y: size.height))
+                roads.move(to: CGPoint(x: 0, y: size.height * 0.68))
+                roads.addLine(to: CGPoint(x: size.width, y: size.height * 0.6))
+                roads.move(to: CGPoint(x: size.width * 0.1, y: 0))
+                roads.addQuadCurve(to: CGPoint(x: size.width * 0.3, y: size.height), control: CGPoint(x: size.width * 0.32, y: size.height * 0.45))
+                context.stroke(roads, with: .color(MapPalette.pill), lineWidth: 5)
+            }
+            FAIcon(.locationDot, size: 20, color: MapPalette.ink)
+        }
+        .frame(width: Self.size, height: Self.size)
+        .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.radius, style: .continuous).stroke(MapPalette.pill, lineWidth: 2))
+        .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+        .accessibilityHidden(true)
     }
 }
 
@@ -582,9 +657,9 @@ private struct MapFilterPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon { FAIcon(icon, size: 15, color: isSelected ? .white : tint).frame(width: 16, height: 16) }
-                Text(title).font(.openSans(size: 14, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(isSelected ? .white : MapPalette.ink)
+                if let icon { FAIcon(icon, size: 15, color: isSelected ? MapPalette.inkInverse : tint).frame(width: 16, height: 16) }
+                Text(title).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(isSelected ? MapPalette.inkInverse : MapPalette.ink)
                     .lineLimit(1)
             }
             .padding(.horizontal, 11)
@@ -619,8 +694,8 @@ private struct MapFilterMenu: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFiltering ? .white : MapPalette.ink)
-                .frame(width: 40)
+                .foregroundStyle(isFiltering ? MapPalette.inkInverse : MapPalette.ink)
+                .frame(width: 46)
                 .modifier(MapPillShape(isSelected: isFiltering))
         }
         .accessibilityLabel(isFiltering ? "Filters, active" : "Filters")
@@ -666,14 +741,10 @@ private struct MapEventRow: View {
         HStack(spacing: 3.5) {
             FAIcon(.calendar, size: 11, color: MapPalette.meta).frame(width: 12, height: 12)
             Text(timeText).layoutPriority(1)
-            if event.attendeeCount > 0 {
-                Text("·")
-                Image(systemName: "flame.fill").font(.system(size: 10))
-                Text("\(event.attendeeCount)")
-            }
+            TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
-                Image(systemName: "location.fill").font(.system(size: 9))
+                FAOutlinePin(size: 11, color: MapPalette.meta)
                 Text(event.shortPlace)
             }
         }
@@ -731,8 +802,7 @@ private struct MapCampusSheet: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: option == "All" ? "location.fill" : "mappin.and.ellipse")
-                            .font(.system(size: 15, weight: .semibold)).frame(width: 22)
+                        FAOutlinePin(size: 17, color: MapPalette.ink).frame(width: 22)
                         Text(Self.title(for: option)).font(.openSans(size: 15, weight: .medium, relativeTo: .body))
                         Spacer()
                         Circle().stroke(selected ? MapPalette.ink : MapPalette.muted, lineWidth: 1.5)
@@ -752,7 +822,6 @@ private struct MapCampusSheet: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .presentationBackground(MapPalette.sheet)
-        .environment(\.colorScheme, .light)
         .sensoryFeedback(.selection, trigger: campus)
     }
 }

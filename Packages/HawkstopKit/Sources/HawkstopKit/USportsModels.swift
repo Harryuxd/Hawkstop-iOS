@@ -187,6 +187,8 @@ public struct USportsLiveState: Hashable, Sendable {
         public var record: String?
         public var score: Int?
         public var periods: [String]
+        /// The players Presto flags as on the floor (basketball), in roster order.
+        public var onCourt: [USportsLivePlayer] = []
     }
 
     public var statusCode: String?
@@ -197,9 +199,22 @@ public struct USportsLiveState: Hashable, Sendable {
     public var away: Side?
     public var home: Side?
     public var stats: [USportsStat]
+    /// Every play so far, oldest first, in the same shape as a published box score's play-by-play.
+    public var plays: [USportsPlayEvent] = []
 
     /// `-2` is what Presto publishes before tip-off; anything with a clock or period after that is in progress.
     public var hasStarted: Bool { statusCode != "-2" && (period != nil || away?.score != nil) }
+}
+
+/// A player on the floor in the live feed, with the running line a scoreboard shows beside them.
+public struct USportsLivePlayer: Hashable, Sendable, Identifiable {
+    public var number: String
+    public var name: String
+    public var points: Int
+    public var rebounds: Int
+    public var assists: Int
+    public var fouls: Int
+    public var id: String { number + name }
 }
 
 /// A row of U SPORTS' championship broadcast table (Broadcasts/Broadcast_Info).

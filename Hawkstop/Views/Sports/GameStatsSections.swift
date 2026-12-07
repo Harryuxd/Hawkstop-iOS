@@ -252,7 +252,9 @@ struct PlayByPlaySection: View {
     var body: some View {
         let periods = periods
         let selected = periods.indices.contains(period) ? periods[period] : periods.first
-        let plays = data.plays.filter { $0.period == selected && (!scoringOnly || $0.isScoring) }
+        let filtered = data.plays.filter { $0.period == selected && (!scoringOnly || $0.isScoring) }
+        // Live, the newest play leads; afterwards the period reads in order.
+        let plays = data.score.isLive ? Array(filtered.reversed()) : filtered
         VStack(alignment: .leading, spacing: 12) {
             if periods.count > 1 {
                 UnderlineTabs(titles: periods.map(Self.shortPeriod), selection: $period)
@@ -293,6 +295,11 @@ struct PlayByPlaySection: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { if data.score.isLive { period = max(0, periods.count - 1) } }
+        .onChange(of: periods.count) { old, new in
+            // Follow the game into a new period unless the reader has gone back to an earlier one.
+            if data.score.isLive, period == old - 1 { period = new - 1 }
+        }
         .onChange(of: period) { limit = 30 }
         .onChange(of: scoringOnly) { limit = 30 }
     }
@@ -313,6 +320,50 @@ struct PlayByPlaySection: View {
             result.replaceSubrange(whole, with: "\(text[first].capitalized) \(text[last].capitalized)")
         }
         return result
+    }
+}
+
+/// Who's on the floor right now, from the live feed, with each player's running line.
+struct OnCourtSection: View {
+    let data: GameDetailData
+    /// Players with this many fouls are one away from fouling out (U SPORTS: 5).
+    private let foulTrouble = 4
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(data.onCourt, id: \.team.name) { side in
+                let isAway = side.team == data.game.away
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                    GridRow {
+                        HStack(spacing: 8) {
+                            TeamLogo(asset: isAway ? data.game.awayAsset : data.game.homeAsset, url: side.team.logoURL, size: 20)
+                            Text(side.team.name).font(.brand(.subheadline, weight: .semibold)).lineLimit(1)
+                        }
+                        .gridCellColumns(2)
+                        ForEach(["PTS", "REB", "AST", "F"], id: \.self) { Text($0).frame(minWidth: 30, alignment: .trailing).gridColumnAlignment(.trailing) }
+                            .font(.brand(.caption2, weight: .semibold)).foregroundStyle(.secondary)
+                    }
+                    ForEach(side.players) { player in
+                        GridRow {
+                            Text(player.number).font(.brand(.caption, weight: .semibold)).monospacedDigit().foregroundStyle(.secondary)
+                                .frame(minWidth: 22, alignment: .leading)
+                            Text(player.name).font(.brand(.subheadline)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                            Text("\(player.points)").font(.brand(.subheadline, weight: .semibold))
+                            Text("\(player.rebounds)")
+                            Text("\(player.assists)")
+                            Text("\(player.fouls)").foregroundStyle(player.fouls >= foulTrouble ? Color.orange : Color.primary)
+                        }
+                        .font(.brand(.subheadline)).monospacedDigit()
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Number \(player.number), \(player.name): \(player.points) points, \(player.rebounds) rebounds, \(player.assists) assists, \(player.fouls) fouls")
+                    }
+                }
+            }
+            if data.onCourt.contains(where: { $0.players.isEmpty }) {
+                Text("Lineup not published for one team.").font(.brand(.caption)).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

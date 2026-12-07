@@ -4,10 +4,10 @@ import HawkstopKit
 /// The same surface, insets and shadow for Home events and bucket experiences.
 enum HomeCardStyle {
     static let surface = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x1C1C22)) : .white
+        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x2A2A2A)) : .white
     })
     static let pageBackground = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x0A0A0C)) : UIColor(Color(hex: 0xF5F6F7))
+        trait.userInterfaceStyle == .dark ? UIColor(Color(hex: 0x1B1B1B)) : UIColor(Color(hex: 0xF5F6F7))
     })
 }
 

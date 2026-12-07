@@ -68,12 +68,15 @@ private struct ScoreboardGameDetail: View {
                     }
                     if !links.isEmpty { card("Where to Watch") { watch } }
                     if !data.lines.isEmpty { card(data.score.isLive ? "Live" : "Line Score") { lineScore } }
+                    if !data.onCourt.isEmpty { card("On Court") { OnCourtSection(data: data) } }
+                    // Live, the plays are the story, so they sit near the top; afterwards they follow the box score.
+                    if data.score.isLive, !data.plays.isEmpty { card("Play-by-Play") { PlayByPlaySection(data: data) } }
                     if !data.stats.isEmpty { card("Team Stats") { teamStats }.id("stats") }
                     if !data.scoring.isEmpty { card("Scoring Summary") { scoring } }
                     if data.hasPlayers {
                         ForEach([game.away, game.home], id: \.name) { team in bareCard { TeamBoxScore(data: data, team: team) } }
                     }
-                    if !data.plays.isEmpty { card("Play-by-Play") { PlayByPlaySection(data: data) } }
+                    if !data.score.isLive, !data.plays.isEmpty { card("Play-by-Play") { PlayByPlaySection(data: data) } }
                     card("Previous Matches") { previous }
                     if let table = data.standings { card("\(table.conference) Table") { standings(table.rows) } }
                     else if isLoadingSeason { card("Table") { ForEach(0..<4, id: \.self) { _ in SkeletonLine(height: 14).padding(.vertical, 6) } } }
@@ -111,28 +114,30 @@ private struct ScoreboardGameDetail: View {
         return VStack(spacing: 0) {
             // Equal-width sides keep the status centred and each score the same distance from it.
             // The 48 pt minimum gives the 28 pt scores breathing room so custom-font descenders never touch the row edge.
-            HStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    if shareURL != nil { Color.clear.frame(width: 44, height: 1) }
-                    TeamLogo(asset: game.awayAsset, url: game.away.logoURL, size: 44)
+            // No share button here: it lives on the big header, and the row needs the width for two scores and a clock.
+            HStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    TeamLogo(asset: game.awayAsset, url: game.away.logoURL, size: 38)
                     Spacer(minLength: 0)
                     if score.hasScores {
-                        Text("\(score.awayScore!)").opacity(score.isFinal && !score.awayLeads ? 0.45 : 1)
+                        Text("\(score.awayScore!)").fixedSize().opacity(score.isFinal && !score.awayLeads ? 0.45 : 1)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
                 VStack(spacing: 0) {
-                    Text(score.hasScores ? score.shortStatus : game.localTime).font(.brand(.headline)).lineLimit(1)
-                    Text(game.start.formatted(.dateTime.month(.twoDigits).day(.twoDigits))).font(.brand(.caption)).foregroundStyle(.white.opacity(0.7))
+                    Text(score.hasScores ? score.shortStatus : game.localTime).font(.brand(.headline))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(game.start.formatted(.dateTime.month(.abbreviated).day())).font(.brand(.caption)).foregroundStyle(.white.opacity(0.7))
+                        .lineLimit(1)
                 }
-                .fixedSize()
-                HStack(spacing: 10) {
+                .frame(maxWidth: 110)
+                .layoutPriority(1)
+                HStack(spacing: 8) {
                     if score.hasScores {
-                        Text("\(score.homeScore!)").opacity(score.isFinal && !score.homeLeads ? 0.45 : 1)
+                        Text("\(score.homeScore!)").fixedSize().opacity(score.isFinal && !score.homeLeads ? 0.45 : 1)
                     }
                     Spacer(minLength: 0)
-                    TeamLogo(asset: game.homeAsset, url: game.home.logoURL, size: 44)
-                    if let shareURL { GameShareButton(url: shareURL) }
+                    TeamLogo(asset: game.homeAsset, url: game.home.logoURL, size: 38)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
             }
@@ -464,8 +469,9 @@ private struct MatchListGameDetail: View {
                 .buttonStyle(.plain).accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 20).padding(.top, 4)
+        .padding(.top, 4)
         }
+        .contentMargins(.horizontal, 20, for: .scrollContent)
         .overlay(alignment: .bottom) { Divider() }
     }
 
@@ -479,6 +485,7 @@ private struct MatchListGameDetail: View {
 
     @ViewBuilder private var preview: some View {
         if let fixture {
+            TicketEventDetailsSection(event: fixture.event)
             Button { open(fixture.event) } label: {
                 HStack {
                     FASymbol(fixture.event.ticketURL != nil ? "ticket.fill" : "info.circle.fill").foregroundStyle(HawkstopColors.laurierPurple)

@@ -74,8 +74,7 @@ struct WeekCalendar<Label: View>: View {
         .onAppear { if weeks.isEmpty { reload(around: date) } }
         .onChange(of: weekIndex) { _, index in
             guard updatesDateOnScroll, weeks.indices.contains(index), !weeks[index].contains(date) else { return }
-            let weekday = calendar.component(.weekday, from: date)
-            if let day = weeks[index].days.first(where: { calendar.component(.weekday, from: $0.date) == weekday }) { date = day.date }
+            if let day = weeks[index].days.first { date = day.date }
         }
         .onChange(of: date) { _, value in
             guard weeks.indices.contains(weekIndex), !weeks[weekIndex].contains(value) else { return }
@@ -164,7 +163,7 @@ private struct SportsCalendarLabel: View {
                 Text(day.weekdaySymbol).font(.brand(.caption, weight: .medium)).foregroundStyle(.secondary)
                 Text("\(day.value)")
                     .font(.brand(.body, weight: selected || today ? .bold : .medium)).monospacedDigit()
-                    .foregroundStyle(selected ? (colorScheme == .dark ? Color.black : .white) : today ? HawkstopColors.laurierPurple : .primary)
+                    .foregroundStyle(selected ? (colorScheme == .dark ? Color.black : .white) : today ? HawkstopColors.accent : .primary)
                     .frame(width: 36, height: 36)
                     .background {
                         if selected { Circle().fill(Color.primary).transition(.scale(scale: 0.5).combined(with: .opacity)) }
