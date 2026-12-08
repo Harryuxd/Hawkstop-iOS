@@ -10,18 +10,20 @@ struct SavedEventsView: View {
     var body: some View {
         let upcoming = store.savedEvents.filter { $0.isUpcoming() }
         let archived = store.archivedSavedEvents
+        let upcomingSections = EventDaySection.group(upcoming)
+        let archivedSections = showingArchive ? Array(EventDaySection.group(archived).reversed()) : []
         List {
             if upcoming.isEmpty {
                 AppEmptyState(title: "Nothing Coming Up", message: "Save events you love and find them here.", icon: .bookmark)
                     .padding(.vertical, 32)
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
             } else {
-                DatedEventList(events: upcoming, open: open)
+                DatedEventList(sections: upcomingSections, open: open)
             }
             if !archived.isEmpty {
                 Section {
                     if showingArchive {
-                        DatedEventList(sections: EventDaySection.group(archived).reversed(), open: open)
+                        DatedEventList(sections: archivedSections, open: open)
                             .opacity(0.7)
                     }
                 } header: {
@@ -42,6 +44,7 @@ struct SavedEventsView: View {
             }
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
+        .dayTitleBar("Saved", days: (upcomingSections + archivedSections).map(\.day))
         .background { PageBackground() }
         .navigationTitle("Saved").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

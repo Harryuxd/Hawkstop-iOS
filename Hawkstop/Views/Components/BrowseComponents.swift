@@ -46,21 +46,24 @@ struct DatedEventList: View {
     }
 }
 
+/// The day header is a row rather than a section header, so a plain list scrolls it away instead of pinning it.
 private struct DatedEventSection: View {
     let section: EventDaySection
     let open: (CampusEvent) -> Void
     var body: some View {
-        Section {
-            ForEach(section.events) { event in
-                EventRow(event: event) { open(event) }
-            }
-        } header: {
-            HStack(spacing: 8) {
-                Text(Calendar.current.isDateInToday(section.day) ? "Today" : section.day.formatted(.dateTime.weekday(.wide))).font(.brand(.subheadline, weight: .bold))
-                Text(Calendar.current.isDate(section.day, equalTo: .now, toGranularity: .year)
-                     ? section.day.formatted(.dateTime.month(.abbreviated).day())
-                     : section.day.formatted(.dateTime.month(.abbreviated).day().year())).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
-            }.textCase(nil).padding(.vertical, 8)
+        HStack(spacing: 8) {
+            Text(Calendar.current.isDateInToday(section.day) ? "Today" : section.day.formatted(.dateTime.weekday(.wide))).font(.brand(.subheadline, weight: .bold))
+            Text(Calendar.current.isDate(section.day, equalTo: .now, toGranularity: .year)
+                 ? section.day.formatted(.dateTime.month(.abbreviated).day())
+                 : section.day.formatted(.dateTime.month(.abbreviated).day().year())).font(.brand(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        .trackedDayHeader(section.day)
+        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
+        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+        ForEach(section.events) { event in
+            EventRow(event: event) { open(event) }
         }
     }
 }

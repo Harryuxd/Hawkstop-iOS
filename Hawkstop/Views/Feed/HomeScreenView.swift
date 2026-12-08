@@ -443,8 +443,10 @@ struct HomeEventListView: View {
     let open: (CampusEvent) -> Void
 
     var body: some View {
-        List { DatedEventList(events: events, open: open) }
+        let sections = EventDaySection.group(events)
+        List { DatedEventList(sections: sections, open: open) }
             .listStyle(.plain).scrollContentBackground(.hidden)
+            .dayTitleBar(title, days: sections.map(\.day))
             .background { PageBackground() }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
