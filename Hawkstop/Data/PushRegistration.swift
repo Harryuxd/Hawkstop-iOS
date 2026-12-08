@@ -6,7 +6,7 @@ import UserNotifications
 @MainActor
 final class PushRegistration {
     static let shared = PushRegistration()
-    private static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/devices")!
+    private static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/devices")!
     static let appKey = "090d9da7fbf8a6fb4b6b8dde4869bae32931a58535b99dfb"
     private static let syncedKey = "pushSyncedFollows"
 

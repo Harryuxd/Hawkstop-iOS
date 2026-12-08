@@ -1,6 +1,9 @@
 import { athletics, type Pusher } from "./athletics";
 import { resolveBucketMatches, type BucketCandidate } from "./bucket";
+import { publicLinkRoute } from "./links";
 import { pexelsCovers } from "./pexels";
+import { pixabayCovers } from "./pixabay";
+import { laurierCovers } from "./laurier";
 import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
 import { interpretQuery } from "./search";
@@ -20,6 +23,7 @@ export interface Env {
   SAVES: D1Database;
   APP_KEY: string;
   PEXELS_API_KEY?: string;
+  PIXABAY_API_KEY?: string;
   GROQ_API_KEY?: string;
   DISCORD_REPORT_WEBHOOK?: string;
   DISCORD_LOCATION_WEBHOOK?: string;
@@ -65,6 +69,8 @@ function eventInputs(raw: unknown, limit: number): EventInput[] {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const link = publicLinkRoute(request);
+    if (link) return link;
     if (url.pathname === "/v1/health") {
       const seen = await env.NOTIFY.get(SEEN_KEY);
       return json({ ok: true, apns: apnsConfigured(env), tracked: seen ? JSON.parse(seen).length : 0 });
@@ -72,6 +78,8 @@ export default {
     if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
 
     if (url.pathname === "/v1/covers/pexels") return pexelsCovers(request, env);
+    if (url.pathname === "/v1/covers/pixabay") return pixabayCovers(request, env);
+    if (url.pathname === "/v1/covers/laurier") return laurierCovers(request);
     if (url.pathname === "/v1/saves" && request.method === "POST") return recordSave(request, env);
     if (url.pathname === "/v1/saves/counts" && request.method === "POST") return saveCounts(request, env);
     if (url.pathname === "/v1/reports" && request.method === "POST") return reportEvent(request, env);

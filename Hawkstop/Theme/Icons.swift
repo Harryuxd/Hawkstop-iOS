@@ -61,6 +61,12 @@ struct FAGlyph: Hashable, Sendable {
         "soccerball": FAGlyph(0xf1e3), "football.fill": FAGlyph(0xf44e), "figure.rugby": FAGlyph(0xf44e),
         "figure.pool.swim": FAGlyph(0xf5c4), "figure.golf": FAGlyph(0xf450), "figure.curling": FAGlyph(0xf7c5),
         "figure.run": FAGlyph(0xf70c), "figure.lacrosse": FAGlyph(0xf70c), "tennis.racket": FAGlyph(0xf45d),
+        "magnifyingglass": FAGlyph(0xf002), "photo": FAGlyph(0xf03e), "paintbrush.fill": FAGlyph(0xf1fc),
+        "tree.fill": FAGlyph(0xf1bb), "snowflake": FAGlyph(0xf2dc), "heart.fill": FAGlyph(0xf004),
+        "leaf.fill": FAGlyph(0xf06c), "sun.max.fill": FAGlyph(0xf185), "moon.stars.fill": FAGlyph(0xf186),
+        "music.note": FAGlyph(0xf001), "fork.knife": FAGlyph(0xf2e7), "gamecontroller.fill": FAGlyph(0xf11b),
+        "paintpalette.fill": FAGlyph(0xf53f), "wand.and.stars": FAGlyph(0xf0d0), "person.3.fill": FAGlyph(0xf0c0),
+        "bird.fill": FAGlyph(0xf520), "gift.fill": FAGlyph(0xf06b), "party.popper": FAGlyph(0xf79f),
     ]
 
     /// The glyph as a template image, for menus, pickers and swipe actions, which only draw an `Image`.

@@ -7,7 +7,7 @@ final class EventSaveCounts {
     /// An event shows the trending badge once this many students have saved it.
     static let trendingThreshold = 3
 
-    private static let base = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/saves")!
+    private static let base = URL(string: "https://api.wluhawkstop.ca/v1/saves")!
     private static let deviceKey = "saveCountDeviceID"
     private static let backfillKey = "saveCountBackfilledV2"
     private static let batchSize = 200

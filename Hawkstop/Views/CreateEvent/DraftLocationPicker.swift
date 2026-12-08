@@ -240,7 +240,7 @@ struct DraftLocationPicker: View {
 /// The webhook lives only on the worker, so it can't be pulled out of the app binary.
 @MainActor
 enum LocationReporter {
-    private static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/location-reports")!
+    private static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/location-reports")!
 
     static func send(name: String, campus: String, address: String, details: String) async throws {
         var request = URLRequest(url: endpoint)

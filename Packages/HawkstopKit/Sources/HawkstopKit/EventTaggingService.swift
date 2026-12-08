@@ -14,7 +14,7 @@ public struct ResolvedEventTags: Codable, Sendable, Hashable {
 /// caches the result so every device shares the work. Athletics and locally created events are tagged on-device
 /// and should not be sent here.
 public enum EventTaggingService {
-    public static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/tags/resolve")!
+    public static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/tags/resolve")!
 
     public static func resolve(_ events: [CampusEvent], appKey: String, session: URLSession = .shared) async throws -> [String: ResolvedEventTags] {
         guard !events.isEmpty else { return [:] }

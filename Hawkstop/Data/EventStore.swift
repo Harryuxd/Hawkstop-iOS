@@ -574,6 +574,11 @@ final class EventStore {
 
     var savedEvents: [CampusEvent] { events.filter { savedIDs.contains($0.id) } }
 
+    /// Any loaded event on any campus, or the stored copy of a saved one.
+    func event(id: String) -> CampusEvent? {
+        allEvents.first { $0.id == id } ?? savedSnapshots[id]
+    }
+
     /// Saved events that have ended, newest first, across every campus. Falls back to the stored copy
     /// once an event drops out of the live feed.
     var archivedSavedEvents: [CampusEvent] {

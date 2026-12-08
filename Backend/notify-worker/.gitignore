@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 *.p8
 worker-configuration.d.ts
+public/covers/laurier/

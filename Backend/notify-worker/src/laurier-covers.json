@@ -1,0 +1,971 @@
+{
+ "albums": [
+  {
+   "id": "waterloo",
+   "title": "Waterloo"
+  },
+  {
+   "id": "brantford",
+   "title": "Brantford"
+  },
+  {
+   "id": "milton",
+   "title": "Milton"
+  },
+  {
+   "id": "student-life",
+   "title": "Student Life"
+  },
+  {
+   "id": "learning",
+   "title": "Learning"
+  }
+ ],
+ "photos": [
+  {
+   "id": 54307869312,
+   "album": "waterloo",
+   "title": "Aerial of Ansley Alumni field on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54309173130,
+   "album": "waterloo",
+   "title": "Aerial of walkways next to library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54309171900,
+   "album": "waterloo",
+   "title": "Aerial of Waterloo campus in the fall"
+  },
+  {
+   "id": 54309171790,
+   "album": "waterloo",
+   "title": "Centre for cold regions and water science on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308979219,
+   "album": "waterloo",
+   "title": "Exterior of fred nichols campus centre and quad on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54308993328,
+   "album": "waterloo",
+   "title": "Exterior of fred nichols campus centre on the Waterloo campus in the summer 2"
+  },
+  {
+   "id": 54309173260,
+   "album": "waterloo",
+   "title": "Exterior of fred nichols campus centre on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994614420,
+   "album": "waterloo",
+   "title": "Exterior of fred nichols campus centre on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54308745166,
+   "album": "waterloo",
+   "title": "Exterior of science building on the Waterloo campus in the fall 2"
+  },
+  {
+   "id": 54308744731,
+   "album": "waterloo",
+   "title": "Exterior of science building on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308743016,
+   "album": "waterloo",
+   "title": "Exterior of the indigenous student centre on the Waterloo campus in the summer 2"
+  },
+  {
+   "id": 54307866722,
+   "album": "waterloo",
+   "title": "Exterior of the indigenous student centre on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54308993743,
+   "album": "waterloo",
+   "title": "Exterior of the Lazaridis school of business and economics on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994574369,
+   "album": "waterloo",
+   "title": "Exterior of the Lazaridis school of business and economics on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54309171015,
+   "album": "waterloo",
+   "title": "Exterior of the library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308978164,
+   "album": "waterloo",
+   "title": "Exterior of the Savvas Chamberlain music building in the summer"
+  },
+  {
+   "id": 54308993713,
+   "album": "waterloo",
+   "title": "Exterior of walkway beside library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308743086,
+   "album": "waterloo",
+   "title": "Exterior of walkway beside the library on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994493263,
+   "album": "waterloo",
+   "title": "Football field on the Waterloo campus in the fall"
+  },
+  {
+   "id": 55223329972,
+   "album": "waterloo",
+   "title": "Group of students studying in the science atrium on the Waterloo campus"
+  },
+  {
+   "id": 54308990843,
+   "album": "waterloo",
+   "title": "Interior of Lazaridis hall atrium"
+  },
+  {
+   "id": 54307867162,
+   "album": "waterloo",
+   "title": "Interior of the atrium in the science building on the Waterloo campus"
+  },
+  {
+   "id": 54308977394,
+   "album": "waterloo",
+   "title": "Interior of the reception hall of the Savvas Chamberlain music building on the Waterloo campus"
+  },
+  {
+   "id": 54994312451,
+   "album": "waterloo",
+   "title": "Laurier sign and transit hub at the intersection of king st and university ave on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54994613960,
+   "album": "waterloo",
+   "title": "Laurier sign at the intersection of king st and university ave on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54994493358,
+   "album": "waterloo",
+   "title": "Laurier sign at the main entrance of the Waterloo campus in the winter"
+  },
+  {
+   "id": 54307865977,
+   "album": "waterloo",
+   "title": "Laurier sign at university and king next to public transit hub in the summer"
+  },
+  {
+   "id": 55223330172,
+   "album": "waterloo",
+   "title": "Laurier students in the quad on the Waterloo campus in the winter"
+  },
+  {
+   "id": 55223330152,
+   "album": "waterloo",
+   "title": "Laurier students studying in the concourse on the Waterloo campus in the winter"
+  },
+  {
+   "id": 55224476924,
+   "album": "waterloo",
+   "title": "Laurier students walking outside the library on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54308742466,
+   "album": "waterloo",
+   "title": "Main entrance and exterior of the Savvas Chamberlain music building on the Waterloo campus"
+  },
+  {
+   "id": 54309169790,
+   "album": "waterloo",
+   "title": "Signage outside of library on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54307866322,
+   "album": "waterloo",
+   "title": "Signage outside of science building on the Waterloo campus in the summer"
+  },
+  {
+   "id": 55224232801,
+   "album": "waterloo",
+   "title": "Students on their way to class on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54325911216,
+   "album": "brantford",
+   "title": "Aerial view of one market on the Laurier Brantford campus in the summer"
+  },
+  {
+   "id": 54307879207,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the summer 2"
+  },
+  {
+   "id": 54308755681,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the summer 3"
+  },
+  {
+   "id": 54309003938,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the summer"
+  },
+  {
+   "id": 54993405837,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the winter 1"
+  },
+  {
+   "id": 54994287316,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the winter 2"
+  },
+  {
+   "id": 54994549139,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the winter 3"
+  },
+  {
+   "id": 54994469063,
+   "album": "brantford",
+   "title": "Carnegie building on the Brantford campus in the winter 4"
+  },
+  {
+   "id": 54309003988,
+   "album": "brantford",
+   "title": "Close up of the Laurier Brantford sign on the research and academic centre"
+  },
+  {
+   "id": 54309003478,
+   "album": "brantford",
+   "title": "Exterior of Laurier Brantford YMCA in summer"
+  },
+  {
+   "id": 54994589435,
+   "album": "brantford",
+   "title": "Exterior of Laurier Brantford YMCA in the fall"
+  },
+  {
+   "id": 55224397433,
+   "album": "brantford",
+   "title": "Group of students studying in the belmont on the Brantford campus"
+  },
+  {
+   "id": 54994468793,
+   "album": "brantford",
+   "title": "Laurier Brantford YMCA in the winter"
+  },
+  {
+   "id": 54994468333,
+   "album": "brantford",
+   "title": "One market on the Brantford campus in the winter"
+  },
+  {
+   "id": 54325009717,
+   "album": "brantford",
+   "title": "One market on the Laurier Brantford campus in the summerjpg"
+  },
+  {
+   "id": 54309181905,
+   "album": "brantford",
+   "title": "Research and academic centre on the Brantford campus in the summer 2"
+  },
+  {
+   "id": 54309003188,
+   "album": "brantford",
+   "title": "Research and academic centre on the Brantford campus in the summer"
+  },
+  {
+   "id": 54994286416,
+   "album": "brantford",
+   "title": "Research and academic centre on the Brantford campus in the winter 1"
+  },
+  {
+   "id": 54994468438,
+   "album": "brantford",
+   "title": "Research and academic centre on the Brantford campus in the winter 2"
+  },
+  {
+   "id": 54994548419,
+   "album": "brantford",
+   "title": "Sc johnson building on the Brantford campus in the winter"
+  },
+  {
+   "id": 55224397623,
+   "album": "brantford",
+   "title": "Students in victoria park on the Brantford campus in the winter"
+  },
+  {
+   "id": 55224397308,
+   "album": "brantford",
+   "title": "Students outside the Carnegie building on the Brantford campus in the winter"
+  },
+  {
+   "id": 55224232876,
+   "album": "brantford",
+   "title": "Students walking by the forever Golden mural on the Brantford campus"
+  },
+  {
+   "id": 55224637760,
+   "album": "brantford",
+   "title": "Students walking outside the Laurier Brantford YMCA"
+  },
+  {
+   "id": 54307878237,
+   "album": "brantford",
+   "title": "Twilight exterior of Laurier Brantford YMCA in the summer"
+  },
+  {
+   "id": 54307871707,
+   "album": "milton",
+   "title": "Exterior of the Milton academic centre during the summer"
+  },
+  {
+   "id": 54993424782,
+   "album": "milton",
+   "title": "Exterior of the Milton campus in the winter 1"
+  },
+  {
+   "id": 54994487898,
+   "album": "milton",
+   "title": "Exterior of the Milton campus in the winter 2"
+  },
+  {
+   "id": 54993424337,
+   "album": "milton",
+   "title": "Exterior of the Milton campus in the winter 3"
+  },
+  {
+   "id": 54308983654,
+   "album": "milton",
+   "title": "Laurier Milton exterior with snow during the winter"
+  },
+  {
+   "id": 54994487798,
+   "album": "milton",
+   "title": "Laurier professor during lecture on the Milton campus"
+  },
+  {
+   "id": 54308748481,
+   "album": "milton",
+   "title": "Laurier students catching the bus in Milton steps away from campus"
+  },
+  {
+   "id": 54994608450,
+   "album": "milton",
+   "title": "Laurier students outside the Milton campus in the fall 2"
+  },
+  {
+   "id": 54994608520,
+   "album": "milton",
+   "title": "Laurier students outside the Milton campus in the fall 3"
+  },
+  {
+   "id": 54993424022,
+   "album": "milton",
+   "title": "Laurier students outside the Milton campus in the fall"
+  },
+  {
+   "id": 54308982639,
+   "album": "milton",
+   "title": "Laurier students outside the Milton campus in the summer 2"
+  },
+  {
+   "id": 54309175850,
+   "album": "milton",
+   "title": "Laurier students outside the Milton campus in the summer"
+  },
+  {
+   "id": 54994487293,
+   "album": "milton",
+   "title": "Laurier students participate in a class in the lecture hall on the Milton campus 2"
+  },
+  {
+   "id": 54994567904,
+   "album": "milton",
+   "title": "Laurier students participate in a class in the lecture hall on the Milton campus 3"
+  },
+  {
+   "id": 54994487153,
+   "album": "milton",
+   "title": "Laurier students participate in a class in the lecture hall on the Milton campus"
+  },
+  {
+   "id": 54994305906,
+   "album": "milton",
+   "title": "Laurier students participate in class in the computer lab on the Milton campus"
+  },
+  {
+   "id": 54994607400,
+   "album": "milton",
+   "title": "Laurier students participate in in class activity on the Milton campus 2"
+  },
+  {
+   "id": 54994607475,
+   "album": "milton",
+   "title": "Laurier students participate in in class activity on the Milton campus"
+  },
+  {
+   "id": 54994606855,
+   "album": "milton",
+   "title": "Laurier students socialize and grab a bite to eat on the Milton campus"
+  },
+  {
+   "id": 54309175905,
+   "album": "milton",
+   "title": "Laurier students socialize and study at the Milton academic centre"
+  },
+  {
+   "id": 54308997243,
+   "album": "milton",
+   "title": "Laurier students socialize in the Milton cafe space"
+  },
+  {
+   "id": 54308982879,
+   "album": "milton",
+   "title": "Laurier students socializing in downtown Milton 2"
+  },
+  {
+   "id": 54308748071,
+   "album": "milton",
+   "title": "Laurier students socializing in downtown Milton 3"
+  },
+  {
+   "id": 54309175510,
+   "album": "milton",
+   "title": "Laurier students socializing in downtown Milton"
+  },
+  {
+   "id": 54993423357,
+   "album": "milton",
+   "title": "Laurier students study and socialize on the Milton campus"
+  },
+  {
+   "id": 54307871522,
+   "album": "milton",
+   "title": "Laurier students study at the Milton mill pond"
+  },
+  {
+   "id": 54994305006,
+   "album": "milton",
+   "title": "Laurier students study on the Milton campus 1"
+  },
+  {
+   "id": 54994606935,
+   "album": "milton",
+   "title": "Laurier students study on the Milton campus 2"
+  },
+  {
+   "id": 54307872132,
+   "album": "milton",
+   "title": "Laurier students studying in the Milton academic centre"
+  },
+  {
+   "id": 54308747716,
+   "album": "milton",
+   "title": "Laurier students walking by mural in Milton"
+  },
+  {
+   "id": 55224477739,
+   "album": "milton",
+   "title": "Students studying on the Milton campus in the winter"
+  },
+  {
+   "id": 54309165820,
+   "album": "student-life",
+   "title": "Laurier music students participate in percussion group performance in the Savvas Chamberlain music building"
+  },
+  {
+   "id": 54309165615,
+   "album": "student-life",
+   "title": "Laurier music students perform in the atrium of the Savvas Chamberlain music building"
+  },
+  {
+   "id": 54308972844,
+   "album": "student-life",
+   "title": "Laurier music students socialize near the second floor practice rooms of the Savvas Chamberlain music building"
+  },
+  {
+   "id": 54307861542,
+   "album": "student-life",
+   "title": "Laurier music students walk past mural carrying instrument cases in the Savvas Chamberlain music building"
+  },
+  {
+   "id": 54994502113,
+   "album": "student-life",
+   "title": "Laurier student studies outside on the Brantford campus in the fall"
+  },
+  {
+   "id": 54309165040,
+   "album": "student-life",
+   "title": "Laurier student studies outside the library in the summer"
+  },
+  {
+   "id": 54308973149,
+   "album": "student-life",
+   "title": "Laurier student studies outside the research and academic centre on the Brantford campus in the fall 2"
+  },
+  {
+   "id": 54309165745,
+   "album": "student-life",
+   "title": "Laurier student studies outside the research and academic centre on the Brantford campus in the falljpg"
+  },
+  {
+   "id": 54308737396,
+   "album": "student-life",
+   "title": "Laurier student studying outside the research and academic centre on the Brantford campus"
+  },
+  {
+   "id": 54309163970,
+   "album": "student-life",
+   "title": "Laurier students in front of the research and academic centre on the Brantford campus in the winter"
+  },
+  {
+   "id": 54307860622,
+   "album": "student-life",
+   "title": "Laurier students in the quad on the Waterloo campus in the summer 2"
+  },
+  {
+   "id": 54308737351,
+   "album": "student-life",
+   "title": "Laurier students in the quad on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994320846,
+   "album": "student-life",
+   "title": "Laurier students on the stairs of Carnegie on the Brantford campus in the fall"
+  },
+  {
+   "id": 54993437577,
+   "album": "student-life",
+   "title": "Laurier students outside one market on the Brantford campus in the fall"
+  },
+  {
+   "id": 54308984478,
+   "album": "student-life",
+   "title": "Laurier students practice guitar in the atrium of the Savvas Chamberlain music building"
+  },
+  {
+   "id": 54994581889,
+   "album": "student-life",
+   "title": "Laurier students socialize in the quad on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308971529,
+   "album": "student-life",
+   "title": "Laurier students socialize in the quad on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994501183,
+   "album": "student-life",
+   "title": "Laurier students socialize on the Brantford campus in the fall"
+  },
+  {
+   "id": 54308985998,
+   "album": "student-life",
+   "title": "Laurier students socialize on the lawn of the Waterloo campus in the fall 2"
+  },
+  {
+   "id": 54309164645,
+   "album": "student-life",
+   "title": "Laurier students socialize on the lawn of the Waterloo campus in the fall"
+  },
+  {
+   "id": 54994501403,
+   "album": "student-life",
+   "title": "Laurier students socialize on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308970994,
+   "album": "student-life",
+   "title": "Laurier students socialize outside the Savvas Chamberlain music building on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994581384,
+   "album": "student-life",
+   "title": "Laurier students study and socialize on the lawn next to the library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308984363,
+   "album": "student-life",
+   "title": "Laurier students study in the Hawks Nest in the Laurier Brantford YMCA 2"
+  },
+  {
+   "id": 54309163310,
+   "album": "student-life",
+   "title": "Laurier students study in the Hawks Nest in the Laurier Brantford YMCA"
+  },
+  {
+   "id": 54307859292,
+   "album": "student-life",
+   "title": "Laurier students study in the science atrium on the Waterloo campus"
+  },
+  {
+   "id": 54308983998,
+   "album": "student-life",
+   "title": "Laurier students study in the science building on the Waterloo campus"
+  },
+  {
+   "id": 54308984173,
+   "album": "student-life",
+   "title": "Laurier students study on the second floor of the research and academic centre on the Brantford campus 2"
+  },
+  {
+   "id": 54308735541,
+   "album": "student-life",
+   "title": "Laurier students study on the second floor of the research and academic centre on the Brantford campus"
+  },
+  {
+   "id": 54308735866,
+   "album": "student-life",
+   "title": "Laurier students study outside the library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54309163185,
+   "album": "student-life",
+   "title": "Laurier students study outside the research and academic centre on the Brantford campus in the fall"
+  },
+  {
+   "id": 54993436957,
+   "album": "student-life",
+   "title": "Laurier students study together in the quad on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54994581324,
+   "album": "student-life",
+   "title": "Laurier students study together in the solarium on the Waterloo campus"
+  },
+  {
+   "id": 54994621665,
+   "album": "student-life",
+   "title": "Laurier students studying outside the dr alvin woods building on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54994319226,
+   "album": "student-life",
+   "title": "Laurier students take a selfie on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54309165850,
+   "album": "student-life",
+   "title": "Laurier students take selfie on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54993436377,
+   "album": "student-life",
+   "title": "Laurier students walk in victoria park on the Brantford campus in the fall"
+  },
+  {
+   "id": 54307858927,
+   "album": "student-life",
+   "title": "Laurier students walk in victoria park outside of Carnegie hall on the Brantford campus in the winter"
+  },
+  {
+   "id": 54308735276,
+   "album": "student-life",
+   "title": "Laurier students walk outside Carnegie hall on the Brantford campus in the fall"
+  },
+  {
+   "id": 54308970009,
+   "album": "student-life",
+   "title": "Laurier students walk outside of the research and academic centre in the winter"
+  },
+  {
+   "id": 54308970464,
+   "album": "student-life",
+   "title": "Laurier students walk outside of the research and academic centre on the Brantford campus in the fall"
+  },
+  {
+   "id": 54307858352,
+   "album": "student-life",
+   "title": "Laurier students walk outside the fred nichols campus centre on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308983128,
+   "album": "student-life",
+   "title": "Laurier students walk outside the fred nichols campus centre on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54308983058,
+   "album": "student-life",
+   "title": "Laurier students walk outside the fred nichols campus centre on the Waterloo campus in the winter"
+  },
+  {
+   "id": 54308982908,
+   "album": "student-life",
+   "title": "Laurier students walk outside the Laurier Brantford YMCA in the fall"
+  },
+  {
+   "id": 54309161590,
+   "album": "student-life",
+   "title": "Laurier students walk outside the Laurier Brantford YMCA in the summer"
+  },
+  {
+   "id": 54994580804,
+   "album": "student-life",
+   "title": "Laurier students walk outside the music building on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308735376,
+   "album": "student-life",
+   "title": "Laurier students walk outside the research and academic centre on the Brantford campus in the fall 2"
+  },
+  {
+   "id": 54308733731,
+   "album": "student-life",
+   "title": "Laurier students walk past the Carnegie hall on the Brantford campus"
+  },
+  {
+   "id": 54308982293,
+   "album": "student-life",
+   "title": "Laurier students walk past the Lazaridis school of business and economics on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54309161490,
+   "album": "student-life",
+   "title": "Laurier students walk past the library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54308733646,
+   "album": "student-life",
+   "title": "Laurier students walk past the library on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54307856867,
+   "album": "student-life",
+   "title": "Laurier students walk past the main sign on the Waterloo campus in the summer"
+  },
+  {
+   "id": 54994620680,
+   "album": "student-life",
+   "title": "Laurier students walking outside the fred nichols campus centre on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54994318731,
+   "album": "student-life",
+   "title": "Laurier students walking outside the library on the Waterloo campus in the fall"
+  },
+  {
+   "id": 54994499648,
+   "album": "student-life",
+   "title": "Laurier students walking outside the research and academic center on the Brantford campus in the fall"
+  },
+  {
+   "id": 54994318571,
+   "album": "student-life",
+   "title": "Laurier students walking outside the research and academic centre on the Brantford campus in the fall 1"
+  },
+  {
+   "id": 54994499553,
+   "album": "student-life",
+   "title": "Students walking outside the Laurier Brantford YMCA in the fall"
+  },
+  {
+   "id": 54308729006,
+   "album": "learning",
+   "title": "Health sciences student participating in hands on lab on the Brantford campus"
+  },
+  {
+   "id": 54308728696,
+   "album": "learning",
+   "title": "Health sciences student studying on the Brantford campus"
+  },
+  {
+   "id": 54994561514,
+   "album": "learning",
+   "title": "Laurier Brantford students participate in a lab 1"
+  },
+  {
+   "id": 54994561354,
+   "album": "learning",
+   "title": "Laurier Brantford students participate in a lab 2"
+  },
+  {
+   "id": 54308976888,
+   "album": "learning",
+   "title": "Laurier business student engaged in lecture at the Lazaridis school of business and economics 2"
+  },
+  {
+   "id": 54308977048,
+   "album": "learning",
+   "title": "Laurier business student engaged in lecture at the Lazaridis school of business and economics"
+  },
+  {
+   "id": 54307851727,
+   "album": "learning",
+   "title": "Laurier business students give presentation in the Lazaridis building on the Waterloo campus"
+  },
+  {
+   "id": 54308728261,
+   "album": "learning",
+   "title": "Laurier chemistry student participating in lab on the Waterloo campus 2"
+  },
+  {
+   "id": 54307851902,
+   "album": "learning",
+   "title": "Laurier chemistry student participating in lab on the Waterloo campus"
+  },
+  {
+   "id": 54308727536,
+   "album": "learning",
+   "title": "Laurier co op student during placement at a workplace"
+  },
+  {
+   "id": 54309154915,
+   "album": "learning",
+   "title": "Laurier co op student participates in workplace meeting"
+  },
+  {
+   "id": 54309154930,
+   "album": "learning",
+   "title": "Laurier co op student receives mentorship from employer"
+  },
+  {
+   "id": 54309154775,
+   "album": "learning",
+   "title": "Laurier co op students and Alumni participate in meeting at a workplace"
+  },
+  {
+   "id": 54308962479,
+   "album": "learning",
+   "title": "Laurier co op students during placement at a workplace"
+  },
+  {
+   "id": 54307851117,
+   "album": "learning",
+   "title": "Laurier co op students during their internship"
+  },
+  {
+   "id": 54309154670,
+   "album": "learning",
+   "title": "Laurier co op students socializing during internship"
+  },
+  {
+   "id": 54994481003,
+   "album": "learning",
+   "title": "Laurier criminology students participating in a lab"
+  },
+  {
+   "id": 54309154445,
+   "album": "learning",
+   "title": "Laurier faculty member coaching vocalist student on the Waterloo campus"
+  },
+  {
+   "id": 54308975573,
+   "album": "learning",
+   "title": "Laurier faculty member sits in on student presentations on the Brantford campus"
+  },
+  {
+   "id": 54308962144,
+   "album": "learning",
+   "title": "Laurier kinesiology students examine skeleton in class on the Waterloo campus"
+  },
+  {
+   "id": 54308975443,
+   "album": "learning",
+   "title": "Laurier kinesiology students participate in lab on the Waterloo campus"
+  },
+  {
+   "id": 54994561869,
+   "album": "learning",
+   "title": "Laurier Milton student works on a white board in a study room"
+  },
+  {
+   "id": 54994300896,
+   "album": "learning",
+   "title": "Laurier Milton students collaborate on a project in the computer lab"
+  },
+  {
+   "id": 54307852357,
+   "album": "learning",
+   "title": "Laurier music faculty member provides violin lesson to student"
+  },
+  {
+   "id": 54308961894,
+   "album": "learning",
+   "title": "Laurier music student practices violin on the Waterloo campus"
+  },
+  {
+   "id": 54308961679,
+   "album": "learning",
+   "title": "Laurier music student receives conducting coaching on the Waterloo campus"
+  },
+  {
+   "id": 54308726771,
+   "album": "learning",
+   "title": "Laurier music students participate in percussion workshop on the Waterloo campus 2"
+  },
+  {
+   "id": 54308961649,
+   "album": "learning",
+   "title": "Laurier music students participate in percussion workshop on the Waterloo campus"
+  },
+  {
+   "id": 54308961424,
+   "album": "learning",
+   "title": "Laurier science student conducting research on the Waterloo campus"
+  },
+  {
+   "id": 54308961404,
+   "album": "learning",
+   "title": "Laurier science student engages in research on the Waterloo campus"
+  },
+  {
+   "id": 54308976883,
+   "album": "learning",
+   "title": "Laurier science student examines plants in an incubator on the Waterloo campus"
+  },
+  {
+   "id": 54308726286,
+   "album": "learning",
+   "title": "Laurier science student receives mentorship from faculty member on the Waterloo campus"
+  },
+  {
+   "id": 54308974408,
+   "album": "learning",
+   "title": "Laurier science students conducting research on the Waterloo campus"
+  },
+  {
+   "id": 54308961124,
+   "album": "learning",
+   "title": "Laurier science students engaging in research on the Waterloo campus"
+  },
+  {
+   "id": 54308726256,
+   "album": "learning",
+   "title": "Laurier students collaborating in class on the Waterloo campus"
+  },
+  {
+   "id": 54307849417,
+   "album": "learning",
+   "title": "Laurier students work on group project on the Waterloo campus"
+  },
+  {
+   "id": 54309153150,
+   "album": "learning",
+   "title": "Laurier students work on group projects in class on the Waterloo campus"
+  },
+  {
+   "id": 54307849002,
+   "album": "learning",
+   "title": "Laurier students working in class on the Waterloo campus"
+  },
+  {
+   "id": 54308974318,
+   "album": "learning",
+   "title": "Science faculty member helps science student with chemistry lab on the Waterloo campus"
+  },
+  {
+   "id": 54307849377,
+   "album": "learning",
+   "title": "Science faculty member helps science students with chemistry lab on the Waterloo campus"
+  },
+  {
+   "id": 54307848882,
+   "album": "learning",
+   "title": "User experience design student uses 3D printer on the Brantford campus"
+  }
+ ]
+}

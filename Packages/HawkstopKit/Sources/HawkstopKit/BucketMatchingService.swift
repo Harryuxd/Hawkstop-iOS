@@ -13,7 +13,7 @@ public struct BucketMatchCandidate: Sendable, Hashable {
 /// Posts bucket-list items and upcoming events to the Hawkstop worker, which uses Groq to find the items that
 /// attending each event would accomplish, and caches the result so every device shares the work.
 public enum BucketMatchingService {
-    public static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/bucket/match")!
+    public static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/bucket/match")!
 
     /// The text the worker matches on. It leads with the location, since items like "Try a Wilf's trivia night" only
     /// count at that place. Athletics listings carry little prose, so their summary is built from the fixture.

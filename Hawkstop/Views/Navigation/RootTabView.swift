@@ -63,11 +63,21 @@ private struct CurvedTabPage: ViewModifier {
 struct RootTabView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isShowingSplash) private var isShowingSplash
     @Environment(VenueMapStore.self) private var maps
     @State private var tab: AppTab = Self.launchTab
     @State private var selectedEvent: CampusEvent?
     @State private var streakStore = StreakStore.shared
     @State private var showingStreakCelebration = false
+    /// Earned while something else was on screen; shown once it closes.
+    @State private var celebrationQueued = false
+    @AppStorage("pointsIntroSeen") private var pointsIntroSeen = false
+    @State private var showingPointsIntro = false
+    /// Set when a shared link closes the explainer, so it comes back later instead of counting as seen.
+    @State private var pointsIntroDeferred = false
+    @State private var openedLink: EventShareLink?
+    /// The splash has gone and Home has settled. State rather than the environment value, so waiting tasks read it live.
+    @State private var launchSettled = false
     /// Bumped to rebuild a tab's stack at its root when it's re-tapped with pages pushed.
     @State private var stackIDs: [AppTab: Int] = [:]
     /// Bumped to scroll a tab's root screen to the top when it's re-tapped at its root.
@@ -116,8 +126,32 @@ struct RootTabView: View {
             await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
             let check = streakStore.checkDailyLogin()
             if check.awarded {
-                showingStreakCelebration = true
+                celebrationQueued = true
+                presentNextSheet()
             }
+        }
+        .task(id: isShowingSplash) {
+            guard !isShowingSplash else { return }
+            // A beat after the splash fades, so the explainer lands on Home rather than with the transition.
+            try? await Task.sleep(for: .seconds(0.6))
+            launchSettled = true
+            presentNextSheet()
+        }
+        .task(id: openedLink) {
+            guard let link = openedLink else { return }
+            await open(link)
+            guard !Task.isCancelled else { return }
+            openedLink = nil
+            presentNextSheet()
+        }
+        .onOpenURL { url in
+            if let link = EventShareLink(url: url) { openedLink = link }
+        }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL, let link = EventShareLink(url: url) { openedLink = link }
+        }
+        .onChange(of: selectedEvent == nil) { _, closed in
+            if closed { presentNextSheet() }
         }
         #if DEBUG
         .task {
@@ -140,13 +174,20 @@ struct RootTabView: View {
                     await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
                     let check = streakStore.checkDailyLogin()
                     if check.awarded {
-                        showingStreakCelebration = true
+                        celebrationQueued = true
+                        presentNextSheet()
                     }
                 }
             }
         }
-        .sheet(isPresented: $showingStreakCelebration) {
+        .sheet(isPresented: $showingStreakCelebration, onDismiss: presentNextSheet) {
             StreakCelebrationSheet()
+        }
+        .sheet(isPresented: $showingPointsIntro, onDismiss: {
+            if pointsIntroDeferred { pointsIntroDeferred = false } else { pointsIntroSeen = true }
+            presentNextSheet()
+        }) {
+            PointsExplainerSheet()
         }
         .appToast()
         .eventDetailSheet(item: $selectedEvent)
@@ -195,6 +236,49 @@ struct RootTabView: View {
         .background(Color.black.ignoresSafeArea())
     }
 
+    /// One root sheet at a time, never over the splash or an open event: the points explainer first, then today's streak.
+    private func presentNextSheet() {
+        guard launchSettled, selectedEvent == nil, openedLink == nil, !showingPointsIntro, !showingStreakCelebration else { return }
+        if !pointsIntroSeen {
+            showingPointsIntro = true
+        } else if celebrationQueued {
+            celebrationQueued = false
+            showingStreakCelebration = true
+        }
+    }
+
+    /// Opens a shared event once the splash is gone, waiting for a feed refresh when the event isn't loaded yet.
+    private func open(_ link: EventShareLink) async {
+        if showingPointsIntro {
+            pointsIntroDeferred = true
+            showingPointsIntro = false
+        }
+        showingStreakCelebration = false
+        let resolve = { store.event(id: link.eventID) }
+        var event = resolve()
+        if event == nil {
+            var polls = 0
+            while store.isRefreshing, polls < 80, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                polls += 1
+            }
+            event = resolve()
+        }
+        if event == nil, !Task.isCancelled {
+            await store.refresh(for: link.startDate ?? .now)
+            event = resolve()
+        }
+        // A cover presents only once the splash and any closing sheet are gone.
+        while !launchSettled, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        if let event {
+            selectedEvent = event
+        } else {
+            store.showToast("This event is no longer listed", symbol: "calendar.badge.exclamationmark")
+        }
+    }
+
     /// Like the system tab bar: pops a pushed tab back to its root, or scrolls its root screen to the top.
     private func reselect(_ item: AppTab) {
         if roots.showing[item] == stackIDs[item, default: 0] {
@@ -215,6 +299,7 @@ struct RootTabView: View {
 extension EnvironmentValues {
     /// Changes when the current tab is re-tapped while its root screen is showing.
     @Entry var tabReselection = 0
+    @Entry var isShowingSplash = false
 }
 
 extension View {

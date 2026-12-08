@@ -134,7 +134,7 @@ public struct AthleticsPost: Codable, Hashable, Sendable, Identifiable {
 
 /// Reads and writes staff game-day posts on the Hawkstop worker. Writes carry the staff code in `X-Athletics-Code`.
 public enum AthleticsPostsService {
-    public static let base = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/athletics/")!
+    public static let base = URL(string: "https://api.wluhawkstop.ca/v1/athletics/")!
 
     public enum Failure: Error, Equatable {
         case wrongCode, notConfigured, tooManyAttempts, notFound, rejected(String), server(Int)

@@ -6,6 +6,17 @@
 	<array>
 		<string>ca.hawkstop.ios.refresh</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ca.hawkstop.wlu.events</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hawkstop</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIAppFonts</key>

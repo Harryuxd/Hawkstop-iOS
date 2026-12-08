@@ -14,7 +14,7 @@ public struct SearchInterpretation: Sendable, Hashable, Codable {
 /// Asks the Hawkstop worker to interpret a search phrase with Groq. Results are cached on the worker, so a
 /// phrase any student has searched before returns without a model call.
 public enum EventSearchService {
-    public static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/search/interpret")!
+    public static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/search/interpret")!
 
     public static func interpret(_ phrase: String, appKey: String, session: URLSession = .shared) async throws -> SearchInterpretation {
         var request = URLRequest(url: endpoint, timeoutInterval: 8)

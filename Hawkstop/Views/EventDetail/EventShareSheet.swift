@@ -11,17 +11,16 @@ private enum ShareDestination: String, Identifiable {
 
 struct EventShareSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(EventStore.self) private var store
     @State private var destination: ShareDestination?
     @State private var copied = false
     @State private var fetchedPoster: UIImage?
     let event: CampusEvent
 
-    private var url: URL? { event.source?.url ?? event.ticketURL }
+    private var url: URL { EventShareLink(event: event).url }
     private var poster: UIImage? { fetchedPoster ?? (event.remotePosterURL == nil && event.calendarBranch != .athletics ? event.source.flatMap { $0.posterAsset.hasPrefix("branch-") ? nil : UIImage(named: $0.posterAsset) } : nil) }
     private var shareText: String {
-        var text = "\(event.title)\n\(event.startDate.formatted(date: .abbreviated, time: .shortened))\n\(event.buildingName), \(event.organizer.campus)"
-        if let url { text += "\n\(url.absoluteString)" }
-        return text
+        "\(event.title)\n\(event.startDate.formatted(date: .abbreviated, time: .shortened))\n\(event.buildingName), \(event.organizer.campus)\n\(url.absoluteString)"
     }
 
     var body: some View {
@@ -59,13 +58,14 @@ struct EventShareSheet: View {
         .sheet(item: $destination) { target in
             switch target {
             case .messages:
-                EventMessageComposer(text: shareText, poster: poster)
+                EventMessageComposer(text: shareText, poster: poster, sent: awardShare)
             case .poster:
-                NativeEventShareSheet(items: poster.map { [$0] } ?? [shareText])
+                NativeEventShareSheet(items: poster.map { [$0] } ?? [shareText], shared: awardShare)
             case .more:
-                NativeEventShareSheet(items: activityItems)
+                NativeEventShareSheet(items: activityItems, shared: awardShare)
             }
         }
+        .appToast()
         .sensoryFeedback(.success, trigger: copied) { _, newValue in newValue }
         .task(id: event.remotePosterURL) {
             guard let url = event.remotePosterURL else { return }
@@ -87,7 +87,7 @@ struct EventShareSheet: View {
         VStack(spacing: 20) {
             HStack {
                 Button { dismiss() } label: {
-                    FASymbol("xmark").font(.brand(.headline)).frame(width: 28, height: 32)
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 28, height: 32)
                 }.hawkstopGlassButton(shape: .circle).accessibilityLabel("Close share preview")
                 Spacer()
             }
@@ -109,10 +109,10 @@ struct EventShareSheet: View {
             }.disabled(poster == nil)
                 .accessibilityHint("Choose Instagram from poster sharing options")
             shareAction(copied ? "Copied" : "Copy URL", symbol: copied ? "checkmark" : "link", color: nil) {
-                guard let url else { return }
                 UIPasteboard.general.url = url
                 copied = true
-            }.disabled(url == nil)
+                awardShare()
+            }
             shareAction("More…", symbol: "square.and.arrow.up", color: nil) {
                 destination = .more
             }
@@ -142,14 +142,18 @@ struct EventShareSheet: View {
     }
 
     private var activityItems: [Any] {
-        var items: [Any] = []
-        if let url {
-            items.append(EventLinkShareItem(title: event.title, url: url, poster: poster))
-        } else {
-            items.append(shareText)
-        }
+        var items: [Any] = [EventLinkShareItem(title: event.title, url: url, poster: poster)]
         if let poster { items.append(poster) }
         return items
+    }
+
+    /// Paid once the share went out, or for Copy URL and WhatsApp, once the link left the app; neither reports back.
+    /// User-created and past events don't pay, so points can't be farmed from drafts or old listings.
+    private func awardShare() {
+        guard event.authoredDetails == nil, event.isUpcoming() else { return }
+        if case .claimed(let amount) = StreakStore.shared.awardEventShare(eventID: event.id, title: event.title) {
+            store.showToast("+\(amount) Hawk Points for sharing", symbol: "checkmark.circle.fill")
+        }
     }
 
     private func openWhatsApp() {
@@ -157,15 +161,24 @@ struct EventShareSheet: View {
         components?.queryItems = [URLQueryItem(name: "text", value: shareText)]
         guard let destinationURL = components?.url else { destination = .more; return }
         UIApplication.shared.open(destinationURL) { success in
-            if !success { destination = .more }
+            if success { awardShare() } else { destination = .more }
         }
     }
 }
 
 private struct NativeEventShareSheet: UIViewControllerRepresentable {
     let items: [Any]
+    let shared: () -> Void
+    /// Activities that keep the event to yourself rather than sending it to anyone.
+    private static let privateActivities: Set<UIActivity.ActivityType> = [.saveToCameraRoll, .addToReadingList, .print, .assignToContact]
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { activity, completed, _, _ in
+            guard completed, !(activity.map(Self.privateActivities.contains) ?? false) else { return }
+            Task { @MainActor in shared() }
+        }
+        return controller
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) { }
 }
@@ -196,6 +209,7 @@ private struct EventMessageComposer: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
     let text: String
     let poster: UIImage?
+    let sent: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
     func makeUIViewController(context: Context) -> MFMessageComposeViewController {
@@ -213,6 +227,7 @@ private struct EventMessageComposer: UIViewControllerRepresentable {
         let parent: EventMessageComposer
         init(parent: EventMessageComposer) { self.parent = parent }
         func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
+            if result == .sent { parent.sent() }
             parent.dismiss()
         }
     }

@@ -15,7 +15,7 @@ enum EventReportReason: String, CaseIterable, Identifiable {
 /// The webhook lives only on the worker, so it can't be pulled out of the app binary.
 @MainActor
 enum EventReporter {
-    private static let endpoint = URL(string: "https://hawkstop-notify.harryuxd.workers.dev/v1/reports")!
+    private static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/reports")!
 
     static func send(event: CampusEvent, reason: EventReportReason, details: String) async throws {
         var request = URLRequest(url: endpoint)

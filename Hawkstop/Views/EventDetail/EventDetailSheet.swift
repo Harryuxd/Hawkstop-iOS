@@ -343,7 +343,7 @@ struct EventDetailSheet: View {
 
     private func hostRow(_ host: EventHost) -> some View {
         let following = store.followedIDs.contains(host.id)
-        return HStack(spacing: 10) {
+        return HStack(spacing: 8) {
             Button {
                 withAnimation(.snappy) { selectedHost = host.organizer }
             } label: {
@@ -358,23 +358,14 @@ struct EventDetailSheet: View {
                         }
                     }.frame(width: 26, height: 26)
                         .organizerLogoCrop(for: event.isCollaboration || event.source == nil ? nil : event)
-                    HStack(alignment: .top, spacing: 4) {
-                        Text(host.organizer.name)
-                            .font(.openSans(.subheadline, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.85))
-                            .multilineTextAlignment(.leading)
-                            .layoutPriority(1)
-                        // A hidden line of the name's font gives the chevron the first line's exact height to centre in.
-                        Text("A").font(.openSans(.subheadline, weight: .medium)).hidden()
-                            .overlay {
-                                FASymbol("chevron.right")
-                                    .font(.openSans(.caption2))
-                                    .foregroundStyle(.white.opacity(0.4))
-                                    .fixedSize()
-                            }
-                            .fixedSize()
-                    }
-                    .layoutPriority(1)
+                    // Inline, so a wrapped name carries the chevron at the end of its last line. A plain space, not a
+                    // no-break one: iOS won't leave one word alone on the last line, so gluing the chevron to the final
+                    // word pulls the word before it down too, while a lone chevron is never stranded on a line.
+                    Text("\(host.organizer.name) \(Text(Image(faSymbol: "chevron.right", pointSize: 10).renderingMode(.template)).foregroundStyle(.white.opacity(0.4)))")
+                        .font(.openSans(.subheadline, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .multilineTextAlignment(.leading)
+                        .layoutPriority(1)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)

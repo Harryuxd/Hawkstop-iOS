@@ -11,6 +11,9 @@ struct CreateEventView: View {
     @State private var saving = false
     @State private var saved = false
     @State private var loadedDraft = false
+    /// The cover we picked automatically; once the creator chooses their own, the IDs differ and we stop reshuffling.
+    @State private var autoCoverID: String?
+    @State private var pickingCover = false
     @FocusState private var focusedField: String?
     let editing: Bool
     let onSaved: (CampusEvent) -> Void
@@ -36,7 +39,9 @@ struct CreateEventView: View {
                         }.font(.brand(.subheadline, weight: .semibold)).padding(12).background(.white.opacity(0.12), in: Capsule()).frame(maxWidth: .infinity)
                     }
                     Button { panel = .cover } label: {
-                        DraftCover(draft: draft).frame(width: 250, height: 250).clipShape(RoundedRectangle(cornerRadius: 24))
+                        DraftCover(draft: draft).frame(width: 250, height: 250)
+                            .overlay { if pickingCover && autoCoverID == nil { SkeletonBlock(cornerRadius: 0) } }
+                            .clipShape(RoundedRectangle(cornerRadius: 24))
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: "photo.badge.plus").font(.title2).padding(15).background(.regularMaterial, in: Circle()).padding(12)
                             }
@@ -170,6 +175,8 @@ struct CreateEventView: View {
             .onChange(of: draft) { _, _ in if restoredDraft == nil { persistDraft() } }
             .onDisappear { if !saved && restoredDraft == nil { persistDraft() } }
             .preferredColorScheme(.dark)
+            .task { await EventCoverPicker.prefetch() }
+            .task(id: draft.campuses) { await shuffleLaurierCover() }
             .font(.brand(.body))
             .foregroundStyle(.white)
         }
@@ -313,7 +320,10 @@ struct CreateEventView: View {
 
     @ViewBuilder private func panelView(_ panel: Panel) -> some View {
         switch panel {
-        case .cover: EventCoverPicker(draft: $draft)
+        case .cover:
+            // The create flow is forced dark; the picker follows the system appearance instead.
+            EventCoverPicker(draft: $draft)
+                .environment(\.colorScheme, EventCoverPicker.systemColorScheme)
         case .description: RichDescriptionEditor(title: "Event Description", text: $draft.description)
         case .bring: RichDescriptionEditor(title: "Other Items to Bring", text: $draft.whatToBring)
         case .location: DraftLocationPicker(draft: $draft)
@@ -359,6 +369,18 @@ struct CreateEventView: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
         }
     }
+    private func shuffleLaurierCover() async {
+        let untouched = draft.posterFilename == nil && draft.templateID == EventDraft().templateID
+        guard !editing, untouched || (autoCoverID != nil && draft.templateID == autoCoverID) else { return }
+        pickingCover = true
+        defer { pickingCover = false }
+        guard let cover = await EventCoverPicker.randomLaurierCover(campuses: draft.campuses), !Task.isCancelled else { return }
+        draft.posterFilename = cover.filename
+        draft.templateID = cover.templateID
+        draft.pexelsPhoto = nil
+        autoCoverID = cover.templateID
+    }
+
     private func persistDraft() {
         guard !saved else { return }
         do { try CreatedEventsStorage.write(draft, name: editing ? "edit-event-draft.json" : "event-draft.json") }

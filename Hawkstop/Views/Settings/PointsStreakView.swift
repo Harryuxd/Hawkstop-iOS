@@ -71,6 +71,7 @@ public struct PointsStreakView: View {
     @State private var store = StreakStore.shared
     @State private var offersStore = StudentOffersStore.shared
     @State private var showingCelebrationSheet = false
+    @State private var showingEarnGuide = false
     @State private var selectedReward: RewardCatalogItem?
     @State private var activeTab: RewardsTab = .redeem
     @State private var selectedSource: PointSourceFilter = .all
@@ -106,6 +107,7 @@ public struct PointsStreakView: View {
                 streakCount: store.currentStreak
             )
         }
+        .sheet(isPresented: $showingEarnGuide) { PointsExplainerSheet() }
         .alert(item: $selectedReward) { item in
             let remaining = max(0, item.pointsCost - store.totalPoints)
             if remaining > 0 {
@@ -334,27 +336,38 @@ public struct PointsStreakView: View {
 
     private var earnMoreBanner: some View {
         let remainingClaims = max(0, StreakStore.dailyEventClaimLimit - store.eventClaimsToday)
-        return HStack(spacing: 12) {
-            Image(systemName: "lightbulb")
-                .font(.system(size: 26, weight: .medium))
-                .foregroundStyle(HawkstopColors.sheetPurple)
-                .frame(width: 40, height: 40)
-                .accessibilityHidden(true)
+        let remainingShares = max(0, StreakStore.dailyEventShareLimit - store.eventSharesToday)
+        let remainingPoints = remainingClaims * StreakStore.eventClaimPoints + remainingShares * StreakStore.eventSharePoints
+        return Button { showingEarnGuide = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(HawkstopColors.sheetPurple)
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(remainingClaims > 0 ? "Earn up to +\(remainingClaims * StreakStore.eventClaimPoints) pts today" : "Daily event claims maxed out")
-                    .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(PointsPalette.ink)
-                Text("Claim +\(StreakStore.eventClaimPoints) pts on event details (\(store.eventClaimsToday)/\(StreakStore.dailyEventClaimLimit) today) or complete Bucket List items.")
-                    .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
-                    .foregroundStyle(PointsPalette.meta)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(remainingPoints > 0 ? "Earn up to +\(remainingPoints) pts today" : "Daily event points maxed out")
+                        .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                        .foregroundStyle(PointsPalette.ink)
+                    Text("Claim (\(store.eventClaimsToday)/\(StreakStore.dailyEventClaimLimit)) or share (\(store.eventSharesToday)/\(StreakStore.dailyEventShareLimit)) events today for +\(StreakStore.eventClaimPoints) pts each, or complete Bucket List items.")
+                        .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                        .foregroundStyle(PointsPalette.meta)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 0)
+
+                FAIcon(.chevronRight, size: 13, color: PointsPalette.meta)
+                    .accessibilityHidden(true)
             }
-
-            Spacer(minLength: 0)
+            .padding(14)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PointsPalette.stroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .padding(14)
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PointsPalette.stroke, lineWidth: 1))
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows every way to earn Hawk Points")
         .padding(.horizontal, 20)
     }
 
@@ -511,7 +524,7 @@ public struct PointsStreakView: View {
         switch selectedSource {
         case .all: store.history
         case .streak: store.history.filter { $0.sourceType == .dailyStreak || $0.sourceType == .welcomeBonus }
-        case .events: store.history.filter { $0.sourceType == .eventView || $0.sourceType == .eventCheckin }
+        case .events: store.history.filter { $0.sourceType == .eventView || $0.sourceType == .eventCheckin || $0.sourceType == .eventShare }
         case .bucket: store.history.filter { $0.sourceType == .bucketList }
         }
     }
@@ -639,6 +652,7 @@ public struct PointsStreakView: View {
         case .eventCheckin, .eventView: HawkstopColors.sheetPurple
         case .welcomeBonus: HawkstopColors.violet
         case .dailyGame: HawkstopColors.laurierGold
+        case .eventShare: HawkstopColors.skyBlue
         }
     }
 }

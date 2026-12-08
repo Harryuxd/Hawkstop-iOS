@@ -9,6 +9,7 @@ public enum PointSourceType: String, Codable, Sendable {
     case eventView = "Event View"
     case welcomeBonus = "Welcome Bonus"
     case dailyGame = "Hawkle"
+    case eventShare = "Event Share"
 
     public var icon: String {
         switch self {
@@ -18,6 +19,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventView: "eye.fill"
         case .welcomeBonus: "sparkles"
         case .dailyGame: "square.grid.3x3.fill"
+        case .eventShare: "square.and.arrow.up"
         }
     }
 
@@ -29,6 +31,7 @@ public enum PointSourceType: String, Codable, Sendable {
         case .eventView: Color(hex: 0xE87722)
         case .welcomeBonus: Color(hex: 0x10B981)
         case .dailyGame: Color(hex: 0x4B1B9C)
+        case .eventShare: Color(hex: 0x00A3E0)
         }
     }
 }
@@ -75,6 +78,8 @@ public struct StreakDataPayload: Codable {
     public var claimedEventIDs: [String]?
     /// Bucket experience ID → points paid into the total. Optional for older files.
     public var bucketAwards: [Int: Int]?
+    /// Optional so streak files saved before share awards existed still decode.
+    public var sharedEventIDs: [String]?
 }
 
 @MainActor @Observable
@@ -89,10 +94,14 @@ public final class StreakStore {
     public private(set) var claimedEventIDs: Set<String> = []
     /// Points paid into `totalPoints` for each completed bucket experience, so totals stay in sync with the Bucket tab.
     public private(set) var bucketAwards: [Int: Int] = [:]
+    public private(set) var sharedEventIDs: Set<String> = []
 
     /// 30 points per event, at most 5 events a day (150 points).
     public static let eventClaimPoints = 30
     public static let dailyEventClaimLimit = 5
+    /// 30 points per event shared, once per event, at most 5 events a day.
+    public static let eventSharePoints = 30
+    public static let dailyEventShareLimit = 5
 
     /// Transient state to trigger the Duolingo-style celebration sheet
     public var pendingCelebration: (points: Int, streak: Int)? = nil
@@ -229,6 +238,29 @@ public final class StreakStore {
         return .claimed(points)
     }
 
+    // MARK: - Event Shares
+
+    /// Number of events whose share paid points today, in Toronto time.
+    public var eventSharesToday: Int {
+        let cal = Self.torontoCalendar
+        return history.filter { $0.sourceType == .eventShare && cal.isDateInToday($0.date) }.count
+    }
+
+    public func hasShareAward(eventID: String) -> Bool { sharedEventIDs.contains(eventID) }
+
+    @discardableResult
+    public func awardEventShare(eventID: String, title: String) -> EventClaimResult {
+        guard !sharedEventIDs.contains(eventID) else { return .alreadyClaimed }
+        guard eventSharesToday < Self.dailyEventShareLimit else { return .dailyLimitReached }
+
+        let points = Self.eventSharePoints
+        totalPoints += points
+        history.insert(PointTransaction(date: Date(), amount: points, title: "Shared: \(title)", sourceType: .eventShare), at: 0)
+        sharedEventIDs.insert(eventID)
+        saveData()
+        return .claimed(points)
+    }
+
     // MARK: - Bucket List
 
     /// Pays in points for newly completed experiences and takes back points for un-completed ones,
@@ -276,7 +308,8 @@ public final class StreakStore {
                 lastLoginDate: lastLoginDate,
                 history: history,
                 claimedEventIDs: Array(claimedEventIDs),
-                bucketAwards: bucketAwards
+                bucketAwards: bucketAwards,
+                sharedEventIDs: Array(sharedEventIDs)
             )
             let data = try JSONEncoder().encode(payload)
             try data.write(to: storageURL, options: .atomic)
@@ -300,6 +333,7 @@ public final class StreakStore {
         self.history = payload.history
         self.claimedEventIDs = Set(payload.claimedEventIDs ?? [])
         self.bucketAwards = payload.bucketAwards ?? [:]
+        self.sharedEventIDs = Set(payload.sharedEventIDs ?? [])
     }
 
     /// Seeds realistic starter streak and history so the user immediately sees a functional ledger

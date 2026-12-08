@@ -2,11 +2,18 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hawkstop-notify",
   "main": "src/index.ts",
+  // Laurier cover photos; built by scripts/build-laurier-covers.py and not committed.
+  "assets": { "directory": "./public" },
+  "account_id": "a48a3bc9ad3b297a0194363007468673",
   "compatibility_date": "2026-11-01",
-  "workers_dev": true,
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "api.wluhawkstop.ca", "custom_domain": true },
+    { "pattern": "wluhawkstop.ca", "custom_domain": true }
+  ],
   "triggers": { "crons": ["*/15 * * * *"] },
-  "kv_namespaces": [{ "binding": "NOTIFY", "id": "42df0e570c694c6a8f7f510f1cfed6ed" }],
-  "d1_databases": [{ "binding": "SAVES", "database_name": "hawkstop-saves", "database_id": "223a3a62-6061-4439-8bc4-4af339c16715" }],
+  "kv_namespaces": [{ "binding": "NOTIFY", "id": "46a9e829721841b2b33672f89afbf89e" }],
+  "d1_databases": [{ "binding": "SAVES", "database_name": "hawkstop-saves", "database_id": "8c3e047a-489b-4f29-bc54-fb157ec00230" }],
   "vars": { "APNS_TOPIC": "ca.hawkstop.wlu", "APNS_TEAM_ID": "JCYY9VGSY4" },
   "observability": { "enabled": true }
 }

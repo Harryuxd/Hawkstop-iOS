@@ -38,6 +38,7 @@ struct HawkstopApp: App {
                 }
             }
                 .font(.brand(.body))
+                .environment(\.isShowingSplash, showingSplash)
                 .preferredColorScheme(showingSplash ? .dark : AppAppearance(rawValue: appearance)?.colorScheme)
                 .environment(store)
                 .environment(maps)
