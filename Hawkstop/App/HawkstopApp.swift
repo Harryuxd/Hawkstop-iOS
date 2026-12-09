@@ -11,6 +11,8 @@ struct HawkstopApp: App {
     @State private var maps = VenueMapStore()
     @State private var usports = USportsStore()
     @State private var showingSplash = true
+    /// Set as the splash starts to leave, so Home settles in underneath it rather than appearing after.
+    @State private var revealingHome = false
     @Environment(\.scenePhase) private var scenePhase
     nonisolated static let refreshTaskID = "ca.hawkstop.ios.refresh"
 
@@ -31,14 +33,23 @@ struct HawkstopApp: App {
         WindowGroup {
             ZStack {
                 RootTabView()
+                    // Home eases up from slightly smaller as the splash lifts off it.
+                    .scaleEffect(revealingHome || UIAccessibility.isReduceMotionEnabled ? 1 : 0.96)
                 if showingSplash {
-                    SplashView { showingSplash = false }
-                        .transition(.opacity)
-                        .zIndex(1)
+                    SplashView {
+                        withAnimation(.smooth(duration: 0.55)) { revealingHome = true }
+                    } onFinished: {
+                        showingSplash = false
+                    }
+                    .zIndex(1)
                 }
             }
                 .font(.brand(.body))
-                .preferredColorScheme(showingSplash ? .dark : AppAppearance(rawValue: appearance)?.colorScheme)
+                // Home is drawn in the person's own appearance from the start. Forcing dark here during the splash
+                // left a dark Home showing through the fade before it snapped back to light.
+                .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
+                // The splash is always purple, so the status bar stays out of its way rather than flipping colour.
+                .statusBarHidden(showingSplash)
                 .environment(store)
                 .environment(maps)
                 .environment(usports)
