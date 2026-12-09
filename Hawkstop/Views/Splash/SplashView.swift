@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Launch splash: Laurier purple, the golden hawk, then a short credit lockup.
 struct SplashView: View {
+    /// Called as the splash starts to leave, so the app can bring Home in underneath it.
+    var onLeaving: () -> Void = {}
     var onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,6 +16,7 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             HawkstopColors.laurierPurple.ignoresSafeArea()
+                .opacity(leaving ? 0 : 1)
             if Self.showsSnowfall(), !reduceMotion {
                 LottieView(animation: .named("Snowfall"))
                     .playing(loopMode: .loop)
@@ -21,18 +24,26 @@ struct SplashView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                    .opacity(leaving ? 0 : 1)
             }
+            // The hawk lifts toward the viewer and fades as Home comes up behind it.
             mark
+                .scaleEffect(leaving && !reduceMotion ? 1.25 : 1)
+                .blur(radius: leaving && !reduceMotion ? 8 : 0)
+                .opacity(leaving ? 0 : 1)
             credits
+                .offset(y: leaving && !reduceMotion ? 24 : 0)
+                .opacity(leaving ? 0 : 1)
         }
-        .opacity(leaving ? 0 : 1)
         .contentShape(Rectangle())
         .onTapGesture { skip() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hawkstop. Made by alumni Harry Fatukasi and Brett White, and student Timmy Fatukasi.")
         .accessibilityAddTraits(.isStaticText)
         .accessibilityAction(named: "Skip") { skip() }
-        .preferredColorScheme(.dark)
+        // Its colours are fixed; this only keeps system pieces inside it dark without changing the app's appearance.
+        .environment(\.colorScheme, .dark)
+        .allowsHitTesting(!leaving)
         .task { await play() }
     }
 
@@ -145,8 +156,14 @@ struct SplashView: View {
     private func dismiss() async {
         guard !leaving else { return }
         didFinish = true
-        withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.38)) { leaving = true }
-        try? await Task.sleep(for: .milliseconds(reduceMotion ? 160 : 400))
+        onLeaving()
+        if reduceMotion {
+            withAnimation(.easeOut(duration: 0.2)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(220))
+        } else {
+            withAnimation(.smooth(duration: 0.55)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(560))
+        }
         onFinished()
     }
 }
