@@ -121,30 +121,44 @@ struct OutlinedCategoryChip: View {
                 .foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
         }
         .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 8)
-        .overlay(RoundedRectangle(cornerRadius: compact ? 8 : 14).stroke(HawkstopColors.cardStroke, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: compact ? 8 : 14).strokeBorder(HawkstopColors.cardStroke, lineWidth: 1))
     }
 }
 
-/// Native list row, including Save/Share reveal actions and a common category chip.
+/// Native list row matching `OrganizerEventRow` (71pt rounded poster, title, time · place meta, host),
+/// while keeping the paid-only price badge, event tags, and Save/Share swipe actions.
 public struct EventRow: View {
     @Environment(EventStore.self) private var store
     @State private var sharing = false
     let event: CampusEvent
     let horizontalInset: CGFloat
     let swipeActionsEnabled: Bool
+    let scrollsTags: Bool
     let open: () -> Void
 
-    public init(event: CampusEvent, horizontalInset: CGFloat = 20, swipeActionsEnabled: Bool = true, open: @escaping () -> Void) {
-        self.event = event; self.horizontalInset = horizontalInset; self.swipeActionsEnabled = swipeActionsEnabled; self.open = open
+    public init(event: CampusEvent, horizontalInset: CGFloat = 20, swipeActionsEnabled: Bool = true, scrollsTags: Bool = true, open: @escaping () -> Void) {
+        self.event = event
+        self.horizontalInset = horizontalInset
+        self.swipeActionsEnabled = swipeActionsEnabled
+        self.scrollsTags = scrollsTags
+        self.open = open
     }
     private var isSaved: Bool { store.savedIDs.contains(event.id) }
     private var timeText: String {
-        if event.isAllDay || event.isTimeTBA {
-            return event.startDate.formatted(.dateTime.month(.abbreviated).day()) + (event.isAllDay ? ", All day" : ", Time TBA")
+        if Calendar.current.isDateInToday(event.startDate) {
+            if event.isAllDay { return "Today, All day" }
+            if event.isTimeTBA { return "Today, Time TBA" }
+            return "Today, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
         }
-        if Calendar.current.isDateInToday(event.startDate) { return "Today, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing }
-        if Calendar.current.isDateInTomorrow(event.startDate) { return "Tomorrow, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing }
-        return event.startDate.formatted(.dateTime.month(.abbreviated).day().hour().minute()).brandSpacing
+        if Calendar.current.isDateInTomorrow(event.startDate) {
+            if event.isAllDay { return "Tomorrow, All day" }
+            if event.isTimeTBA { return "Tomorrow, Time TBA" }
+            return "Tomorrow, " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
+        }
+        let day = event.startDate.formatted(.dateTime.month(.abbreviated).day())
+        if event.isAllDay { return day + ", All day" }
+        if event.isTimeTBA { return day + ", Time TBA" }
+        return day + ", " + event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
     }
     public var body: some View {
         if swipeActionsEnabled {
@@ -161,33 +175,69 @@ public struct EventRow: View {
     }
     private var row: some View {
         Button(action: open) {
-            HStack(alignment: .top, spacing: 13) {
-                EventRowPoster(event: event).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 5) {
-                        if event.source != nil { HostLogos(event: event, size: 14) }
-                        Text(event.hostSummary).font(.openSans(size: 13, weight: .bold)).foregroundStyle(HomeEventCard.accent(for: event.organizer.id)).lineLimit(1)
-                        Spacer(minLength: 4)
-                        if !event.priceLabel.isEmpty {
-                            Text(event.priceLabel).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
+            HStack(alignment: .top, spacing: 12) {
+                EventPoster(event: event)
+                    .frame(width: 71, height: 71)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(event.title)
+                            .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                            .foregroundStyle(HawkstopColors.textPrimary)
+                            .lineLimit(scrollsTags ? 2 : 1)
+                            .multilineTextAlignment(.leading)
+                        if let price = event.paidPriceLabel {
+                            Spacer(minLength: 4)
+                            Text(price)
+                                .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                                .lineLimit(1)
                                 .foregroundStyle(HawkstopColors.textSecondary)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(HawkstopColors.cardStroke, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(HawkstopColors.cardStroke, lineWidth: 1))
                         }
                     }
-                    Text(event.title).font(.openSans(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
-                        .lineLimit(2).multilineTextAlignment(.leading)
-                    HStack(spacing: 5) {
-                        FAIcon(.clock, size: 13, color: HawkstopColors.textSecondary).frame(width: 16)
-                        Text(timeText).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
-                    }.foregroundStyle(HawkstopColors.textSecondary)
-                    HStack(spacing: 5) {
-                        FAOutlinePin(size: 13, color: HawkstopColors.textSecondary)
-                        Text(event.shortPlace).font(.openSans(size: 13, weight: .bold)).lineLimit(1)
-                    }.foregroundStyle(HawkstopColors.textSecondary)
-                    EventTagRow(tags: event.displayTags)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }.frame(maxWidth: .infinity, minHeight: 95, alignment: .topLeading).contentShape(Rectangle())
+                    HStack(spacing: 3.5) {
+                        FAIcon(.calendar, size: 11, color: HawkstopColors.textSecondary).frame(width: 12, height: 12)
+                        Text(timeText).layoutPriority(1)
+                        TrendingSavesMeta(eventID: event.id)
+                        if !event.shortPlace.isEmpty {
+                            Text("·")
+                            Image(systemName: "location.fill").font(.system(size: 9))
+                            Text(event.shortPlace)
+                        }
+                    }
+                    .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+                    .foregroundStyle(HawkstopColors.textSecondary)
+                    .lineLimit(1)
+                    HStack(spacing: 4) {
+                        HostLogos(event: event, size: 16)
+                        Text(event.hostSummary)
+                            .font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(HawkstopColors.textSecondary)
+                    if !event.displayTags.isEmpty {
+                        if scrollsTags {
+                            EventTagRow(tags: event.displayTags)
+                                .padding(.top, 2)
+                        } else {
+                            FittingTagRowLayout(spacing: 5) {
+                                ForEach(event.displayTags.prefix(4), id: \.self) {
+                                    EventTagChip(tag: $0).clipped()
+                                }
+                            }
+                            .padding(.top, 2)
+                            .accessibilityElement().accessibilityLabel("Tags: " + event.displayTags.joined(separator: ", "))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .compositingGroup()
+            .opacity(event.isUpcoming() ? 1 : 0.45)
         }
         .buttonStyle(.plain)
         .listRowSeparator(.visible, edges: .bottom)
@@ -195,7 +245,6 @@ public struct EventRow: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 10, leading: horizontalInset, bottom: 10, trailing: horizontalInset))
-
     }
 }
 
@@ -358,6 +407,16 @@ struct HostLogos: View {
 
 extension CampusEvent {
     var usesAthleticsShield: Bool { calendarBranch == .athletics }
+
+    /// Non-nil only when the event has a paid price, since most campus events are free.
+    var paidPriceLabel: String? {
+        let trimmed = priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        if lower.isEmpty || lower.contains("free") || lower == "$0" || lower == "$0.00" {
+            return nil
+        }
+        return trimmed
+    }
 }
 
 extension View {

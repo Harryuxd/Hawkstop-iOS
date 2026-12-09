@@ -129,6 +129,7 @@ struct EventTagList: View {
             HStack(spacing: 8) {
                 ForEach(tags, id: \.self) { DetailTagChip(tag: $0).fixedSize() }
             }
+            .padding(.vertical, 2)
         }
         .edgeToEdgeRow(inset: 24)
         .accessibilityLabel("Event tags")
@@ -156,7 +157,9 @@ struct EventTagRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 5) {
                 ForEach(tags, id: \.self) { EventTagChip(tag: $0).fixedSize() }
-            }.padding(.vertical, 1)
+            }
+            .padding(.vertical, 2)
+            .padding(.horizontal, 1)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityLabel("Event tags")
@@ -173,7 +176,51 @@ struct EventTagChip: View {
                 FAIcon(EventTag(rawValue: tag)?.faIcon ?? .icons, size: 11, color: HawkstopColors.violet)
                 Text(tag).font(.openSans(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(HawkstopColors.cardStroke, lineWidth: 1))
+        }
+    }
+}
+
+/// Places one row of tag chips at their full natural height without slicing a chip mid-border at the trailing edge.
+struct FittingTagRowLayout: Layout {
+    var spacing: CGFloat = 5
+    var minPartialWidth: CGFloat = 76
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        let naturalWidth = subviews.enumerated().reduce(CGFloat(0)) { partial, item in
+            partial + (item.offset > 0 ? spacing : 0) + item.element.sizeThatFits(.unspecified).width
+        }
+        return CGSize(width: proposal.width ?? naturalWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (index, subview) in subviews.enumerated() {
+            let ideal = subview.sizeThatFits(.unspecified)
+            let remaining = bounds.maxX - x
+            if index == 0 || ideal.width <= remaining {
+                let width = min(ideal.width, max(0, remaining))
+                subview.place(
+                    at: CGPoint(x: x, y: bounds.minY),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: width, height: ideal.height)
+                )
+                x += width + spacing
+            } else if remaining >= minPartialWidth {
+                subview.place(
+                    at: CGPoint(x: x, y: bounds.minY),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: remaining, height: ideal.height)
+                )
+                x = bounds.maxX + spacing
+            } else {
+                subview.place(
+                    at: CGPoint(x: bounds.maxX, y: bounds.minY),
+                    anchor: .topLeading,
+                    proposal: .zero
+                )
+            }
         }
     }
 }

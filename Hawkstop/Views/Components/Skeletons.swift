@@ -52,13 +52,12 @@ struct SkeletonLine: View {
 struct EventRowSkeleton: View {
     var horizontalInset: CGFloat = 20
     var body: some View {
-        HStack(alignment: .top, spacing: 13) {
-            SkeletonBlock(cornerRadius: 11).frame(width: 95, height: 95)
-            VStack(alignment: .leading, spacing: 9) {
-                SkeletonLine(width: 120, height: 9)
+        HStack(alignment: .top, spacing: 12) {
+            SkeletonBlock(cornerRadius: 24).frame(width: 71, height: 71)
+            VStack(alignment: .leading, spacing: 8) {
                 SkeletonLine(height: 13)
-                SkeletonLine(width: 140, height: 9)
-                SkeletonLine(width: 170, height: 9)
+                SkeletonLine(width: 160, height: 10)
+                SkeletonLine(width: 110, height: 10)
                 HStack(spacing: 5) { SkeletonBlock(cornerRadius: 8).frame(width: 84, height: 20); SkeletonBlock(cornerRadius: 8).frame(width: 64, height: 20) }
             }.padding(.top, 2)
         }
@@ -95,7 +94,7 @@ struct DiscoverGridSkeleton: View {
                 }
             }.padding(.vertical, 4)
         }
-        .scrollDisabled(true).frame(height: 440)
+        .scrollDisabled(true).frame(height: 436)
         .accessibilityElement().accessibilityLabel("Loading events")
     }
 }

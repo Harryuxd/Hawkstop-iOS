@@ -12,14 +12,14 @@ struct DiscoverEventGrid: View {
                 LazyHGrid(rows: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), alignment: .top, spacing: 24) {
                     ForEach(events) { event in
                         VStack(spacing: 10) {
-                            EventRow(event: event, horizontalInset: 0, swipeActionsEnabled: false) { open(event) }
+                            EventRow(event: event, horizontalInset: 0, swipeActionsEnabled: false, scrollsTags: false) { open(event) }
                             Divider().overlay(HawkstopColors.divider)
                         }.frame(width: 330, alignment: .topLeading)
                     }
                 }.padding(.vertical, 4)
             }
             .edgeToEdgeRow()
-            .frame(height: 440)
+            .frame(height: 436)
         }
     }
 }
@@ -108,9 +108,9 @@ struct CampusBranchSection: View {
                 NavigationLink { CategoryClubDetailView(type: .branch(branch), open: open) } label: {
                     HStack(spacing: 14) {
                         CampusBranchMark(branch: branch, size: 66, square: true)
-                        VStack(alignment: .leading, spacing: 5) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(branch.title).font(.openSans(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
-                            Text(branch.summary).font(.openSans(size: 15)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
+                            Text(branch.summary).font(.openSans(size: 13, relativeTo: .footnote)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         FASymbol("chevron.right").font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
                     }.contentShape(Rectangle())

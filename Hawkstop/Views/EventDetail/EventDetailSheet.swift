@@ -205,7 +205,7 @@ struct EventDetailSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Similar events").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHGrid(rows: Array(repeating: GridItem(.fixed(96), spacing: 16), count: min(3, similarEvents.count)), spacing: 20) {
+                LazyHGrid(rows: Array(repeating: GridItem(.fixed(110), spacing: 16, alignment: .top), count: min(3, similarEvents.count)), alignment: .top, spacing: 20) {
                     ForEach(similarEvents) { similar in
                         OrganizerEventRow(event: similar, showsTags: true) { withAnimation(.snappy) { similarEvent = similar } }
                             .containerRelativeFrame(.horizontal) { width, _ in similarEvents.count > 3 ? width - 72 : width - 48 }

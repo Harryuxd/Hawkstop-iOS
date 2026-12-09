@@ -777,10 +777,21 @@ struct OrganizerEventRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(event.title)
-                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
-                        .foregroundStyle(HawkstopColors.textPrimary)
-                        .lineLimit(showsTags ? 1 : 2).multilineTextAlignment(.leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(event.title)
+                            .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                            .foregroundStyle(HawkstopColors.textPrimary)
+                            .lineLimit(showsTags ? 1 : 2).multilineTextAlignment(.leading)
+                        if let price = event.paidPriceLabel {
+                            Spacer(minLength: 4)
+                            Text(price)
+                                .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                                .lineLimit(1)
+                                .foregroundStyle(HawkstopColors.textSecondary)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(HawkstopColors.cardStroke, lineWidth: 1))
+                        }
+                    }
                     HStack(spacing: 3.5) {
                         FAIcon(.calendar, size: 11, color: HawkstopColors.textSecondary).frame(width: 12, height: 12)
                         Text(timeText).layoutPriority(1)
@@ -798,14 +809,11 @@ struct OrganizerEventRow: View {
                     }
                     .foregroundStyle(HawkstopColors.textSecondary)
                     if showsTags && !event.displayTags.isEmpty {
-                        Color.clear.frame(height: 24)
-                        .overlay(alignment: .leading) {
-                            HStack(spacing: 5) {
-                                ForEach(event.displayTags.prefix(4), id: \.self) { DetailTagChip(tag: $0, compact: true).fixedSize() }
+                        FittingTagRowLayout(spacing: 5) {
+                            ForEach(event.displayTags.prefix(4), id: \.self) {
+                                DetailTagChip(tag: $0, compact: true).clipped()
                             }
                         }
-                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-                                             startPoint: .leading, endPoint: .trailing))
                         .padding(.top, 2)
                         .accessibilityElement().accessibilityLabel("Tags: " + event.displayTags.joined(separator: ", "))
                     }

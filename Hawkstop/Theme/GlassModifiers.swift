@@ -111,7 +111,7 @@ extension View {
             ),
             in: RoundedRectangle(cornerRadius: cornerRadius)
         )
-        .overlay(RoundedRectangle(cornerRadius: cornerRadius).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 }
 
