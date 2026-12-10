@@ -347,13 +347,12 @@ public struct PointsStreakView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(remainingPoints > 0 ? "Earn up to +\(remainingPoints) pts today" : "Daily event points maxed out")
+                    Text("How to earn points")
                         .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
                         .foregroundStyle(PointsPalette.ink)
-                    Text("Claim (\(store.eventClaimsToday)/\(StreakStore.dailyEventClaimLimit)) or share (\(store.eventSharesToday)/\(StreakStore.dailyEventShareLimit)) events today for +\(StreakStore.eventClaimPoints) pts each, or complete Bucket List items.")
+                    Text(remainingPoints > 0 ? "+\(remainingPoints) pts left to earn today" : "Today's event points are maxed out")
                         .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
                         .foregroundStyle(PointsPalette.meta)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
 
