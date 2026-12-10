@@ -255,16 +255,16 @@ public struct HomeScreenView: View {
         Button {
             showingPointsSheet = true
         } label: {
-            HStack(spacing: 5) {
-                HawkCoin(size: 18, relativeTo: .subheadline)
+            HStack(spacing: 6) {
+                HawkCoin(size: 22, relativeTo: .subheadline)
                 Text("\(streakStore.totalPoints)")
-                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .font(.openSans(size: 17, weight: .bold, relativeTo: .subheadline))
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 11)
-            .frame(height: 40)
+            .padding(.horizontal, 13)
+            .frame(height: 44)
             .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .frame(minHeight: 44)
             .contentShape(Rectangle())

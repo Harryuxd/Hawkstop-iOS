@@ -137,6 +137,7 @@ enum BucketSheetPalette {
 private struct BucketSheetHeader: View {
     @Bindable var store: BucketListStore
     @Binding var viewMode: BucketViewMode
+    @State private var showingPoints = false
 
     private var campus: BucketCampus { store.selectedCampus ?? .waterloo }
 
@@ -158,7 +159,7 @@ private struct BucketSheetHeader: View {
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     }
                     .foregroundStyle(BucketSheetPalette.headerTitle)
-                    Text("Bucket List · \(store.totalCount) experiences")
+                    Text("Bucket List")
                         .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
                         .foregroundStyle(BucketSheetPalette.headerSubtitle)
                 }
@@ -166,20 +167,27 @@ private struct BucketSheetHeader: View {
             }
             .accessibilityLabel("Campus, \(campus.rawValue)")
             Spacer(minLength: 0)
-            HStack(spacing: 5) {
-                HawkCoin(size: 18, relativeTo: .subheadline)
-                Text("\(StreakStore.shared.totalPoints)")
-                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
+            // Opens Rewards, as the points on Home do.
+            Button { showingPoints = true } label: {
+                HStack(spacing: 6) {
+                    HawkCoin(size: 22, relativeTo: .subheadline)
+                    Text("\(StreakStore.shared.totalPoints)")
+                        .font(.openSans(size: 17, weight: .bold, relativeTo: .subheadline))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13)
+                .frame(height: 44)
+                .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 11)
-            .frame(height: 40)
-            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .buttonStyle(.plain)
             .animation(.snappy, value: StreakStore.shared.totalPoints)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(StreakStore.shared.totalPoints) Hawk Points")
+            .accessibilityLabel("Points, \(StreakStore.shared.totalPoints)")
+            .sheet(isPresented: $showingPoints) {
+                NavigationStack { PointsStreakView() }
+            }
             Button {
                 withAnimation(.snappy) { viewMode = viewMode == .cards ? .roadmap : .cards }
             } label: {

@@ -118,9 +118,13 @@ struct EventDetailSheet: View {
         .overlay(alignment: .top) { toolbar }
         .overlay(alignment: .bottom) {
             HStack(spacing: 12) {
-                // A Laurier game with no ticket page only links to the athletics calendar, which adds nothing here.
-                if showsListingButton { floatingRegistration } else { Spacer(minLength: 0) }
-                floatingSave
+                // With nothing to sign up for, saving is the one thing to do, so it takes the whole capsule.
+                if needsSignUp {
+                    floatingRegistration
+                    floatingSave
+                } else {
+                    floatingSaveCapsule
+                }
             }
             .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
         }
@@ -525,6 +529,22 @@ struct EventDetailSheet: View {
         // Laurier Athletics only lists a ticket link for home games, and it goes straight to the ticket office.
         if event.athletics != nil, event.ticketURL != nil { return "Purchase Tickets" }
         if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? (event.athletics != nil ? "View game" : "View event") }
+    /// Whether the event has a ticket, registration or join link to act on. Without one (a listing that only says what's
+    /// on, a game with no ticket page, a created event with no link) the bar offers saving instead. The listing stays
+    /// in More.
+    private var needsSignUp: Bool {
+        guard showsListingButton else { return false }
+        if event.authoredDetails != nil { return event.ticketURL != nil }
+        if event.prefersMeetingLink { return true }
+        if event.athletics != nil { return event.ticketURL != nil }
+        switch event.ticketAvailability {
+        case .closed, .soldOut, .reserved: return true
+        case .open, .unknown: break
+        }
+        if event.calendarBranch == .studentsUnion { return true }
+        return event.ticketButtonTitle != nil
+    }
+
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
@@ -591,6 +611,28 @@ struct EventDetailSheet: View {
         .shadow(color: isSaved ? HawkstopColors.laurierGold.opacity(0.22) : .clear, radius: 24, y: 8)
         .animation(.snappy, value: isSaved)
         .accessibilityLabel(isSaved ? "Saved" : "Save")
+    /// Save in the full-width capsule, for events with nothing to sign up for: glass until saved, then gold like the bookmark.
+    private var floatingSaveCapsule: some View {
+        Button { store.toggleSave(event) } label: {
+            HStack(spacing: 10) {
+                FASymbol(isSaved ? "bookmark.fill" : "bookmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(isSaved ? "Saved" : "Save Event")
+            }
+            .font(.openSans(.headline, weight: .bold))
+            .foregroundStyle(isSaved ? HawkstopColors.laurierPurple : .white)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2,
+            tint: isSaved ? HawkstopColors.laurierGold : .white, prominent: isSaved, neutral: !isSaved))
+        .shadow(color: isSaved ? HawkstopColors.laurierGold.opacity(0.22) : .clear, radius: 24, y: 8)
+        .animation(.snappy, value: isSaved)
+        .accessibilityLabel(isSaved ? "Saved" : "Save Event")
+        .accessibilityAddTraits(isSaved ? .isSelected : [])
+    }
+
         .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 
