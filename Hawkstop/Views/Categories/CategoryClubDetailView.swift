@@ -66,7 +66,10 @@ public struct CategoryClubDetailView: View {
     @State private var logoEvents: [String: CampusEvent] = [:]
     private func rebuildEvents() {
         var merged = Dictionary((organizerPage?.events ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-        for event in store.events {
+        // A team or club page lists everything it hosts, whatever campus is selected; browsing pages follow the campus.
+        let source: [CampusEvent]
+        if case .club = type { source = store.allEvents } else { source = store.events }
+        for event in source {
             let matches: Bool
             switch type {
             case .category(let category): matches = event.categories.contains(category)
@@ -236,6 +239,7 @@ public struct CategoryClubDetailView: View {
         .sensoryFeedback(.selection, trigger: following)
         // An off-season team opens on its results rather than an empty Upcoming list, until the user picks a tab.
         .onChange(of: store.events, initial: true) { rebuildEvents() }
+        .onChange(of: store.allEvents) { rebuildEvents() }
         .onChange(of: organizerPage?.events) { rebuildEvents() }
         .onChange(of: query) { rebuildPeriods() }
         .onChange(of: periodCount(.upcoming) == 0 && periodCount(.past) > 0, initial: true) { _, onlyPast in
