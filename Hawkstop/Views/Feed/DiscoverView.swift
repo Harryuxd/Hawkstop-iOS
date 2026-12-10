@@ -45,8 +45,9 @@ public struct DiscoverView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.refresh(force: true) }
         .background { PageBackground(plain: true) }
-        .navigationTitle(searching ? "Search" : "Discover").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        // No title: the search field is the header, as on Android.
+        .safeAreaInset(edge: .top, spacing: 0) { searchBar }
+        .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottomTrailing) {
             if !searching {
                 Button { creatingEvent = true } label: {
@@ -67,11 +68,59 @@ public struct DiscoverView: View {
         .animation(.snappy, value: searching)
         .sheet(isPresented: $creatingEvent) { CreateEventView { _ in } }
         .fullScreenCover(isPresented: $playingHawkle) { HawkleView() }
-        .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search events, clubs, venues…")
-        .modifier(SearchFieldFocus(isFocused: $searchFieldFocused))
-        .autocorrectionDisabled().textInputAutocapitalization(.never)
+        .onChange(of: searchFieldFocused) { _, focused in if focused { searchActive = true } }
         .onChange(of: searchActive) { _, active in if !active { selectedCategory = nil; query = "" } }
     }
+
+    private var searchBar: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .accessibilityHidden(true)
+                TextField("Search events, clubs, venues…", text: $query)
+                    .font(.brand(size: 17))
+                    .focused($searchFieldFocused)
+                    .submitLabel(.search)
+                    .onSubmit(resignSearch)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background(Self.fieldFill, in: Capsule())
+            .overlay(Capsule().stroke(.black.opacity(0.07), lineWidth: 0.7))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            .contentShape(Capsule())
+            .onTapGesture { searchFieldFocused = true }
+            if searching {
+                Button {
+                    resignSearch()
+                    searchActive = false
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .background(Self.fieldFill, in: Circle())
+                        .overlay(Circle().stroke(.black.opacity(0.07), lineWidth: 0.7))
+                        .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close search")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 11)
+        .background { PageBackground(plain: true) }
+    }
+
+    private static let fieldFill = HawkstopColors.dynamic(light: UIColor(red: 0.984, green: 0.984, blue: 0.984, alpha: 1),
+                                                          dark: UIColor(red: 0.173, green: 0.173, blue: 0.180, alpha: 1))
 
     private func resignSearch() {
         searchFieldFocused = false
@@ -79,14 +128,3 @@ public struct DiscoverView: View {
     }
 }
 
-private struct SearchFieldFocus: ViewModifier {
-    var isFocused: FocusState<Bool>.Binding
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content.searchFocused(isFocused)
-        } else {
-            content
-        }
-    }
-}

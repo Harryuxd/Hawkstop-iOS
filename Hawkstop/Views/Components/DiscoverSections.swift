@@ -149,30 +149,28 @@ struct DailyGameSection: View {
     }
 
     private var card: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             miniGrid
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Hawkle").font(.brand(size: 24, weight: .heavy))
-                Text("Guess the Laurier word in 6 tries").font(.brand(size: 14)).opacity(0.8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Hawkle").font(.brand(size: 18, weight: .heavy))
                 Text(status).font(.brand(size: 13, weight: .bold))
                     .foregroundStyle(HawkstopColors.laurierGold)
-                    .padding(.top, 4)
             }
             .foregroundStyle(.white)
             Spacer(minLength: 0)
             Text(store.isComplete ? "Stats" : "Play")
-                .font(.brand(size: 15, weight: .bold))
+                .font(.brand(size: 14, weight: .bold))
                 .foregroundStyle(HawkstopColors.laurierPurple)
-                .padding(.horizontal, 16).padding(.vertical, 9)
+                .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(HawkstopColors.laurierGold, in: Capsule())
         }
-        .padding(16)
+        .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(colors: [HawkstopColors.laurierPurple, HawkstopColors.laurierPurpleLight], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 1))
     }
 
     /// A 3×3 tile motif in the game's colours.
@@ -180,11 +178,11 @@ struct DailyGameSection: View {
         let fills: [Color] = [.white.opacity(0.18), HawklePalette.present, .white.opacity(0.18),
                               HawklePalette.correct, .white.opacity(0.18), HawklePalette.present,
                               HawklePalette.correct, HawklePalette.correct, HawklePalette.correct]
-        return VStack(spacing: 4) {
+        return VStack(spacing: 3) {
             ForEach(0..<3, id: \.self) { r in
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     ForEach(0..<3, id: \.self) { c in
-                        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(fills[r * 3 + c]).frame(width: 18, height: 18)
+                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(fills[r * 3 + c]).frame(width: 11, height: 11)
                     }
                 }
             }
