@@ -32,6 +32,8 @@ final class EventStore {
     @ObservationIgnored private var tagSignatures: [String: String] = [:]
     @ObservationIgnored private var isTaggingInFlight = false
     private(set) var createdDrafts: [EventDraft] = []
+    /// Xcode builds only: events at the developer's own location for trying check-ins.
+    private(set) var testCheckInEvents: [CampusEvent] = []
     /// Game days posted by Laurier Athletics staff; overlaid on the athletics feed in `merged()`.
     private(set) var athleticsPosts: [AthleticsPost] = []
     @ObservationIgnored private var postsRefreshedAt: Date?
@@ -117,6 +119,9 @@ final class EventStore {
             organizerProfiles = snapshot.pages
         }
         createdDrafts = CreatedEventsStorage.read([EventDraft].self, name: "created-events.json") ?? []
+        #if DEBUG
+        testCheckInEvents = CreatedEventsStorage.read([CampusEvent].self, name: Self.testCheckInFile) ?? []
+        #endif
         if let data = try? Data(contentsOf: Self.postsURL), let posts = try? AthleticsPostsService.decodePosts(data) {
             athleticsPosts = posts
         }
@@ -390,7 +395,7 @@ final class EventStore {
         let feed = Dictionary(remoteEvents.filter { $0.athletics != nil }.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         let posted = athleticsPosts.map { $0.event(enriching: $0.linkedEventID.flatMap { feed[$0] }) }
         let postedIDs = Set(posted.map(\.id))
-        return ((fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) })
+        return ((fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) } + testCheckInEvents)
             .filter { !postedIDs.contains($0.id) } + posted)
             .map(applyingResolvedTags)
             .map(withTicketPage)
@@ -481,6 +486,26 @@ final class EventStore {
         allEvents = merged()
         return draft.event(posterURL: CreatedEventsStorage.posterURL(draft.posterFilename))
     }
+
+    #if DEBUG
+    private static let testCheckInFile = "test-checkin-events.json"
+
+    @discardableResult
+    func addTestCheckInEvent(latitude: Double, longitude: Double) throws -> CampusEvent {
+        let event = CampusEvent.checkInTest(number: testCheckInEvents.count + 1, start: .now, latitude: latitude, longitude: longitude)
+        let updated = testCheckInEvents + [event]
+        try CreatedEventsStorage.write(updated, name: Self.testCheckInFile)
+        testCheckInEvents = updated
+        allEvents = merged()
+        return event
+    }
+
+    func removeTestCheckInEvents() throws {
+        try CreatedEventsStorage.write([CampusEvent](), name: Self.testCheckInFile)
+        testCheckInEvents = []
+        allEvents = merged()
+    }
+    #endif
 
     func deleteCreatedEvent(_ id: String) throws {
         let updated = createdDrafts.filter { "created-" + $0.id != id }

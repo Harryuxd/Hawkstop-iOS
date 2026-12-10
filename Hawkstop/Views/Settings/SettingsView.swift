@@ -71,6 +71,11 @@ struct SettingsView: View {
             Section("More") {
                 NavigationLink { EventTicketsView() } label: { SettingsRow(title: "Event Tickets", icon: .ticket, color: .orange) }
             }
+            #if DEBUG
+            Section("Labs") {
+                NavigationLink { CheckInTestingView() } label: { SettingsRow(title: "Check-in testing", icon: .locationDot, color: .green) }
+            }
+            #endif
             Section("Resources") {
                 NavigationLink { SupportView() } label: { SettingsRow(title: "Contact & Support", icon: .envelope, color: .blue) }
                 NavigationLink { AboutHawkstopView() } label: { SettingsRow(title: "About Hawkstop", icon: .star, color: HawkstopColors.laurierGold) }
@@ -406,6 +411,7 @@ private struct PermissionsView: View {
     var body: some View {
         Form {
             Section("Maps") { Text("Explore event venues and open walking directions in Apple Maps. Your current location isn't required.") }
+            Section("Location") { Text("Checking in at an event reads your location once, when you tap Check in or Confirm, to make sure you're there. Hawkstop doesn't track you in the background or save where you were.") }
             Section("Calendar") { Text("Add to Calendar opens Apple’s event editor so you can review and save an event. Hawkstop doesn’t read your personal calendars.") }
             Section { SystemSettingsButton(title: "Open Hawkstop Settings") }
         }.navigationTitle("Permissions").navigationBarTitleDisplayMode(.inline)

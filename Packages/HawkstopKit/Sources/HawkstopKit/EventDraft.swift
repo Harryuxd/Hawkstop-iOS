@@ -16,6 +16,9 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     public var venueName = ""
     public var address = ""
     public var room = ""
+    /// The chosen place's map pin. Optional so drafts saved before pins were kept still decode.
+    public var latitude: Double?
+    public var longitude: Double?
     public var virtualLink = ""
     public var tags: [String] = []
     public var categories: [EventCategory] = [.campus]
@@ -82,7 +85,8 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     public func event(posterURL: URL?) -> CampusEvent {
         let organizer = Organizer(id: "campus-branch-" + branch.rawValue, name: branch.title, abbreviation: branch == .residence ? "RE" : "LF", department: branch.title, campus: campuses.joined(separator: ", "))
         let physical = attendance.contains(.inPerson)
-        let venue = CampusVenue(id: "created-venue-" + id, name: physical ? venueName : "Online", streetAddress: physical ? address : "Online", city: campuses.first ?? "")
+        let venue = CampusVenue(id: "created-venue-" + id, name: physical ? venueName : "Online", streetAddress: physical ? address : "Online", city: campuses.first ?? "",
+                                latitude: physical ? latitude : nil, longitude: physical ? longitude : nil)
         var event = CampusEvent(id: "created-" + id, title: title.trimmingCharacters(in: .whitespacesAndNewlines), subtitle: branch.title,
             description: description, category: categories.first ?? .campus, startDate: start, endDate: end,
             venue: venue, buildingName: venue.name, roomNumber: room.isEmpty ? nil : room, organizer: organizer,

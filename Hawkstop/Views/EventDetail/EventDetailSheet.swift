@@ -46,6 +46,7 @@ struct EventDetailSheet: View {
     /// The organizer page has pushed another page, so the edge swipe belongs to the stack's own back swipe.
     @State private var hostPageCovered = false
     @State private var bucketItem: BucketItem?
+    @State private var checkInCelebration: Int?
     /// Set when this sheet slides in over another event's sheet, which Back returns to.
     var onBack: (() -> Void)?
 
@@ -127,6 +128,13 @@ struct EventDetailSheet: View {
                 }
             }
             .padding(.horizontal, 24).padding(.bottom, 18 + sheet.bottomInset)
+        }
+        .overlay {
+            if let points = checkInCelebration {
+                CheckInCelebration(points: points) { withAnimation(.easeOut(duration: 0.25)) { checkInCelebration = nil } }
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
         }
         .appToast(topPadding: max(barBottom, sheet.topInset) + 8)
         .alert(item: $notice) { item in
@@ -235,6 +243,11 @@ struct EventDetailSheet: View {
     private var quickActions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
+                if EventCheckInTile.isShown(for: event, streak: streak) {
+                    EventCheckInTile(event: event, width: Self.quickActionWidth, height: quickActionHeight) { points in
+                        withAnimation(.snappy) { checkInCelebration = points }
+                    }
+                }
                 if showsClaim { claimPointsAction }
                 quickAction("Directions", symbol: "location.fill") { openDirections() }
                 quickAction(calendarSaved ? "Added to Cal" : "Add to Cal", symbol: calendarSaved ? "calendar.badge.checkmark" : "calendar.badge.plus",
@@ -516,19 +529,6 @@ struct EventDetailSheet: View {
         return true
     }
 
-    private var registrationButtonTitle: String {
-        if eventEnded { return "Event ended" }
-        if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
-        switch event.ticketAvailability {
-        case .closed: return "Registration closed"
-        case .soldOut: return "Sold out"
-        case .reserved: return "Tickets reserved"
-        case .open, .unknown: break
-        }
-        if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
-        // Laurier Athletics only lists a ticket link for home games, and it goes straight to the ticket office.
-        if event.athletics != nil, event.ticketURL != nil { return "Purchase Tickets" }
-        if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? (event.athletics != nil ? "View game" : "View event") }
     /// Whether the event has a ticket, registration or join link to act on. Without one (a listing that only says what's
     /// on, a game with no ticket page, a created event with no link) the bar offers saving instead. The listing stays
     /// in More.
@@ -545,6 +545,19 @@ struct EventDetailSheet: View {
         return event.ticketButtonTitle != nil
     }
 
+    private var registrationButtonTitle: String {
+        if eventEnded { return "Event ended" }
+        if event.authoredDetails != nil { return event.ticketURL != nil ? "Register" : "Add to Calendar" }
+        switch event.ticketAvailability {
+        case .closed: return "Registration closed"
+        case .soldOut: return "Sold out"
+        case .reserved: return "Tickets reserved"
+        case .open, .unknown: break
+        }
+        if event.prefersMeetingLink, let title = event.meetingButtonTitle { return title }
+        // Laurier Athletics only lists a ticket link for home games, and it goes straight to the ticket office.
+        if event.athletics != nil, event.ticketURL != nil { return "Purchase Tickets" }
+        if event.calendarBranch != .studentsUnion { return event.ticketButtonTitle ?? (event.athletics != nil ? "View game" : "View event") }
 
         let trimmed = event.priceLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
@@ -598,19 +611,6 @@ struct EventDetailSheet: View {
         .accessibilityHint(registrationHint)
     }
 
-    private var floatingSave: some View {
-        Button { store.toggleSave(event) } label: {
-            FASymbol(isSaved ? "bookmark.fill" : "bookmark")
-                .font(.system(size: 20, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(isSaved ? HawkstopColors.laurierPurple : .white)
-                .frame(width: registrationHeight)
-        }
-        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2,
-            tint: isSaved ? HawkstopColors.laurierGold : .white, prominent: isSaved, neutral: !isSaved))
-        .shadow(color: isSaved ? HawkstopColors.laurierGold.opacity(0.22) : .clear, radius: 24, y: 8)
-        .animation(.snappy, value: isSaved)
-        .accessibilityLabel(isSaved ? "Saved" : "Save")
     /// Save in the full-width capsule, for events with nothing to sign up for: glass until saved, then gold like the bookmark.
     private var floatingSaveCapsule: some View {
         Button { store.toggleSave(event) } label: {
@@ -633,6 +633,19 @@ struct EventDetailSheet: View {
         .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 
+    private var floatingSave: some View {
+        Button { store.toggleSave(event) } label: {
+            FASymbol(isSaved ? "bookmark.fill" : "bookmark")
+                .font(.system(size: 20, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(isSaved ? HawkstopColors.laurierPurple : .white)
+                .frame(width: registrationHeight)
+        }
+        .buttonStyle(SizedGlassButtonStyle(height: registrationHeight, cornerRadius: registrationHeight / 2,
+            tint: isSaved ? HawkstopColors.laurierGold : .white, prominent: isSaved, neutral: !isSaved))
+        .shadow(color: isSaved ? HawkstopColors.laurierGold.opacity(0.22) : .clear, radius: 24, y: 8)
+        .animation(.snappy, value: isSaved)
+        .accessibilityLabel(isSaved ? "Saved" : "Save")
         .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 
@@ -717,7 +730,7 @@ private struct ClaimPointsFlip: View {
     }
 }
 
-private struct QuickTileStyle: ButtonStyle {
+struct QuickTileStyle: ButtonStyle {
     let height: CGFloat
     var fill: Color?
     @Environment(\.isEnabled) private var isEnabled

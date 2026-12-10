@@ -72,6 +72,7 @@ public struct PointsStreakView: View {
     @State private var offersStore = StudentOffersStore.shared
     @State private var showingCelebrationSheet = false
     @State private var showingEarnGuide = false
+    @State private var showingRules = false
     @State private var selectedReward: RewardCatalogItem?
     @State private var activeTab: RewardsTab = .redeem
     @State private var selectedSource: PointSourceFilter = .all
@@ -108,6 +109,7 @@ public struct PointsStreakView: View {
             )
         }
         .sheet(isPresented: $showingEarnGuide) { PointsExplainerSheet() }
+        .sheet(isPresented: $showingRules) { PointsRulesSheet() }
         .alert(item: $selectedReward) { item in
             let remaining = max(0, item.pointsCost - store.totalPoints)
             if remaining > 0 {
@@ -337,7 +339,9 @@ public struct PointsStreakView: View {
     private var earnMoreBanner: some View {
         let remainingClaims = max(0, StreakStore.dailyEventClaimLimit - store.eventClaimsToday)
         let remainingShares = max(0, StreakStore.dailyEventShareLimit - store.eventSharesToday)
-        let remainingPoints = remainingClaims * StreakStore.eventClaimPoints + remainingShares * StreakStore.eventSharePoints
+        let remainingCheckIns = max(0, CheckInPolicy.dailyLimit - store.checkInsToday)
+        let remainingPoints = remainingCheckIns * CheckInPolicy.points
+            + remainingClaims * StreakStore.eventClaimPoints + remainingShares * StreakStore.eventSharePoints
         return Button { showingEarnGuide = true } label: {
             HStack(spacing: 12) {
                 Image(systemName: "lightbulb")
@@ -543,6 +547,7 @@ public struct PointsStreakView: View {
 
     private var historySection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            rulesRow
             HStack(alignment: .firstTextBaseline) {
                 Text("Points Activity")
                     .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
@@ -606,6 +611,34 @@ public struct PointsStreakView: View {
                 }
             }
         }
+    }
+
+    private var rulesRow: some View {
+        Button { showingRules = true } label: {
+            HStack(spacing: 12) {
+                FAIcon(.scaleBalanced, size: 18, color: HawkstopColors.sheetPurple)
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Points rules")
+                        .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                        .foregroundStyle(PointsPalette.ink)
+                    Text("How you earn, limits, check-ins and fair play")
+                        .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                        .foregroundStyle(PointsPalette.meta)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                FAIcon(.chevronRight, size: 13, color: PointsPalette.meta)
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(PointsPalette.stroke, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows how points work")
+        .padding(.horizontal, 20)
     }
 
     private func transactionRow(_ tx: PointTransaction) -> some View {

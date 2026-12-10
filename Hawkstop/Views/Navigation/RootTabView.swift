@@ -76,6 +76,7 @@ struct RootTabView: View {
     /// Set when a shared link closes the explainer, so it comes back later instead of counting as seen.
     @State private var pointsIntroDeferred = false
     @State private var openedLink: EventShareLink?
+    @State private var notifications = NotificationRouter.shared
     /// The splash has gone and Home has settled. State rather than the environment value, so waiting tasks read it live.
     @State private var launchSettled = false
     /// Bumped to rebuild a tab's stack at its root when it's re-tapped with pages pushed.
@@ -143,6 +144,12 @@ struct RootTabView: View {
             guard !Task.isCancelled else { return }
             openedLink = nil
             presentNextSheet()
+        }
+        .task(id: notifications.openedEventID) {
+            guard let eventID = notifications.openedEventID else { return }
+            notifications.openedEventID = nil
+            if selectedEvent?.id == eventID { return }
+            openedLink = EventShareLink(eventID: eventID)
         }
         .onOpenURL { url in
             if let link = EventShareLink(url: url) { openedLink = link }

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Observation
+import HawkstopKit
 
 public enum PointSourceType: String, Codable, Sendable {
     case dailyStreak = "Daily Streak"
@@ -80,6 +81,8 @@ public struct StreakDataPayload: Codable {
     public var bucketAwards: [Int: Int]?
     /// Optional so streak files saved before share awards existed still decode.
     public var sharedEventIDs: [String]?
+    /// Optional so streak files saved before event check-ins existed still decode.
+    public var checkIns: [CheckInRecord]?
 }
 
 @MainActor @Observable
@@ -95,6 +98,7 @@ public final class StreakStore {
     /// Points paid into `totalPoints` for each completed bucket experience, so totals stay in sync with the Bucket tab.
     public private(set) var bucketAwards: [Int: Int] = [:]
     public private(set) var sharedEventIDs: Set<String> = []
+    public private(set) var checkIns: [CheckInRecord] = []
 
     /// 30 points per event, at most 5 events a day (150 points).
     public static let eventClaimPoints = 30
@@ -261,6 +265,43 @@ public final class StreakStore {
         return .claimed(points)
     }
 
+    // MARK: - Event Check-ins
+
+    public func checkIn(for eventID: String) -> CheckInRecord? { checkIns.first { $0.eventID == eventID } }
+
+    /// Check-ins started today that are confirmed or still pending, the ones that count toward the daily limit.
+    public var checkInsToday: Int {
+        let now = Date()
+        return checkIns.filter { $0.isActive(at: now) && CheckInPolicy.torontoCalendar.isDate($0.startedAt, inSameDayAs: now) }.count
+    }
+
+    /// The first of the two location readings. Points wait for `confirmCheckIn`.
+    public func beginCheckIn(event: CampusEvent, at now: Date, uptime: TimeInterval) {
+        guard checkIn(for: event.id) == nil else { return }
+        checkIns.append(CheckInRecord(eventID: event.id, title: event.title, eventStart: event.startDate, eventEnd: event.endDate,
+                                      startedAt: now, startedUptime: uptime))
+        saveData()
+    }
+
+    @discardableResult
+    public func confirmCheckIn(eventID: String, at now: Date) -> Int? {
+        guard let index = checkIns.firstIndex(where: { $0.eventID == eventID }), !checkIns[index].isConfirmed else { return nil }
+        checkIns[index].confirmedAt = now
+        let points = CheckInPolicy.points
+        totalPoints += points
+        history.insert(PointTransaction(date: now, amount: points, title: "Checked in: \(checkIns[index].title)", sourceType: .eventCheckin), at: 0)
+        saveData()
+        return points
+    }
+
+    #if DEBUG
+    /// Clears check-in records for retesting; points already earned stay.
+    public func resetCheckIns() {
+        checkIns = []
+        saveData()
+    }
+    #endif
+
     // MARK: - Bucket List
 
     /// Pays in points for newly completed experiences and takes back points for un-completed ones,
@@ -309,7 +350,8 @@ public final class StreakStore {
                 history: history,
                 claimedEventIDs: Array(claimedEventIDs),
                 bucketAwards: bucketAwards,
-                sharedEventIDs: Array(sharedEventIDs)
+                sharedEventIDs: Array(sharedEventIDs),
+                checkIns: checkIns
             )
             let data = try JSONEncoder().encode(payload)
             try data.write(to: storageURL, options: .atomic)
@@ -334,6 +376,7 @@ public final class StreakStore {
         self.claimedEventIDs = Set(payload.claimedEventIDs ?? [])
         self.bucketAwards = payload.bucketAwards ?? [:]
         self.sharedEventIDs = Set(payload.sharedEventIDs ?? [])
+        self.checkIns = payload.checkIns ?? []
     }
 
     /// Seeds realistic starter streak and history so the user immediately sees a functional ledger

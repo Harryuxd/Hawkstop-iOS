@@ -116,6 +116,26 @@ final class EventNotifications {
         return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-eve", content: content, trigger: trigger))
     }
 
+    /// Prompts the student to come back and confirm a pending check-in once they've stayed long enough.
+    /// Its own prefix keeps `scheduleReminders` from clearing it.
+    func scheduleCheckInConfirmation(eventID: String, title: String, after delay: TimeInterval) async {
+        await requestPermission()
+        guard await isAllowed() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Confirm your check-in"
+        content.body = "Open \(title) and tap Confirm to collect \(CheckInPolicy.points) Hawk Points."
+        content.sound = .default
+        content.threadIdentifier = "check-ins"
+        content.userInfo = ["eventID": eventID]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: "checkin-\(eventID)", content: content, trigger: trigger))
+    }
+
+    func cancelCheckInConfirmation(eventID: String) {
+        center.removePendingNotificationRequests(withIdentifiers: ["checkin-\(eventID)"])
+        center.removeDeliveredNotifications(withIdentifiers: ["checkin-\(eventID)"])
+    }
+
     /// Events not seen in any earlier refresh from a followed club or team. The first run only records what exists.
     /// `isFollowed` decides who the student follows; `skip` leaves out events the server already pushes.
     func announceNewEvents(in events: [CampusEvent], isFollowed: (CampusEvent) -> Bool, skip: (CampusEvent) -> Bool = { _ in false }, now: Date = .now) async {
@@ -152,11 +172,32 @@ final class EventNotifications {
     }
 }
 
-/// Shows reminders as banners while the app is open.
+/// Hands a tapped notification's event to the root view, which opens it once launch has settled.
+@MainActor @Observable
+final class NotificationRouter {
+    static let shared = NotificationRouter()
+    var openedEventID: String?
+    /// Set by the check-in reminder, so the event's check-in tile confirms as soon as it appears.
+    var confirmingCheckInEventID: String?
+}
+
+/// Shows reminders as banners while the app is open, and opens the event when one is tapped.
 final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationPresenter()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let request = response.notification.request
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let eventID = request.content.userInfo["eventID"] as? String else { return }
+        let confirming = request.identifier.hasPrefix("checkin-")
+        await MainActor.run {
+            let router = NotificationRouter.shared
+            if confirming { router.confirmingCheckInEventID = eventID }
+            router.openedEventID = eventID
+        }
     }
 }
 

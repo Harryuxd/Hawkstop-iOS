@@ -130,9 +130,17 @@ struct DraftLocationPicker: View {
                 Button {
                     draft.venueName = query
                     draft.address = customAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+                    draft.latitude = nil
+                    draft.longitude = nil
                     dismiss()
                 } label: { Label("Use Custom Location", systemImage: "checkmark.circle") }
                     .disabled(query.isEmpty)
+                #if DEBUG
+                Button { useCurrentLocation() } label: {
+                    Label(resolving ? "Finding You…" : "Use My Current Location", systemImage: "location.fill")
+                }
+                .disabled(resolving)
+                #endif
             } header: { Text("Custom Location") }
                 .listRowBackground(Color.white.opacity(0.08))
             if nameFocused, !query.isEmpty, !search.results.isEmpty {
@@ -199,6 +207,8 @@ struct DraftLocationPicker: View {
         return Button {
             draft.venueName = building.name
             draft.address = address ?? building.campus + " campus"
+            draft.latitude = building.latitude
+            draft.longitude = building.longitude
             dismiss()
         } label: {
             HStack(spacing: 12) {
@@ -224,12 +234,38 @@ struct DraftLocationPicker: View {
         .onAppear { addressBook.request(building) }
     }
 
+    #if DEBUG
+    /// Xcode builds only: pins the event where the developer is standing, for testing check-ins off campus.
+    private func useCurrentLocation() {
+        resolving = true
+        Task {
+            defer { resolving = false }
+            guard let reading = try? await EventCheckInService.shared.currentReading() else { return }
+            let location = CLLocation(latitude: reading.latitude, longitude: reading.longitude)
+            var street: String?
+            if #available(iOS 26, *) {
+                street = try? await MKReverseGeocodingRequest(location: location)?.mapItems.first?.address?.shortAddress
+            } else if let mark = try? await CLGeocoder().reverseGeocodeLocation(location).first {
+                street = [mark.subThoroughfare, mark.thoroughfare].compactMap { $0 }.joined(separator: " ")
+            }
+            draft.venueName = query.isEmpty ? "Current location" : query
+            draft.address = street.flatMap { $0.isEmpty ? nil : $0 }
+                ?? String(format: "%.5f, %.5f", reading.latitude, reading.longitude)
+            draft.latitude = reading.latitude
+            draft.longitude = reading.longitude
+            dismiss()
+        }
+    }
+    #endif
+
     private func choose(_ result: MKLocalSearchCompletion) {
         resolving = true
         Task {
             let place = await search.resolve(result)
             draft.venueName = place.name
             draft.address = place.address
+            draft.latitude = place.coordinate?.latitude
+            draft.longitude = place.coordinate?.longitude
             resolving = false
             dismiss()
         }
@@ -327,26 +363,33 @@ private final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
 
     func update(query: String, near campus: String?) {
         guard !query.isEmpty else { results = []; completer.cancel(); return }
-        let center = switch campus {
+        var center = switch campus {
         case "Brantford": CLLocationCoordinate2D(latitude: 43.1394, longitude: -80.2644)
         case "Milton": CLLocationCoordinate2D(latitude: 43.5183, longitude: -79.8774)
         default: CLLocationCoordinate2D(latitude: 43.4738, longitude: -80.5275)
         }
+        #if DEBUG
+        // Off-campus check-in testing searches around wherever the developer is.
+        if let here = CLLocationManager().location?.coordinate { center = here }
+        #endif
         completer.region = MKCoordinateRegion(center: center, latitudinalMeters: 25_000, longitudinalMeters: 25_000)
         completer.queryFragment = query
     }
 
-    func resolve(_ completion: MKLocalSearchCompletion) async -> (name: String, address: String) {
-        let fallback = (completion.title, completion.subtitle)
+    func resolve(_ completion: MKLocalSearchCompletion) async -> (name: String, address: String, coordinate: CLLocationCoordinate2D?) {
+        let fallback = (completion.title, completion.subtitle, CLLocationCoordinate2D?.none)
         guard let item = try? await MKLocalSearch(request: MKLocalSearch.Request(completion: completion)).start().mapItems.first else { return fallback }
         let name = item.name ?? completion.title
         let address: String?
+        let coordinate: CLLocationCoordinate2D
         if #available(iOS 26, *) {
             address = item.address?.shortAddress ?? item.address?.fullAddress
+            coordinate = item.location.coordinate
         } else {
             address = item.placemark.title
+            coordinate = item.placemark.coordinate
         }
-        return (name, address.flatMap { $0.isEmpty ? nil : $0 } ?? completion.subtitle)
+        return (name, address.flatMap { $0.isEmpty ? nil : $0 } ?? completion.subtitle, coordinate)
     }
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {

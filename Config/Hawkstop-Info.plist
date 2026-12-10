@@ -19,6 +19,13 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Hawkstop checks your location only when you tap Check in, to confirm you're at the event and award your points.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>EventCheckIn</key>
+		<string>Checking in needs your precise location to confirm you're at the event.</string>
+	</dict>
 	<key>UIAppFonts</key>
 	<array>
 		<string>OpenSans-Regular.ttf</string>
