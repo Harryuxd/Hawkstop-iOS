@@ -137,6 +137,20 @@ private let observedFeed = #"""
     #expect(page.description == "For teaching assistants, recognizing how and when to provide feedback.")
 }
 
+@Test func laurierRegisterButtonToZoomIsTheMeetingLink() {
+    let html = #"""
+    <div class="col-xs-12 col-sm-8 content-detail">
+    <h1>Lazaridis MABE Information Session</h1>
+    <p>Discover the MABE program.</p>
+    <p><a class="call__action" href="https://zoom.us/webinar/register/9717894061022/WN_abc#/registration">Register to get your Zoom link</a></p>
+    </div>
+    <div class="sidebar-detail"></div>
+    """#
+    let page = LaurierEventsFeed.parsePage(html, url: URL(string: "https://events.wlu.ca/2026/dec/lazaridis-mabe-information-session.html")!)
+    #expect(page.meetingURL?.host == "zoom.us")
+    #expect(page.meetingURL?.path.contains("register") == true)
+}
+
 @Test func laurierRegisterByDateClosesRegistration() throws {
     let payload = #"""
     {"events":[{"id":"holiday","title":"Holiday Host","url":"https://events.wlu.ca/2026/nov/holiday-host.html",

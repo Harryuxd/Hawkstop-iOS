@@ -78,6 +78,7 @@ struct SettingsView: View {
             }
             #if DEBUG
             Section("Labs") {
+                NavigationLink { IndoorLabView() } label: { SettingsRow(title: "Indoor Lab", icon: .house, color: .teal) }
                 NavigationLink { CheckInTestingView() } label: { SettingsRow(title: "Check-in testing", icon: .locationDot, color: .green) }
                 BrandMenuPicker(selection: $onboardingVariant, options: InterestVariant.allCases.map { ($0.rawValue, $0.rawValue) }) {
                     SettingsRow(title: "Onboarding interests", icon: .sparkles, color: .indigo)

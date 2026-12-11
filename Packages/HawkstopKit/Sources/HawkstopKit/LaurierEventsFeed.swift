@@ -92,8 +92,9 @@ public enum LaurierEventsFeed {
                 if ticketCheckedURL != tickets { return true }
                 if ticketSalesStatus != "sales_ended" && age > 3600 { return true }
             }
-            guard actionURL != nil else { return false }
+            guard let actionURL else { return false }
             if actionTitle == nil { return true }
+            if meetingURL == nil, LaurierEventsFeed.isMeetingService(actionURL) { return true }
             return formClosed != true && age > 6 * 3600
         }
     }
@@ -200,7 +201,8 @@ public enum LaurierEventsFeed {
             details.actionTitle = firstGroup(#"<a[^>]+call__action[^>]*>(.*?)</a>"#, in: content)
                 .map { plainText($0).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
         }
-        details.meetingURL = meetingLink(in: html)
+        // "Register to get your Zoom link" buttons only carry the meeting link in their href.
+        details.meetingURL = meetingLink(in: html) ?? details.actionURL.flatMap { isMeetingService($0) ? $0 : nil }
 
         var body = content
             .replacingOccurrences(of: #"(?s)^.*?</h1>"#, with: "", options: .regularExpression)
@@ -316,11 +318,15 @@ public enum LaurierEventsFeed {
             guard let slice = Range(match.range, in: decoded) else { continue }
             var raw = String(decoded[slice])
             while let last = raw.last, ".,);".contains(last) { raw.removeLast() }
-            guard let url = safeURL(raw), let host = url.host?.lowercased() else { continue }
-            let services = ["zoom.us", "teams.microsoft.com", "teams.live.com", "meet.google.com", "webex.com"]
-            if services.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return url }
+            if let url = safeURL(raw), isMeetingService(url) { return url }
         }
         return nil
+    }
+
+    static func isMeetingService(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        let services = ["zoom.us", "teams.microsoft.com", "teams.live.com", "meet.google.com", "webex.com"]
+        return services.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
     private static func safeURL(_ string: String) -> URL? {
