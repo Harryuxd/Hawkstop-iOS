@@ -2,9 +2,9 @@ import Foundation
 import SwiftUI
 import HawkstopKit
 
-/// A Residence or FYLP group from students.wlu.ca: affinity collectives, learning communities and clusters, themed
-/// floors, and First-Year Leadership Program councils. Bundled in `ResidencePrograms.json`, scraped from the
-/// Residence Experience, Living Learning Program, Themed Environments and First-Year Leadership Program pages.
+/// A Residence or LOCUS group from students.wlu.ca: affinity collectives, First Year Leadership Program councils and
+/// LOCUS House Councils. Bundled in `ResidencePrograms.json`. FYLP councils take residence and off-campus students, so
+/// they list both branches and appear on both branch pages.
 struct ResidenceProgram: Decodable, Identifiable, Hashable {
     struct Section: Decodable, Hashable {
         let title: String
@@ -20,7 +20,7 @@ struct ResidenceProgram: Decodable, Identifiable, Hashable {
             case .learningCommunity: "Residence Learning Community"
             case .learningCluster: "Learning Cluster"
             case .themedEnvironment: "Themed Environment"
-            case .council: "FYLP Council"
+            case .council: "Council"
             case .certificate: "FYLP Certificate"
             }
         }
@@ -29,7 +29,7 @@ struct ResidenceProgram: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
     let group: String
-    let branch: String
+    let branches: [String]
     let kind: Kind
     let campus: String?
     let isNew: Bool
@@ -59,11 +59,24 @@ enum ResidenceProgramsDirectory {
     }()
 
     static let affinityJoinURL = URL(string: "https://www.instagram.com/laurierresidence/")!
+    static let locusInstagramURL = URL(string: "https://www.instagram.com/locuslaurier/")!
+
+    static var all: [ResidenceProgram] { payload?.programs ?? [] }
+
+    private static let byID: [String: ResidenceProgram] = {
+        Dictionary(uniqueKeysWithValues: (payload?.programs ?? []).map { ($0.id, $0) })
+    }()
+
+    static func program(id: String) -> ResidenceProgram? { byID[id] }
+
+    static func programs(for branch: CampusBranch) -> [ResidenceProgram] {
+        all.filter { $0.campusBranches.contains(branch) }
+    }
 
     /// Groups keep the order Laurier lists them in.
     static func groups(for branch: CampusBranch) -> [ResidenceProgramGroup] {
         guard let payload else { return [] }
-        let programs = payload.programs.filter { $0.branch == branch.rawValue }
+        let programs = payload.programs.filter { $0.campusBranches.contains(branch) }
         var order: [String] = []
         for program in programs where !order.contains(program.group) { order.append(program.group) }
         return order.map { title in
@@ -74,17 +87,69 @@ enum ResidenceProgramsDirectory {
 }
 
 extension ResidenceProgram {
+    var campusBranches: [CampusBranch] {
+        let branches = branches.compactMap(CampusBranch.init(rawValue:))
+        return branches.isEmpty ? [.residence] : branches
+    }
+    /// The branch the organizer page is themed with and new events default to.
+    var campusBranch: CampusBranch { campusBranches[0] }
+    var isFYLP: Bool { (kind == .council || kind == .certificate) && campusBranch == .residence }
+
+    /// First-class `Organizer` identity so councils, collectives, and RLCs have full organizer pages and host events.
+    var organizer: Organizer {
+        let words = name.split(whereSeparator: { !$0.isLetter })
+        let initials = words.compactMap(\.first).map(String.init).joined().uppercased()
+        let fallbackAbbr: String = switch campusBranch {
+        case .locus: "LO"
+        default: "RE"
+        }
+        let abbr = initials.count >= 2 ? String(initials.prefix(3)) : fallbackAbbr
+        return Organizer(
+            id: id,
+            name: name,
+            abbreviation: abbr,
+            department: isFYLP ? "First Year Leadership Program" : campusBranch.title,
+            campus: campus ?? "Waterloo, Brantford"
+        )
+    }
+
+    var organizerProfile: OrganizerProfile {
+        var links = [OrganizerLink(id: "website", title: "View on Laurier’s site", url: url)]
+        if kind == .affinityGroup {
+            links.insert(OrganizerLink(id: "instagram", title: "Instagram @laurierresidence", url: ResidenceProgramsDirectory.affinityJoinURL), at: 0)
+        } else if campusBranch == .locus {
+            links.insert(OrganizerLink(id: "instagram", title: "Instagram @locuslaurier", url: ResidenceProgramsDirectory.locusInstagramURL), at: 0)
+        }
+        return OrganizerProfile(
+            organizer: organizer,
+            overview: summary,
+            logoURL: nil,
+            links: links,
+            sourceURL: url
+        )
+    }
+
     /// Badge captions sit under a Residence section header already, so the prefix is dropped.
     var shortName: String {
         name.hasPrefix("Residence ") && kind == .affinityGroup ? String(name.dropFirst("Residence ".count)) : name
     }
 
-    /// Laurier publishes logos for the affinity collectives only; everything else gets a Font Awesome badge.
+    /// Published badge artwork for affinity collectives and FYLP councils; everything else gets a Font Awesome badge.
     var logoAsset: String? {
-        if name.contains("Black Student") { return "collective-black-student" }
-        if name.contains("Students of Colour") { return "collective-students-of-colour" }
-        if name.contains("Rainbow") { return "collective-rainbow" }
-        return nil
+        switch id {
+        case "residence-black-student-collective": "collective-black-student"
+        case "residence-students-of-colour-collective": "collective-students-of-colour"
+        case "residence-rainbow-collective": "collective-rainbow"
+        case "sustainability-council-waterloo": "council-sustainability"
+        case "sustainability-and-social-change-council-brantford": "council-sustainability-brantford"
+        case "diversity-equity-council-waterloo": "council-diversity-equity"
+        case "diversity-and-equity-council-brantford": "council-diversity-equity-brantford"
+        case "community-outreach-council-waterloo": "council-community-outreach"
+        case "brantford-residence-council-brantford": "council-brantford-residence"
+        case "athletic-wellness-council-waterloo", "athletic-and-wellness-council-brantford": "council-athletic-wellness"
+        case "arts-council-waterloo", "art-hawks-brantford": "council-arts"
+        default: nil
+        }
     }
 
     var icon: FontAwesomeIcon {
@@ -110,5 +175,14 @@ extension ResidenceProgram {
         case .council: Color(hex: 0xD97706)
         case .certificate: HawkstopColors.laurierGold
         }
+    }
+}
+
+extension CampusEvent {
+    /// Branch pages, calendars and follows include events posted by any council that belongs to the branch,
+    /// so a shared FYLP council's event shows under both Residence Experience and LOCUS.
+    func isListed(in branch: CampusBranch) -> Bool {
+        if calendarBranch == branch { return true }
+        return hosts.contains { ResidenceProgramsDirectory.program(id: $0.id)?.campusBranches.contains(branch) == true }
     }
 }

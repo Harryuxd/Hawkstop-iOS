@@ -36,6 +36,8 @@ final class EventStore {
     private(set) var testCheckInEvents: [CampusEvent] = []
     /// Game days posted by Laurier Athletics staff; overlaid on the athletics feed in `merged()`.
     private(set) var athleticsPosts: [AthleticsPost] = []
+    /// Events published by campus organizations; they replace any local copy with the same ID in `merged()`.
+    private(set) var organizerPosts: [OrganizerPost] = []
     @ObservationIgnored private var postsRefreshedAt: Date?
     private var remoteEvents: [CampusEvent] = []
     @ObservationIgnored private let bundled: [CampusEvent]
@@ -61,6 +63,9 @@ final class EventStore {
 
     private func rebuildDirectory() {
         var profiles = Dictionary(directoryProfiles.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
+        for program in ResidenceProgramsDirectory.all where profiles[program.id] == nil {
+            profiles[program.id] = program.organizerProfile
+        }
         for page in organizerProfiles.values { profiles[page.profile.id] = page.profile }
         for event in events {
             for host in event.hosts where profiles[host.id] == nil {
@@ -125,6 +130,9 @@ final class EventStore {
         if let data = try? Data(contentsOf: Self.postsURL), let posts = try? AthleticsPostsService.decodePosts(data) {
             athleticsPosts = posts
         }
+        if let data = try? Data(contentsOf: Self.organizerPostsURL), let posts = try? OrganizerPostsService.decodePosts(data) {
+            organizerPosts = posts
+        }
         if let data = try? Data(contentsOf: Self.tagsURL), let snapshot = try? JSONDecoder().decode(TagCacheSnapshot.self, from: data),
            snapshot.version == Self.tagCacheVersion {
             resolvedTags = snapshot.tags
@@ -158,6 +166,10 @@ final class EventStore {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Hawkstop/athletics-posts.json")
     }
+    private static var organizerPostsURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Hawkstop/organizer-posts.json")
+    }
 
     private static var tagsURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -177,6 +189,7 @@ final class EventStore {
         case laurier([CampusEvent]), union([CampusEvent]), athletics(month: Date, key: String, site: LaurierAthleticsFeed.Site, [CampusEvent])
         case organizers([OrganizerProfile])
         case posts([AthleticsPost])
+        case organizerPosts([OrganizerPost])
         case failed(String)
         /// A source whose failure isn't worth a banner; its last copy stays on screen.
         case unavailable
@@ -236,6 +249,7 @@ final class EventStore {
             if loadPosts {
                 let appKey = PushRegistration.appKey
                 group.addTask { (try? await SourceResult.posts(AthleticsPostsService.fetch(appKey: appKey))) ?? .unavailable }
+                group.addTask { (try? await SourceResult.organizerPosts(OrganizerPostsService.fetch(appKey: appKey))) ?? .unavailable }
             }
             if general {
                 group.addTask { (try? await SourceResult.laurier(LaurierEventsFeed.fetch())) ?? .failed("Laurier events") }
@@ -276,6 +290,10 @@ final class EventStore {
                     guard incoming != athleticsPosts else { continue }
                     athleticsPosts = incoming
                     savePosts()
+                case .organizerPosts(let incoming):
+                    guard incoming != organizerPosts else { continue }
+                    organizerPosts = incoming
+                    saveOrganizerPosts()
                 case .failed(let source):
                     errors.insert(source)
                     continue
@@ -394,9 +412,10 @@ final class EventStore {
         remoteEvents = remoteEvents.reversed().filter { seen.insert($0.id).inserted }.reversed()
         let feed = Dictionary(remoteEvents.filter { $0.athletics != nil }.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         let posted = athleticsPosts.map { $0.event(enriching: $0.linkedEventID.flatMap { feed[$0] }) }
-        let postedIDs = Set(posted.map(\.id))
+        let published = organizerPosts.map(\.event)
+        let postedIDs = Set(posted.map(\.id)).union(published.map(\.id))
         return ((fallbackEvents(bundled, remote: remoteEvents).filter { !seen.contains($0.id) } + remoteEvents + createdDrafts.map { $0.event(posterURL: CreatedEventsStorage.posterURL($0.posterFilename)) } + testCheckInEvents)
-            .filter { !postedIDs.contains($0.id) } + posted)
+            .filter { !postedIDs.contains($0.id) } + posted + published)
             .map(applyingResolvedTags)
             .map(withTicketPage)
             .sorted { $0.startDate < $1.startDate }
@@ -453,6 +472,39 @@ final class EventStore {
         athleticsPosts.removeAll { $0.id == id }
         savePosts()
         allEvents = merged()
+    }
+
+    /// Shows a published or edited event at once; the next refresh confirms it. Publishing replaces the local copy.
+    func applyOrganizerPost(_ post: OrganizerPost) {
+        organizerPosts = organizerPosts.filter { $0.id != post.id } + [post]
+        if createdDrafts.contains(where: { $0.id == post.draft.id }) { try? deleteCreatedEvent(post.eventID) }
+        saveOrganizerPosts()
+        allEvents = merged()
+    }
+
+    func refreshOrganizerPosts() async {
+        guard let posts = try? await OrganizerPostsService.fetch(appKey: PushRegistration.appKey), posts != organizerPosts else { return }
+        organizerPosts = posts
+        saveOrganizerPosts()
+        allEvents = merged()
+    }
+
+    func isPublished(_ event: CampusEvent) -> Bool { organizerPosts.contains { $0.eventID == event.id } }
+    func organizerPost(for event: CampusEvent) -> OrganizerPost? { organizerPosts.first { $0.eventID == event.id } }
+
+    func removeOrganizerPost(id: String) {
+        organizerPosts.removeAll { $0.id == id }
+        saveOrganizerPosts()
+        allEvents = merged()
+    }
+
+    private func saveOrganizerPosts() {
+        let posts = organizerPosts, url = Self.organizerPostsURL
+        Task.detached {
+            guard let data = try? OrganizerPostsService.encodePosts(posts) else { return }
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     private func savePosts() {
@@ -644,14 +696,17 @@ final class EventStore {
             register(for: event)
         }
     }
-    func toggleSave(_ event: CampusEvent) {
+    /// `announce: false` skips the toast, for saves made where the toast can't be seen, like onboarding.
+    func toggleSave(_ event: CampusEvent, announce: Bool = true) {
         let saving = savedIDs.insert(event.id).inserted
         if !saving { savedIDs.remove(event.id) }
         defaults.set(Array(savedIDs).sorted(), forKey: "savedEventIDs")
         savedSnapshots[event.id] = saving ? event : nil
         snapshotSaved()
         saveCounts.record(event.id, saved: saving)
-        toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
+        if announce {
+            toast = saving ? AppToast(message: "Event saved", symbol: "bookmark.fill") : AppToast(message: "Removed from Saved", symbol: "bookmark.slash")
+        }
         updateReminders(askingPermission: saving)
     }
 
@@ -663,10 +718,19 @@ final class EventStore {
         if toast == shown { toast = nil }
     }
 
+    /// Onboarding asks for notifications itself, after explaining why, so saves and follows made there don't.
+    @ObservationIgnored var holdsPermissionPrompt = false
+
+    /// Schedules reminders for what's already saved, e.g. once notifications are first allowed.
+    func rescheduleReminders() {
+        updateReminders()
+    }
+
     private func updateReminders(askingPermission: Bool = false) {
         let saved = savedEvents, followed = followedEvents
+        let asking = askingPermission && !holdsPermissionPrompt
         Task {
-            if askingPermission { await notifications.requestPermission() }
+            if asking { await notifications.requestPermission() }
             await notifications.scheduleReminders(for: saved, followed: followed)
         }
     }
@@ -694,7 +758,8 @@ final class EventStore {
 
     /// Hosted or co-hosted by a followed club or team, or listed by a followed campus calendar.
     func isFollowedEvent(_ event: CampusEvent) -> Bool {
-        followedIDs.contains(event.organizer.id) || event.hosts.contains { followedIDs.contains($0.id) } || isFollowing(event.calendarBranch)
+        followedIDs.contains(event.organizer.id) || event.hosts.contains { followedIDs.contains($0.id) } 
+            || CampusBranch.allCases.contains { isFollowing($0) && event.isListed(in: $0) }
     }
 
     /// Upcoming events from everything the student follows, across campuses.

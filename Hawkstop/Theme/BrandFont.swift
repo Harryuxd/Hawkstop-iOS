@@ -1,10 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Open Sans, the app's typeface, bundled from Google Fonts under the SIL OFL (see `OpenSans-OFL.txt`). Weights resolve
-/// to a face by PostScript name; only Regular, Medium, SemiBold and Bold ship, so lighter weights and italics use Regular.
+/// Allo, the app's typeface, by Josh Puckett under the SIL OFL (see `Allo-OFL.txt`). The bundled faces are static
+/// instances of Allo Variable at Text optical size and Friendly roundness, with stylistic sets 3 (straight 4, 6, 9) and
+/// 4 (through-stroke $ and ¢) built in. Weights resolve to a face by PostScript name; only Regular, Medium, SemiBold and
+/// Bold ship, so lighter weights and italics use Regular.
 enum BrandFont {
-    /// Open Sans reads smaller than KoHo at the same nominal size. Larger styles stay slightly scaled down; small
+    /// Sizes were first tuned for a larger-reading face, so larger styles stay slightly scaled down; small
     /// caption/footnote labels use full (or near-full) points so they stay legible on device.
     static func opticalScale(for points: CGFloat) -> CGFloat {
         switch points {
@@ -55,10 +57,10 @@ enum BrandFont {
 
     static func name(for weight: Font.Weight, italic: Bool = false) -> String {
         switch weight {
-        case .medium: "OpenSans-Medium"
-        case .semibold: "OpenSans-SemiBold"
-        case .bold, .heavy, .black: "OpenSans-Bold"
-        default: "OpenSans-Regular"
+        case .medium: "Allo-Medium"
+        case .semibold: "Allo-SemiBold"
+        case .bold, .heavy, .black: "Allo-Bold"
+        default: "Allo-Regular"
         }
     }
 
@@ -86,16 +88,16 @@ extension String {
 }
 
 extension Font {
-    /// Open Sans at a text style's size, scaling with Dynamic Type. `design` is accepted to mirror `Font.system`.
+    /// Allo at a text style's size, scaling with Dynamic Type. `design` is accepted to mirror `Font.system`.
     static func brand(_ style: Font.TextStyle, design: Font.Design? = nil, weight: Font.Weight? = nil) -> Font {
         let metrics = BrandFont.metrics(style)
         return .custom(BrandFont.name(for: weight ?? metrics.weight), size: BrandFont.size(metrics.size), relativeTo: style)
     }
 
     /// Section headings, set the way the Calendar tab sets its day title: SemiBold, a touch under 20 pt.
-    static let sectionTitle = Font.openSans(size: 19.5, weight: .semibold, relativeTo: .title3)
+    static let sectionTitle = Font.appFont(size: 19.5, weight: .semibold, relativeTo: .title3)
 
-    /// Open Sans at a fixed size, mirroring `Font.system(size:weight:design:)`.
+    /// Allo at a fixed size, mirroring `Font.system(size:weight:design:)`.
     static func brand(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design? = nil) -> Font {
         .custom(BrandFont.name(for: weight), fixedSize: BrandFont.size(size))
     }

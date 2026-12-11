@@ -145,6 +145,7 @@ public struct EventRow: View {
     }
     private var isSaved: Bool { store.savedIDs.contains(event.id) }
     private var timeText: String {
+        if let started = event.startedLabel() { return started }
         if Calendar.current.isDateInToday(event.startDate) {
             if event.isAllDay { return "Today, All day" }
             if event.isTimeTBA { return "Today, Time TBA" }
@@ -183,14 +184,14 @@ public struct EventRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(event.title)
-                            .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                            .font(.appFont(size: 15.5, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(HawkstopColors.textPrimary)
                             .lineLimit(scrollsTags ? 2 : 1)
                             .multilineTextAlignment(.leading)
                         if let price = event.paidPriceLabel {
                             Spacer(minLength: 4)
                             Text(price)
-                                .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                                .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                                 .lineLimit(1)
                                 .foregroundStyle(HawkstopColors.textSecondary)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -203,17 +204,17 @@ public struct EventRow: View {
                         TrendingSavesMeta(eventID: event.id)
                         if !event.shortPlace.isEmpty {
                             Text("·")
-                            Image(systemName: "location.fill").font(.system(size: 9))
+                            EventPlaceIcon(event: event, color: HawkstopColors.textSecondary)
                             Text(event.shortPlace)
                         }
                     }
-                    .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+                    .font(.appFont(size: 12.85, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(HawkstopColors.textSecondary)
                     .lineLimit(1)
                     HStack(spacing: 4) {
                         HostLogos(event: event, size: 16)
                         Text(event.hostSummary)
-                            .font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
+                            .font(.appFont(size: 13, weight: .medium, relativeTo: .footnote))
                             .lineLimit(1)
                     }
                     .foregroundStyle(HawkstopColors.textSecondary)
@@ -227,6 +228,8 @@ public struct EventRow: View {
                                     EventTagChip(tag: $0).clipped()
                                 }
                             }
+                            // Chips that don't fit are parked at the trailing edge, where they'd otherwise draw at their minimum size.
+                            .clipped()
                             .padding(.top, 2)
                             .accessibilityElement().accessibilityLabel("Tags: " + event.displayTags.joined(separator: ", "))
                         }
@@ -435,6 +438,10 @@ struct EventOrganizerLogo: View {
     var body: some View {
         if event.usesAthleticsShield {
             Image("laurier-shield").resizable().scaledToFit()
+        } else if let program = ResidenceProgramsDirectory.program(id: event.organizer.id) {
+            GeometryReader { proxy in
+                ResidenceProgramBadge(program: program, size: min(proxy.size.width, proxy.size.height))
+            }
         } else if event.calendarBranch == .laurier && event.remoteLogoURL == nil {
             LaurierLeafBadge()
         } else {

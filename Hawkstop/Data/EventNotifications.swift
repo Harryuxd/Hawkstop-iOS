@@ -7,6 +7,8 @@ import HawkstopKit
 @MainActor
 final class EventNotifications {
     static let reminderLeads: [(minutes: Int, label: String)] = [(60, "1 hour"), (30, "30 minutes"), (15, "15 minutes")]
+    /// Followed clubs and teams get a lighter cadence than saved events: the evening before, 3 hours, then 30 minutes.
+    static let followedLeads = [180, 30]
     private static let reminderPrefix = "reminder-"
     private static let knownIDsKey = "notifiedKnownEventIDs"
     /// iOS keeps at most 64 pending requests per app; the soonest alerts win, leaving room for new-event alerts.
@@ -33,7 +35,7 @@ final class EventNotifications {
     }
 
     /// Replaces every pending reminder so changed start times and unsaved events never leave stale alerts.
-    /// Saved events get the full set of reminders; events from followed clubs and teams get one "happening" alert.
+    /// Saved events get the full set of reminders; events from followed clubs and teams get the evening before, 3 hours and 30 minutes.
     func scheduleReminders(for saved: [CampusEvent], followed: [CampusEvent] = [], now: Date = .now) async {
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.reminderPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: pending)
@@ -41,7 +43,7 @@ final class EventNotifications {
         let savedIDs = Set(saved.map(\.id))
         let followedAlerts = followed
             .filter { !savedIDs.contains($0.id) && $0.isUpcoming(at: now) }
-            .compactMap { happeningReminder(for: $0, now: now) }
+            .flatMap { followingReminders(for: $0, now: now) }
         let requests = saved
             .filter { $0.isUpcoming(at: now) }
             .sorted { $0.startDate < $1.startDate }
@@ -53,7 +55,7 @@ final class EventNotifications {
                     guard fireDate > now else { return nil }
                     let content = UNMutableNotificationContent()
                     content.title = event.title
-                    content.body = "Starts in \(lead.label)" + (event.venue.name.isEmpty ? "" : " · \(event.venue.name)")
+                    content.body = "Starts in \(lead.label)" + Self.place(event)
                     content.sound = .default
                     content.threadIdentifier = "reminders"
                     content.userInfo = ["eventID": event.id]
@@ -69,28 +71,53 @@ final class EventNotifications {
         for (_, request) in savedSlice + followedSlice { try? await center.add(request) }
     }
 
-    /// One heads-up for an event from a followed club or team: 30 minutes before, or 9 AM on the day
-    /// for all-day entries and games without a set time.
-    private func happeningReminder(for event: CampusEvent, now: Date) -> (Date, UNNotificationRequest)? {
+    private static func place(_ event: CampusEvent) -> String {
+        event.shortPlace.isEmpty || event.isOnline ? "" : " · \(event.shortPlace)"
+    }
+
+    /// Followed alerts that would land overnight (10 PM to 8 AM Toronto) are dropped; a save opted in to the full set.
+    private static func isOvernight(_ date: Date, in calendar: Calendar) -> Bool {
+        let hour = calendar.component(.hour, from: date)
+        return hour >= 22 || hour < 8
+    }
+
+    /// The evening before, then 3 hours and 30 minutes before, for an event from a followed club or team.
+    /// All-day entries and games without a set time get the evening before and 9 AM on the day instead.
+    private func followingReminders(for event: CampusEvent, now: Date) -> [(Date, UNNotificationRequest)] {
         var toronto = Calendar(identifier: .gregorian)
         toronto.timeZone = TimeZone(identifier: "America/Toronto")!
         let untimed = event.isAllDay || event.isTimeTBA
-        let fireDate = untimed
-            ? toronto.date(bySettingHour: 9, minute: 0, second: 0, of: event.startDate)
-            : event.startDate.addingTimeInterval(-30 * 60)
-        guard let fireDate, fireDate > now else { return nil }
-        let content = UNMutableNotificationContent()
-        content.title = event.athletics != nil ? "Game day: \(event.title)" : "\(event.hostSummary) · happening " + (untimed ? "today" : "soon")
-        content.body = (event.athletics != nil ? "" : event.title + " · ")
-            + (untimed ? (event.isTimeTBA ? "Today · time to be announced" : "Today")
-                : "Starts at " + event.startDate.formatted(date: .omitted, time: .shortened))
-            + (event.venue.name.isEmpty ? "" : " · \(event.venue.name)")
-        content.sound = .default
-        content.threadIdentifier = "following"
-        content.userInfo = ["eventID": event.id]
-        let trigger = UNCalendarNotificationTrigger(dateMatching: toronto.dateComponents(in: toronto.timeZone, from: fireDate)
-            .filteringToMinute(), repeats: false)
-        return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-following", content: content, trigger: trigger))
+        let game = event.athletics != nil
+        let startsAt = event.startDate.formatted(date: .omitted, time: .shortened)
+        func alert(_ key: String, at fireDate: Date?, heading: String, gameHeading: String, when: String) -> (Date, UNNotificationRequest)? {
+            guard let fireDate, fireDate > now else { return nil }
+            let content = UNMutableNotificationContent()
+            content.title = game ? "\(gameHeading): \(event.title)" : "\(event.hostSummary) · \(heading)"
+            content.body = (game ? "" : event.title + " · ") + when + Self.place(event)
+            content.sound = .default
+            content.threadIdentifier = "following"
+            content.userInfo = ["eventID": event.id]
+            let trigger = UNCalendarNotificationTrigger(dateMatching: toronto.dateComponents(in: toronto.timeZone, from: fireDate)
+                .filteringToMinute(), repeats: false)
+            return (fireDate, UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(event.id)-following-\(key)", content: content, trigger: trigger))
+        }
+        let day = toronto.startOfDay(for: event.startDate)
+        let eve = toronto.date(byAdding: .day, value: -1, to: day).flatMap { toronto.date(bySettingHour: 18, minute: 0, second: 0, of: $0) }
+        let tomorrow = event.isTimeTBA ? "Tomorrow · time to be announced" : event.isAllDay ? "Tomorrow" : "Tomorrow at \(startsAt)"
+        var alerts = [alert("eve", at: eve, heading: "tomorrow", gameHeading: "Game tomorrow", when: tomorrow)]
+        if untimed {
+            alerts.append(alert("day", at: toronto.date(bySettingHour: 9, minute: 0, second: 0, of: day), heading: "happening today",
+                                gameHeading: "Game day", when: event.isTimeTBA ? "Today · time to be announced" : "Today"))
+        } else {
+            for minutes in Self.followedLeads {
+                let fireDate = event.startDate.addingTimeInterval(TimeInterval(-minutes * 60))
+                guard !Self.isOvernight(fireDate, in: toronto) else { continue }
+                alerts.append(minutes == 180
+                    ? alert("180", at: fireDate, heading: "in 3 hours", gameHeading: "Game day", when: "Starts at \(startsAt)")
+                    : alert("30", at: fireDate, heading: "starting soon", gameHeading: "Starting soon", when: "Starts at \(startsAt)"))
+            }
+        }
+        return alerts.compactMap { $0 }
     }
 
     /// A heads-up at 6 PM Toronto time the evening before. All-day entries and games without a set time
@@ -106,7 +133,7 @@ final class EventNotifications {
         let when = event.isTimeTBA ? "Tomorrow · time to be announced"
             : event.isAllDay ? "Tomorrow" : "Tomorrow at " + event.startDate.formatted(date: .omitted, time: .shortened)
         content.body = when
-            + (event.venue.name.isEmpty ? "" : " · \(event.venue.name)")
+            + Self.place(event)
         content.sound = .default
         content.threadIdentifier = "reminders"
         content.userInfo = ["eventID": event.id]

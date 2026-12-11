@@ -77,6 +77,11 @@ struct RootTabView: View {
     @State private var pointsIntroDeferred = false
     @State private var openedLink: EventShareLink?
     @State private var notifications = NotificationRouter.shared
+    @State private var onboarding = OnboardingRouter.shared
+    @AppStorage(StudentProfileKeys.onboardingCompleted) private var onboardingCompleted = false
+    @AppStorage(StudentProfileKeys.onboardingEligible) private var onboardingEligible = false
+    /// A shared event opened this session, so onboarding waits for the next launch instead of following it.
+    @State private var linkOpenedThisSession = false
     /// The splash has gone and Home has settled. State rather than the environment value, so waiting tasks read it live.
     @State private var launchSettled = false
     /// Bumped to rebuild a tab's stack at its root when it's re-tapped with pages pushed.
@@ -122,6 +127,7 @@ struct RootTabView: View {
             Text("Try opening Maps on your device, then request directions again.")
         }
         .sensoryFeedback(.selection, trigger: tab)
+        .onAppear { StudentProfileKeys.recordEligibility() }
         .task {
             await store.refresh()
             await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
@@ -196,6 +202,9 @@ struct RootTabView: View {
         }) {
             PointsExplainerSheet()
         }
+        .fullScreenCover(isPresented: $onboarding.isPresented, onDismiss: presentNextSheet) {
+            OnboardingFlow().environment(store)
+        }
         .appToast()
         .eventDetailSheet(item: $selectedEvent)
     }
@@ -225,7 +234,7 @@ struct RootTabView: View {
                             }
                         }
                         .frame(width: 23, height: 23)
-                        Text(item.rawValue).font(.openSans(size: 12, weight: .semibold, relativeTo: .caption2))
+                        Text(item.rawValue).font(.appFont(size: 12, weight: .semibold, relativeTo: .caption2))
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .frame(height: 15)
                     }
@@ -243,10 +252,13 @@ struct RootTabView: View {
         .background(Color.black.ignoresSafeArea())
     }
 
-    /// One root sheet at a time, never over the splash or an open event: the points explainer first, then today's streak.
+    /// One root sheet at a time, never over the splash or an open event: onboarding for new students, then the points
+    /// explainer, then today's streak.
     private func presentNextSheet() {
-        guard launchSettled, selectedEvent == nil, openedLink == nil, !showingPointsIntro, !showingStreakCelebration else { return }
-        if !pointsIntroSeen {
+        guard launchSettled, selectedEvent == nil, openedLink == nil, !onboarding.isPresented, !showingPointsIntro, !showingStreakCelebration else { return }
+        if onboardingEligible, !onboardingCompleted, !linkOpenedThisSession {
+            onboarding.isPresented = true
+        } else if !pointsIntroSeen {
             showingPointsIntro = true
         } else if celebrationQueued {
             celebrationQueued = false
@@ -256,6 +268,8 @@ struct RootTabView: View {
 
     /// Opens a shared event once the splash is gone, waiting for a feed refresh when the event isn't loaded yet.
     private func open(_ link: EventShareLink) async {
+        linkOpenedThisSession = true
+        if onboarding.isPresented, !onboardingCompleted { onboarding.isPresented = false }
         if showingPointsIntro {
             pointsIntroDeferred = true
             showingPointsIntro = false

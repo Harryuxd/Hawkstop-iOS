@@ -22,7 +22,7 @@ struct EventCalendarView: View {
         let raw = scope.days(for: page)
             .flatMap { store.index.events(on: $0) }
             .filter { seen.insert($0.id).inserted }
-            .filter { branch == nil || $0.calendarBranch == branch }
+            .filter { branch.map($0.isListed) ?? true }
             .filter { filters.matches($0) }
         return filters.sorted(raw, in: store)
     }
@@ -59,7 +59,7 @@ struct EventCalendarView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(isPresented: $filterSheetOpen) {
-            CalendarFilterSheet(filters: $filters)
+            CalendarFilterSheet(filters: $filters, showsBranches: branch == nil)
         }
         .task(id: selectedDate) { await store.refresh(for: selectedDate) }
         .onChange(of: reselection) {
@@ -201,7 +201,7 @@ extension CampusBranch {
     var calendarName: String {
         switch self {
         case .studentsUnion: "The Students’ Union"
-        case .locus: "LOCUS / FYLP"
+        case .locus: "LOCUS"
         default: title
         }
     }
@@ -216,17 +216,17 @@ private struct BranchCalendarHeader: View {
     @Binding var scope: CalendarScope
 
     private var upcomingCount: Int {
-        store.index.upcoming.lazy.filter { $0.calendarBranch == branch }.count
+        store.index.upcoming.lazy.filter { $0.isListed(in: branch) }.count
     }
 
     var body: some View {
         HStack(spacing: 11.4) {
             CampusBranchMark(branch: branch, size: 40).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1.7) {
-                Text(branch.calendarName).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
+                Text(branch.calendarName).font(.appFont(size: 16, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(CalendarPalette.headerTitle).lineLimit(1)
                 Text("\(upcomingCount) upcoming \(branch == .athletics ? "games" : "events")")
-                    .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
+                    .font(.appFont(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
                     .foregroundStyle(CalendarPalette.headerSubtitle)
                     .contentTransition(.numericText())
             }
@@ -304,7 +304,7 @@ private struct CalendarFilterPill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { FAIcon(icon, size: 15, color: isSelected ? CalendarPalette.inkInverse : tint).frame(width: 16, height: 16) }
-                Text(title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                Text(title).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(isSelected ? CalendarPalette.inkInverse : CalendarPalette.ink)
                     .lineLimit(1)
             }
@@ -343,7 +343,7 @@ private struct CalendarSortMenu: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text("Sort").font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                Text("Sort").font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
             .foregroundStyle(CalendarPalette.ink)
@@ -361,6 +361,7 @@ private struct CalendarEventRow: View {
     let open: () -> Void
 
     private var timeText: String {
+        if let started = event.startedLabel() { return started }
         if Calendar.current.isDateInToday(event.startDate) {
             if event.isAllDay { return "Today, All day" }
             if event.isTimeTBA { return "Today, Time TBA" }
@@ -391,13 +392,13 @@ private struct CalendarEventRow: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(event.title)
-                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                        .font(.appFont(size: 15.5, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(CalendarPalette.ink)
                         .lineLimit(2).multilineTextAlignment(.leading)
                     metaLine
                     HStack(spacing: 4) {
                         HostLogos(event: event, size: 16)
-                        Text(event.hostSummary).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote)).lineLimit(1)
+                        Text(event.hostSummary).font(.appFont(size: 13, weight: .medium, relativeTo: .footnote)).lineLimit(1)
                     }
                     .foregroundStyle(CalendarPalette.meta)
                 }
@@ -418,11 +419,11 @@ private struct CalendarEventRow: View {
             TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
-                Image(systemName: "location.fill").font(.system(size: 9))
+                EventPlaceIcon(event: event, color: CalendarPalette.meta)
                 Text(event.shortPlace)
             }
         }
-        .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+        .font(.appFont(size: 12.85, weight: .medium, relativeTo: .caption))
         .foregroundStyle(CalendarPalette.meta)
         .lineLimit(1)
     }
@@ -455,13 +456,13 @@ private struct CalendarHeader: View {
             } label: {
                 VStack(alignment: .leading, spacing: 1.7) {
                     HStack(spacing: 3.5) {
-                        Text(store.campus.rawValue).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
+                        Text(store.campus.rawValue).font(.appFont(size: 16, weight: .semibold, relativeTo: .headline))
                             .foregroundStyle(CalendarPalette.headerTitle)
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                             .foregroundStyle(CalendarPalette.headerTitle)
                     }
                     Text("Wilfrid Laurier University")
-                        .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
+                        .font(.appFont(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
                         .foregroundStyle(CalendarPalette.headerSubtitle)
                 }
                 .contentShape(Rectangle())
@@ -547,7 +548,7 @@ private struct CalendarStripDay: View {
         } label: {
             VStack(spacing: 11) {
                 Text(day.weekdaySymbol)
-                    .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                    .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(.white)
                     .frame(height: 15)
                 CalendarDayNumber(date: day.date, isSelected: selected)
@@ -577,7 +578,7 @@ private struct CalendarDayNumber: View {
         let past = date < calendar.startOfDay(for: .now)
         let otherMonth = month.map { !calendar.isDate(date, equalTo: $0, toGranularity: .month) } ?? false
         Text("\(calendar.component(.day, from: date))")
-            .font(.openSans(size: 20, weight: .semibold, relativeTo: .title3)).monospacedDigit()
+            .font(.appFont(size: 20, weight: .semibold, relativeTo: .title3)).monospacedDigit()
             .foregroundStyle(isSelected ? .black : (past || otherMonth) && !today ? .white.opacity(0.45) : .white)
             .frame(width: 39.5, height: 39.5)
             .background {
@@ -934,7 +935,7 @@ private struct CalendarMonthPager: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(Self.weekdaySymbols, id: \.self) { symbol in
-                    Text(symbol).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                    Text(symbol).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(.white).frame(maxWidth: .infinity)
                 }
             }

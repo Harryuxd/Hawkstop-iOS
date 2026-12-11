@@ -31,7 +31,7 @@ struct BranchCalendarView: View {
                     withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8)) { layoutRaw = option.rawValue }
                 } label: {
                     Text(option.label)
-                        .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                        .font(.appFont(size: 13, weight: .bold, relativeTo: .footnote))
                         .foregroundStyle(selected ? Color.black : HawkstopColors.textPrimary)
                         .padding(.horizontal, 16).frame(height: 36)
                         .background {
@@ -157,7 +157,7 @@ private struct BranchMonthSection: View {
         let cells = EventCalendarMonth(containing: month, calendar: calendar).cells
         let weeks = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0 + 7, cells.count)]) }
         let dayEvents: [Date: [CampusEvent]] = Dictionary(uniqueKeysWithValues: cells.compactMap { $0 }.map { date in
-            (date, store.index.events(on: date).filter { $0.calendarBranch == branch })
+            (date, store.index.events(on: date).filter { $0.isListed(in: branch) })
         })
         // Placeholder shimmer while the month's feed is still arriving, so empty days don't read as quiet ones.
         let loading = store.isRefreshing && dayEvents.values.allSatisfy(\.isEmpty)
@@ -236,7 +236,7 @@ private struct BranchDaySheet: View {
     let branch: CampusBranch
     let date: Date
     let open: (CampusEvent) -> Void
-    private var events: [CampusEvent] { store.index.events(on: date).filter { $0.calendarBranch == branch } }
+    private var events: [CampusEvent] { store.index.events(on: date).filter { $0.isListed(in: branch) } }
 
     var body: some View {
         NavigationStack {

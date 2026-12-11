@@ -4,6 +4,7 @@ import { publicLinkRoute } from "./links";
 import { pexelsCovers } from "./pexels";
 import { pixabayCovers } from "./pixabay";
 import { laurierCovers } from "./laurier";
+import { organizerPoster, organizers } from "./organizers";
 import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
 import { interpretQuery } from "./search";
@@ -75,6 +76,8 @@ export default {
       const seen = await env.NOTIFY.get(SEEN_KEY);
       return json({ ok: true, apns: apnsConfigured(env), tracked: seen ? JSON.parse(seen).length : 0 });
     }
+    const poster = await organizerPoster(request, env);
+    if (poster) return poster;
     if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
 
     if (url.pathname === "/v1/covers/pexels") return pexelsCovers(request, env);
@@ -85,6 +88,7 @@ export default {
     if (url.pathname === "/v1/reports" && request.method === "POST") return reportEvent(request, env);
     if (url.pathname === "/v1/location-reports" && request.method === "POST") return reportMissingLocation(request, env);
     if (url.pathname.startsWith("/v1/athletics/")) return athletics(request, env, pusher(env));
+    if (url.pathname.startsWith("/v1/organizers/")) return organizers(request, env, pusher(env));
 
     // Canonical auto-tagging. The app sends event summaries; cached classifications return immediately,
     // a bounded number of cache misses are classified inline via Groq, and any remainder warm on the cron.

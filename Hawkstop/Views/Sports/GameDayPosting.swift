@@ -175,19 +175,12 @@ struct GameDayPostForm: View {
     var body: some View {
         Form {
             Section {
-                Picker("Team", selection: $teamID) {
-                    if team == nil { Text("Choose a team").tag("") }
-                    ForEach(teams) { Text($0.title).tag($0.id) }
-                }
-                .accessibilityHint("The Golden Hawks team playing this game day")
+                BrandMenuPicker(selection: $teamID, options: (team == nil ? [("", "Choose a team")] : []) + teams.map { ($0.id, $0.title) }) { Text("Team") }
+                    .accessibilityHint("The Golden Hawks team playing this game day")
                 if team != nil {
-                    Picker("Calendar entry", selection: $linkedEventID) {
-                        Text("None, new game day").tag(String?.none)
-                        ForEach(calendarEntries) { event in
-                            Text(event.startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) + " · " + (event.athletics?.opponent ?? event.title))
-                                .tag(Optional(event.id))
-                        }
-                    }
+                    BrandMenuPicker(selection: $linkedEventID, options: [(nil, "None, new game day")] + calendarEntries.map { event in
+                        (Optional(event.id), event.startDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) + " · " + (event.athletics?.opponent ?? event.title))
+                    }) { Text("Calendar entry") }
                     .accessibilityHint("Adds details to a game day already on the athletics calendar instead of creating a new one")
                 }
             } header: { Text("Team") } footer: {

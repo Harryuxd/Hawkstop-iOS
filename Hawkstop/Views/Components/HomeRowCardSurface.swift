@@ -25,6 +25,17 @@ extension View {
     }
 }
 
+/// The place glyph in event metadata: a video camera for online events (as in event details), else the filled location dot.
+struct EventPlaceIcon: View {
+    let event: CampusEvent
+    var size: CGFloat = 11
+    var color: Color? = nil
+    var body: some View {
+        FAIcon(event.isOnline ? .video : .locationDot, size: size, color: color)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Shared Font Awesome location-dot glyph for Home and bucket card metadata.
 struct HomeCardLocationPin: View {
     var color: Color? = nil

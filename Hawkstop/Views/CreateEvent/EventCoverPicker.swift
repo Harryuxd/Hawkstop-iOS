@@ -385,7 +385,7 @@ struct EventCoverPicker: View {
                 searchFocused = false
                 query = ""
             }
-            .font(.openSans(.body, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary)
+            .font(.appFont(.body, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary)
         }
         .padding(.horizontal, 20).padding(.vertical, 8)
     }
@@ -399,7 +399,7 @@ struct EventCoverPicker: View {
                         Button { withAnimation(.snappy(duration: 0.25)) { tab = category.id } } label: {
                             VStack(spacing: 6) {
                                 CategoryIcon(category: category, size: 18).frame(height: 20)
-                                Text(category.title).font(.openSans(.caption, weight: .semibold)).lineLimit(1)
+                                Text(category.title).font(.appFont(.caption, weight: .semibold)).lineLimit(1)
                             }
                             .padding(.horizontal, 10).padding(.vertical, 9)
                             .frame(minWidth: 70)
@@ -486,7 +486,7 @@ struct EventCoverPicker: View {
                 .padding(.top, 18)
             HStack(spacing: 6) {
                 CategoryIcon(category: category, size: 13)
-                Text(category.title).font(.openSans(.subheadline, weight: .semibold)).lineLimit(1)
+                Text(category.title).font(.appFont(.subheadline, weight: .semibold)).lineLimit(1)
             }
             .foregroundStyle(HawkstopColors.textPrimary)
             .frame(maxWidth: .infinity).frame(height: 50)
@@ -521,7 +521,7 @@ struct EventCoverPicker: View {
                 ForEach(Self.laurierAlbums, id: \.0) { album in
                     let selected = laurierAlbum == album.0
                     Button(album.1) { laurierAlbum = album.0 }
-                        .font(.openSans(.subheadline, weight: .semibold))
+                        .font(.appFont(.subheadline, weight: .semibold))
                         .buttonStyle(CoverFilterStyle(isSelected: selected))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                 }
@@ -591,11 +591,11 @@ struct EventCoverPicker: View {
             VStack(spacing: 10) {
                 Text(error).font(.brand(.subheadline)).multilineTextAlignment(.center)
                 Button("Try Again") { Task { if store.photos.isEmpty { await store.search(query) } else { await store.loadMore() } } }
-                    .font(.openSans(.subheadline, weight: .semibold)).buttonStyle(CoverFilterStyle(isSelected: false))
+                    .font(.appFont(.subheadline, weight: .semibold)).buttonStyle(CoverFilterStyle(isSelected: false))
             }.padding()
         } else if store.hasMore && !store.isLoading {
             Button("Load more \(source.noun)s") { Task { await store.loadMore() } }
-                .font(.openSans(.subheadline, weight: .semibold)).buttonStyle(CoverFilterStyle(isSelected: false))
+                .font(.appFont(.subheadline, weight: .semibold)).buttonStyle(CoverFilterStyle(isSelected: false))
         }
     }
 
@@ -616,7 +616,7 @@ struct EventCoverPicker: View {
         PhotosPicker(selection: $photo, matching: .images) {
             HStack(spacing: 8) {
                 FASymbol("photo.on.rectangle").font(.system(size: 16))
-                Text("Choose From Library").font(.openSans(.body, weight: .semibold))
+                Text("Choose From Library").font(.appFont(.body, weight: .semibold))
             }
             .foregroundStyle(HawkstopColors.sheetInkInverse)
             .frame(maxWidth: .infinity).frame(height: 54)

@@ -76,7 +76,7 @@ struct ReportEventSheet: View {
                     Text("Reports are anonymous and reviewed by the Hawkstop team.")
                 }
             }
-            .font(.openSans(.body))
+            .font(.appFont(.body))
             .navigationTitle("Report Event")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

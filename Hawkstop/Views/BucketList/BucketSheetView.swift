@@ -27,7 +27,7 @@ struct BucketSheetView: View {
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(store.completedCount) of \(store.totalCount) experienced")
-                .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(BucketSheetPalette.headerTitle)
             GeometryReader { geometry in
                 Capsule().fill(.white.opacity(0.14))
@@ -48,7 +48,7 @@ struct BucketSheetView: View {
     private var sheet: some View {
         VStack(spacing: 0) {
             Text(viewMode.rawValue)
-                .font(.openSans(size: 19.5, weight: .semibold, relativeTo: .title3)).tracking(-0.32)
+                .font(.appFont(size: 19.5, weight: .semibold, relativeTo: .title3)).tracking(-0.32)
                 .padding(.top, 16)
                 .foregroundStyle(BucketSheetPalette.ink)
                 .contentTransition(.opacity)
@@ -98,7 +98,7 @@ struct BucketSheetView: View {
                         AppEmptyState(title: "No Experiences Found",
                                       message: "Try another search or clear your filters.", icon: .magnifyingGlass, compact: true)
                         Button("Clear search and filters") { store.resetFilters() }
-                            .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                             .foregroundStyle(BucketSheetPalette.ink)
                             .padding(.horizontal, 14)
                             .modifier(BucketSheetPillShape())
@@ -155,12 +155,12 @@ private struct BucketSheetHeader: View {
             } label: {
                 VStack(alignment: .leading, spacing: 1.7) {
                     HStack(spacing: 3.5) {
-                        Text(campus.rawValue).font(.openSans(size: 16, weight: .semibold, relativeTo: .headline))
+                        Text(campus.rawValue).font(.appFont(size: 16, weight: .semibold, relativeTo: .headline))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     }
                     .foregroundStyle(BucketSheetPalette.headerTitle)
                     Text("Bucket List")
-                        .font(.openSans(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
+                        .font(.appFont(size: 12.8, weight: .medium, relativeTo: .caption)).tracking(-0.12)
                         .foregroundStyle(BucketSheetPalette.headerSubtitle)
                 }
                 .contentShape(Rectangle())
@@ -172,7 +172,7 @@ private struct BucketSheetHeader: View {
                 HStack(spacing: 6) {
                     HawkCoin(size: 22, relativeTo: .subheadline)
                     Text("\(StreakStore.shared.totalPoints)")
-                        .font(.openSans(size: 17, weight: .bold, relativeTo: .subheadline))
+                        .font(.appFont(size: 17, weight: .bold, relativeTo: .subheadline))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
@@ -213,7 +213,7 @@ private struct BucketSearchField: View {
         HStack(spacing: 8) {
             FAIcon(.magnifyingGlass, size: 13, color: BucketSheetPalette.meta).frame(width: 16, height: 16)
             TextField("Search Laurier experiences", text: $query)
-                .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                .font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(BucketSheetPalette.ink)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -256,7 +256,7 @@ private struct BucketSheetPill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { FAIcon(icon, size: 15, color: isSelected ? BucketSheetPalette.inkInverse : tint).frame(width: 16, height: 16) }
-                Text(title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                Text(title).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                     .foregroundStyle(isSelected ? BucketSheetPalette.inkInverse : BucketSheetPalette.ink)
                     .lineLimit(1)
             }
@@ -313,7 +313,7 @@ private struct BucketSheetSortMenu: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text(sort == .idAsc ? "Sort" : sort.shortTitle).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                Text(sort == .idAsc ? "Sort" : sort.shortTitle).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
             .foregroundStyle(BucketSheetPalette.ink)

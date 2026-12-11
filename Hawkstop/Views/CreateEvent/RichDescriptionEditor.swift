@@ -172,7 +172,7 @@ enum RichMarkdown {
 // MARK: - Styling
 
 enum RichTextStyle {
-    /// Open Sans ships without an italic cut and TextKit 2 ignores `.obliqueness`, so italics are a sheared font.
+    /// The app bundles no italic cut of Allo and TextKit 2 ignores `.obliqueness`, so italics are a sheared font.
     static func font(for block: RichBlock, bold: Bool, italic: Bool = false) -> UIFont {
         let (size, style): (CGFloat, UIFont.TextStyle) = switch block {
         case .heading1: (26, .title1)
@@ -829,17 +829,17 @@ struct AuthoredDescription: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                 let content = Text(RichMarkdown.inline(line.content))
                 switch line.block {
-                case .heading1: content.font(.openSans(.title3, weight: .bold)).padding(.top, index == 0 ? 0 : 6).accessibilityAddTraits(.isHeader)
-                case .heading2: content.font(.openSans(.headline)).padding(.top, index == 0 ? 0 : 4).accessibilityAddTraits(.isHeader)
+                case .heading1: content.font(.appFont(.title3, weight: .bold)).padding(.top, index == 0 ? 0 : 6).accessibilityAddTraits(.isHeader)
+                case .heading2: content.font(.appFont(.headline)).padding(.top, index == 0 ? 0 : 4).accessibilityAddTraits(.isHeader)
                 case .bullet: listRow("•", content)
                 case .numbered: listRow("\(line.number).", content)
                 case .quote:
-                    content.font(.openSans(.body)).opacity(0.75)
+                    content.font(.appFont(.body)).opacity(0.75)
                         .padding(.leading, 12)
                         .overlay(alignment: .leading) { Capsule().fill(.white.opacity(0.35)).frame(width: 3) }
                 case .body:
                     if line.content.trimmingCharacters(in: .whitespaces).isEmpty { Color.clear.frame(height: 4) }
-                    else { content.font(.openSans(.body)) }
+                    else { content.font(.appFont(.body)) }
                 }
             }
         }
@@ -849,8 +849,8 @@ struct AuthoredDescription: View {
 
     private func listRow(_ marker: String, _ content: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(marker).font(.openSans(.body, weight: .semibold)).frame(minWidth: 14, alignment: .leading)
-            content.font(.openSans(.body))
+            Text(marker).font(.appFont(.body, weight: .semibold)).frame(minWidth: 14, alignment: .leading)
+            content.font(.appFont(.body))
         }
     }
 }

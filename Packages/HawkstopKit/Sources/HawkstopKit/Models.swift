@@ -113,6 +113,14 @@ public struct Organizer: Identifiable, Hashable, Sendable, Codable {
     public let abbreviation: String
     public let department: String
     public let campus: String
+
+    public init(id: String, name: String, abbreviation: String, department: String, campus: String) {
+        self.id = id
+        self.name = name
+        self.abbreviation = abbreviation
+        self.department = department
+        self.campus = campus
+    }
 }
 
 public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
@@ -191,6 +199,60 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
     }
 
     /// Online listings open the meeting link. An in-person event keeps its event page even when a stream link is attached.
+    /// For an event that began on an earlier day and is still on ("Started yesterday", "Started Tue", "Started Dec 3"),
+    /// so a multi-day listing doesn't read as over. Nil once it has ended or when it starts today or later.
+    public func startedLabel(now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String? {
+        let today = calendar.startOfDay(for: now)
+        let startDay = calendar.startOfDay(for: startDate)
+        guard startDay < today, isUpcoming(at: now) else { return nil }
+        let days = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
+        if days == 1 { return "Started yesterday" }
+        var style = days < 7 ? Date.FormatStyle().weekday(.abbreviated) : Date.FormatStyle().month(.abbreviated).day()
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        style.locale = locale
+        return "Started " + startDate.formatted(style)
+    }
+
+    /// The campus, when a listing gives only the campus itself as its location (common on Students' Union events),
+    /// so no room is known. The coordinates on these listings are the middle of campus, not the event.
+    public var placeholderCampus: String? {
+        let names = [venue.name, buildingName].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !names.isEmpty, names.allSatisfy(Self.namesOnlyTheCampus) else { return nil }
+        let text = (names + [venue.streetAddress, venue.city]).joined(separator: " ")
+        return ["Waterloo", "Brantford", "Milton"].first { text.localizedCaseInsensitiveContains($0) } ?? "Laurier"
+    }
+
+    private static func namesOnlyTheCampus(_ text: String) -> Bool {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.localizedCaseInsensitiveContains("laurier") || value.localizedCaseInsensitiveContains("campus") else { return false }
+        return value.range(of: #"^(wilfrid\s+)?(laurier\s+)?(university\s+)?((waterloo|brantford|milton)\s+)?(campus)?$"#,
+                           options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// For a placeholder listing, a Laurier building (and room) named in its title or description.
+    public var describedPlace: LaurierPlaceMatch? {
+        guard let campus = placeholderCampus else { return nil }
+        let text = description.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+        return LaurierPlaces.find(in: [title, text], campus: campus == "Laurier" ? nil : campus)
+    }
+
+    /// Where Directions, the map and check-in should point. A placeholder campus has no real destination, so it
+    /// comes back without a street address (and `hasPhysicalLocation` is false) unless the description names a building.
+    public var mapVenue: CampusVenue {
+        if let found = describedPlace { return found.place.venue }
+        if placeholderCampus != nil { return CampusVenue(id: venue.id, name: venue.name, streetAddress: "", city: venue.city) }
+        return LaurierPlaces.resolve(venue, hints: [buildingName, roomNumber ?? ""])
+    }
+
+    /// No street address, and either listed as online or virtual or joined through a meeting link.
+    public var isOnline: Bool {
+        guard !venue.hasPhysicalLocation else { return false }
+        if prefersMeetingLink { return true }
+        let place = [venue.name, venue.streetAddress, venue.city, buildingName].joined(separator: " ")
+        return place.localizedCaseInsensitiveContains("online") || place.localizedCaseInsensitiveContains("virtual")
+    }
+
     public var prefersMeetingLink: Bool {
         guard meetingURL != nil else { return false }
         let place = [venue.name, venue.streetAddress, venue.city].joined(separator: " ")
@@ -245,6 +307,12 @@ public struct CampusEvent: Identifiable, Hashable, Sendable, Codable {
 
     /// A room number listed on its own picks up the building code named in the rest of the address.
     public var shortPlace: String {
+        if let campus = placeholderCampus {
+            if let found = describedPlace {
+                return found.room.flatMap { room in found.place.code.map { "\($0) \(room)" } } ?? found.place.name
+            }
+            return "\(campus) campus · Room TBA"
+        }
         let name = buildingName.isEmpty ? venue.name : buildingName
         let head = name.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? name
         let context = [venue.streetAddress, venue.name, buildingName].joined(separator: ", ")

@@ -50,7 +50,7 @@ struct HawkleResultsSheet: View {
                             .font(.brand(size: 22, weight: .heavy))
                             .monospacedDigit()
                         Text("pts")
-                            .font(.openSans(size: 13, weight: .bold, relativeTo: .callout))
+                            .font(.appFont(size: 13, weight: .bold, relativeTo: .callout))
                             .foregroundStyle(HawkstopColors.sheetMeta)
                     }
                 }

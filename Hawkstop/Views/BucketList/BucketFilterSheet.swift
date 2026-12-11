@@ -10,20 +10,14 @@ public struct BucketFilterSheet: View {
         NavigationStack {
             Form {
                 Section("Your list") {
-                    Picker("Status", selection: $store.completionFilter) {
-                        ForEach(CompletionFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-
+                    BrandMenuPicker(selection: $store.completionFilter, options: CompletionFilter.allCases.map { ($0, $0.rawValue) }) { Text("Status") }
                 }
                 Section {
-                    Picker("Suggested year", selection: $store.selectedYear) {
-                        Text("Any year").tag(BucketYear?.none)
-                        ForEach(BucketYear.allCases) { Text($0.shortTitle).tag(Optional($0)) }
-                    }
-                    Picker("Category", selection: $store.selectedCategory) {
-                        Text("All categories").tag(BucketCategory?.none)
-                        ForEach(BucketCategory.allCases) { Label($0.rawValue, systemImage: $0.icon).tag(Optional($0)) }
-                    }
+                    BrandMenuPicker(selection: $store.selectedYear,
+                                    options: [(nil, "Any year")] + BucketYear.allCases.map { (Optional($0), $0.shortTitle) }) { Text("Suggested year") }
+                    BrandMenuPicker(selection: $store.selectedCategory,
+                                    options: [(nil, "All categories")] + BucketCategory.allCases.map { (Optional($0), $0.rawValue) },
+                                    symbol: { $0?.icon ?? "square.grid.2x2" }) { Text("Category") }
                 } footer: { Text("Years are suggestions. Make these experiences your own, at your own pace.") }
                 Section {
                     Button("Reset filters") { store.resetFilters() }

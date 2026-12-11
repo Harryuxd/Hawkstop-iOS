@@ -79,7 +79,7 @@ struct DetailSheetToolbar<Share: View>: View {
                 .accessibilityLabel(closeLabel)
                 Spacer(minLength: 12)
                 if showsTitle {
-                    Text(title).font(.openSans(.headline, weight: .semibold)).foregroundStyle(.white)
+                    Text(title).font(.appFont(.headline, weight: .semibold)).foregroundStyle(.white)
                         .lineLimit(1)
                         .transition(.opacity.combined(with: .offset(y: 6)))
                         .accessibilityHidden(true)
@@ -94,7 +94,7 @@ struct DetailSheetToolbar<Share: View>: View {
 
 struct DetailShareLabel: View {
     var body: some View {
-        Label("Share", symbol: "square.and.arrow.up").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 32)
+        Label("Share", symbol: "square.and.arrow.up").font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 32)
     }
 }
 

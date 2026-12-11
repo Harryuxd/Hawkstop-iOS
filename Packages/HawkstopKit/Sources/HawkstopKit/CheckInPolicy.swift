@@ -84,7 +84,7 @@ public enum CheckInPolicy {
 
     // MARK: Eligibility and timing
 
-    /// Official, in-person listings with a real start and end. Events made in the app don't count, so nobody can host themselves daily.
+    /// Official, in-person listings with a real start, end and room (a campus-only listing's pin is the middle of campus). Events made in the app don't count, so nobody can host themselves daily.
     /// `allowingCreated` lets them through for developer testing.
     public static func isEligible(_ event: CampusEvent, allowingCreated: Bool = false) -> Bool {
         (event.authoredDetails == nil || allowingCreated)
@@ -93,6 +93,7 @@ public enum CheckInPolicy {
             && event.endDate > event.startDate
             && event.venue.latitude != nil && event.venue.longitude != nil
             && event.venue.hasPhysicalLocation
+            && event.placeholderCampus == nil
             && !event.prefersMeetingLink
     }
 

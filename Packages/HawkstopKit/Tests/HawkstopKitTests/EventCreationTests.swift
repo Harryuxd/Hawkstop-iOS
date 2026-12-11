@@ -9,6 +9,8 @@ private func validDraft() -> EventDraft {
     draft.venueName = "One Market"
     draft.address = "1 Market Street"
     draft.tags = ["Gaming", "Food"]
+    draft.organizerID = "arts-council-waterloo"
+    draft.organizerName = "Arts Council"
     return draft
 }
 
@@ -28,12 +30,23 @@ private func validDraft() -> EventDraft {
     let event = restored.event(posterURL: nil)
     #expect(event.calendarBranch == .locus)
     #expect(event.organizer.campus == "Brantford, Waterloo")
+    #expect(event.organizer.id == "arts-council-waterloo")
     #expect(event.authoredDetails?.whatToBring == "OneCard")
     #expect(event.ticketURL == URL(string: draft.registrationLink))
     #expect(event.source == nil)
     #expect(event.hawkPoints == 0)
     let cached = try JSONDecoder().decode(CampusEvent.self, from: JSONEncoder().encode(event))
     #expect(cached == event)
+}
+
+@Test func eventsSavedUnderRetiredFYLPBranchDecodeAsResidence() throws {
+    var draft = validDraft()
+    draft.branch = .residence
+    var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(draft)) as? [String: Any])
+    object["branch"] = "fylp"
+    let decoded = try JSONDecoder().decode(EventDraft.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(decoded.branch == .residence)
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(CampusBranch.self, from: Data("\"unknown\"".utf8)) }
 }
 
 @Test func draftValidationCatchesDatesAttendanceAndLinks() {
@@ -45,7 +58,9 @@ private func validDraft() -> EventDraft {
     draft.requiresRSVP = true
     draft.registrationLink = "invalid"
     draft.tags = []
-    #expect(draft.validationErrors.count == 6)
+    draft.organizerID = nil
+    #expect(draft.validationErrors.count == 7)
+    #expect(draft.validationErrors.contains("Choose who’s hosting."))
     #expect(EventDraft.webURL("https://example.org") != nil)
     #expect(EventDraft.webURL("file:///tmp/poster") == nil)
 }

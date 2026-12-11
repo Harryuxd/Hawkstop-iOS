@@ -307,9 +307,7 @@ private struct MissingLocationSheet: View {
             Form {
                 Section("Location") {
                     TextField("Building or room name", text: $name)
-                    Picker("Campus", selection: $campus) {
-                        ForEach(EventDraft.allCampuses + ["Other"], id: \.self) { Text($0) }
-                    }
+                    BrandMenuPicker(selection: $campus, options: (EventDraft.allCampuses + ["Other"]).map { ($0, $0) }) { Text("Campus") }
                     TextField("Street address (optional)", text: $address)
                 }
                 Section("Details") {

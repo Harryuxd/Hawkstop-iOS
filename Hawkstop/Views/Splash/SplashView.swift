@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Launch splash: Laurier purple, the golden hawk, then a short credit lockup.
 struct SplashView: View {
+    /// Called as the splash starts to leave, so the app can bring Home in underneath it.
+    var onLeaving: () -> Void = {}
     var onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,6 +16,7 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             HawkstopColors.laurierPurple.ignoresSafeArea()
+                .opacity(leaving ? 0 : 1)
             if Self.showsSnowfall(), !reduceMotion {
                 LottieView(animation: .named("Snowfall"))
                     .playing(loopMode: .loop)
@@ -21,18 +24,26 @@ struct SplashView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                    .opacity(leaving ? 0 : 1)
             }
+            // The hawk lifts toward the viewer and fades as Home comes up behind it.
             mark
+                .scaleEffect(leaving && !reduceMotion ? 1.25 : 1)
+                .blur(radius: leaving && !reduceMotion ? 8 : 0)
+                .opacity(leaving ? 0 : 1)
             credits
+                .offset(y: leaving && !reduceMotion ? 24 : 0)
+                .opacity(leaving ? 0 : 1)
         }
-        .opacity(leaving ? 0 : 1)
         .contentShape(Rectangle())
         .onTapGesture { skip() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hawkstop. Made by alumni Harry Fatukasi and Brett White, and student Timmy Fatukasi.")
         .accessibilityAddTraits(.isStaticText)
         .accessibilityAction(named: "Skip") { skip() }
-        .preferredColorScheme(.dark)
+        // Its colours are fixed; this only keeps system pieces inside it dark without changing the app's appearance.
+        .environment(\.colorScheme, .dark)
+        .allowsHitTesting(!leaving)
         .task { await play() }
     }
 
@@ -57,7 +68,7 @@ struct SplashView: View {
     private var credits: some View {
         VStack(spacing: 16) {
             Text("Made by")
-                .font(.openSans(size: 13, weight: .semibold, relativeTo: .caption))
+                .font(.appFont(size: 13, weight: .semibold, relativeTo: .caption))
                 .foregroundStyle(HawkstopColors.laurierGold)
                 .opacity(shownNames >= 1 ? 1 : 0)
                 .offset(y: shownNames >= 1 || reduceMotion ? 0 : 8)
@@ -65,7 +76,7 @@ struct SplashView: View {
                 HStack(spacing: 8) {
                     name("Harry Fatukasi", index: 1)
                     Text("·")
-                        .font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        .font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(.white.opacity(shownNames >= 2 ? 0.45 : 0))
                     name("Brett White", index: 2)
                 }
@@ -92,7 +103,7 @@ struct SplashView: View {
                     .scaleEffect(shown ? 1 : 0.6)
                     .accessibilityHidden(true)
                 Text(kicker)
-                    .font(.openSans(size: 13, weight: .medium, relativeTo: .caption))
+                    .font(.appFont(size: 13, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(.white.opacity(0.55))
             }
             .opacity(shown ? 1 : 0)
@@ -104,7 +115,7 @@ struct SplashView: View {
     private func name(_ text: String, index: Int) -> some View {
         let shown = shownNames >= index
         return Text(text)
-            .font(.openSans(size: 17, weight: .semibold, relativeTo: .headline))
+            .font(.appFont(size: 17, weight: .semibold, relativeTo: .headline))
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
@@ -145,8 +156,14 @@ struct SplashView: View {
     private func dismiss() async {
         guard !leaving else { return }
         didFinish = true
-        withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.38)) { leaving = true }
-        try? await Task.sleep(for: .milliseconds(reduceMotion ? 160 : 400))
+        onLeaving()
+        if reduceMotion {
+            withAnimation(.easeOut(duration: 0.2)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(220))
+        } else {
+            withAnimation(.smooth(duration: 0.55)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(560))
+        }
         onFinished()
     }
 }

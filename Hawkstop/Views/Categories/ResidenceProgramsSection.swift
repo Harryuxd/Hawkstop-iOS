@@ -1,9 +1,10 @@
 import SwiftUI
 import HawkstopKit
 
-/// Residence and FYLP branch pages list their collectives, learning communities and councils as rows of badges.
+/// Residence and LOCUS branch pages list their collectives and councils as rows of badges.
 struct ResidenceProgramsSection: View {
     let branch: CampusBranch
+    let open: (CampusEvent) -> Void
     private var groups: [ResidenceProgramGroup] { ResidenceProgramsDirectory.groups(for: branch) }
 
     var body: some View {
@@ -21,7 +22,9 @@ struct ResidenceProgramsSection: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 14) {
                                 ForEach(group.programs) { program in
-                                    NavigationLink { ResidenceProgramDetailView(program: program) } label: {
+                                    NavigationLink {
+                                        CategoryClubDetailView(type: .club(program.organizer), open: open)
+                                    } label: {
                                         VStack(spacing: 8) {
                                             ResidenceProgramBadge(program: program, size: 68)
                                             Text(program.shortName)
@@ -56,7 +59,11 @@ struct ResidenceProgramBadge: View {
     var body: some View {
         Group {
             if let asset = program.logoAsset {
-                Image(asset).resizable().scaledToFit()
+                if asset.hasPrefix("branch-") {
+                    Image(asset).resizable().scaledToFill().clipShape(Circle())
+                } else {
+                    Image(asset).resizable().scaledToFit()
+                }
             } else {
                 FAIcon(program.icon, size: size * 0.36, color: program.tint)
                     .frame(width: size, height: size)
@@ -77,82 +84,69 @@ struct ResidenceProgramBadge: View {
     }
 }
 
-struct ResidenceProgramDetailView: View {
+/// Expandable sections for a Residence collective or council on its organizer page.
+struct ResidenceProgramDetailsBlock: View {
     let program: ResidenceProgram
+    @State private var expanded = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(spacing: 14) {
-                    ResidenceProgramBadge(program: program, size: 112)
-                    Text(program.name)
-                        .font(.brand(.title2, weight: .bold))
-                        .multilineTextAlignment(.center)
-                    HStack(spacing: 6) {
-                        chip(program.kind.label)
-                        if let campus = program.campus { chip(campus + " campus") }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-
-                if !program.questions.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Is this you?").font(.brand(.headline))
-                        ForEach(program.questions, id: \.self) { question in
-                            Label { Text(question).font(.brand(.subheadline)) } icon: {
-                                Image(systemName: "questionmark.circle.fill").foregroundStyle(program.tint)
-                            }
-                        }
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(program.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-
-                if !program.summary.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("About").font(.brand(.headline))
-                        Text(program.summary)
-                            .font(.brand(.body))
-                            .foregroundStyle(HawkstopColors.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                ForEach(program.sections, id: \.title) { section in
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(section.title).font(.brand(.headline))
-                        ForEach(section.items, id: \.self) { item in
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Circle().fill(program.tint).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-                                Text(item).font(.brand(.subheadline)).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-
-                VStack(spacing: 10) {
-                    if program.kind == .affinityGroup {
-                        Link(destination: ResidenceProgramsDirectory.affinityJoinURL) {
-                            Label("Join via @laurierresidence", systemImage: "camera")
-                                .font(.openSans(.headline, weight: .bold)).frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(SizedGlassButtonStyle(height: 52, cornerRadius: 26, tint: HawkstopColors.laurierGold, prominent: true))
-                    }
-                    Link(destination: program.url) {
-                        Label("View on Laurier’s site", systemImage: "arrow.up.right")
-                            .font(.openSans(.subheadline, weight: .semibold)).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(SizedGlassButtonStyle(height: 48, cornerRadius: 24, tint: HawkstopColors.accent))
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 6) {
+                chip(program.kind.label)
+                if let campus = program.campus { chip(campus + " campus") }
             }
-            .padding(20)
-            .padding(.bottom, 30)
+
+            if !program.questions.isEmpty || !program.sections.isEmpty {
+                Button {
+                    withAnimation(.snappy(duration: 0.22)) { expanded.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(expanded ? "Hide Program Details" : "Program Details & How to Join")
+                            .font(.brand(.subheadline, weight: .semibold))
+                            .foregroundStyle(HawkstopColors.textPrimary)
+                        Spacer()
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(HawkstopColors.textSecondary)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                    .background(HawkstopColors.textPrimary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 18) {
+                    if !program.questions.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Is this you?").font(.brand(.headline))
+                            ForEach(program.questions, id: \.self) { question in
+                                Label { Text(question).font(.brand(.subheadline)) } icon: {
+                                    Image(systemName: "questionmark.circle.fill").foregroundStyle(program.tint)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(program.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+
+                    ForEach(program.sections, id: \.title) { section in
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(section.title).font(.brand(.headline))
+                            ForEach(section.items, id: \.self) { item in
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Circle().fill(program.tint).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                                    Text(item).font(.brand(.subheadline)).fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
-        .background { PageBackground() }
-        .navigationTitle(program.kind.label)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
     }
 
     private func chip(_ text: String) -> some View {

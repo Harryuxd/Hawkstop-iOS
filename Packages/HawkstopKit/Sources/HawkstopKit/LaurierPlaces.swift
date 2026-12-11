@@ -108,6 +108,8 @@ public enum LaurierPlaces {
         var names = [place.name, place.venue.streetAddress].filter { !genericNames.contains($0.lowercased()) }
         if place.id == "rcw" { names.append("Research and Academic Centre – West") }
         if place.id == "rce" { names.append("Research and Academic Centre – East") }
+        // The Concourse is the Fred Nichols Campus Centre's main hall; listings name it on its own.
+        if place.id == "waterloo-fn" { names.append("Concourse") }
         return Matcher(
             place: place,
             names: names.compactMap { name in nameRegex(name).map { (name, $0) } },

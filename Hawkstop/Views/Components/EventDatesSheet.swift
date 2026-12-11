@@ -96,7 +96,7 @@ struct EventDatesSheet: View {
                 range = draft
                 dismiss()
             } label: {
-                Text("Show events").font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+                Text("Show events").font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Self.inkInverse)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(Self.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -114,7 +114,7 @@ struct EventDatesSheet: View {
 
     private var header: some View {
         ZStack {
-            Text("Dates").font(.openSans(size: 17, weight: .semibold, relativeTo: .headline)).foregroundStyle(Self.ink)
+            Text("Dates").font(.appFont(size: 17, weight: .semibold, relativeTo: .headline)).foregroundStyle(Self.ink)
                 .accessibilityAddTraits(.isHeader)
             HStack {
                 Button { dismiss() } label: {
@@ -127,7 +127,7 @@ struct EventDatesSheet: View {
                 .accessibilityLabel("Close")
                 Spacer()
                 Button { select(.default) } label: {
-                    Text("Reset").font(.openSans(size: 14, weight: .semibold, relativeTo: .subheadline)).foregroundStyle(Self.ink)
+                    Text("Reset").font(.appFont(size: 14, weight: .semibold, relativeTo: .subheadline)).foregroundStyle(Self.ink)
                         .padding(.horizontal, 16).frame(height: 38)
                         .overlay(Capsule().stroke(Self.outline, lineWidth: 1))
                         .contentShape(Capsule())
@@ -143,7 +143,7 @@ struct EventDatesSheet: View {
             ForEach(EventDateRange.Preset.allCases) { preset in
                 let selected = draft.preset == preset
                 Button { select(.preset(preset)) } label: {
-                    Text(preset.rawValue).font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                    Text(preset.rawValue).font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                         .foregroundStyle(selected ? Self.inkInverse : Self.ink)
                         .padding(.horizontal, 12).frame(height: 32)
                         .background(selected ? Self.ink : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -166,7 +166,7 @@ struct EventDatesSheet: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(month.formatted(.dateTime.month(.wide).year()))
-                        .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                        .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                         .contentTransition(.numericText())
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
                 }
@@ -197,7 +197,7 @@ struct EventDatesSheet: View {
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(weekdays, id: \.self) { symbol in
-                    Text(symbol).font(.openSans(size: 12, weight: .medium, relativeTo: .caption))
+                    Text(symbol).font(.appFont(size: 12, weight: .medium, relativeTo: .caption))
                         .foregroundStyle(Self.weekdayInk).frame(maxWidth: .infinity)
                 }
             }
@@ -243,7 +243,7 @@ struct EventDatesSheet: View {
             let selected = draft.includes(day: date)
             Button { pick(date) } label: {
                 Text("\(Self.calendar.component(.day, from: date))")
-                    .font(.openSans(size: 18, weight: selected ? .semibold : .regular, relativeTo: .body)).monospacedDigit()
+                    .font(.appFont(size: 18, weight: selected ? .semibold : .regular, relativeTo: .body)).monospacedDigit()
                     .foregroundStyle(selected ? Self.inkInverse : past ? Self.muted : Self.ink)
                     .frame(width: 42, height: 42)
                     .background { if selected { Circle().fill(Self.ink) } }

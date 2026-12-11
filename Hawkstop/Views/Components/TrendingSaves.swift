@@ -32,7 +32,7 @@ struct TrendingSavesBadge: View {
                 FAIcon(.fire, size: 13, color: HawkstopColors.orange)
                 Text("\(count) saved").monospacedDigit().contentTransition(.numericText())
             }
-            .font(.openSans(.subheadline, weight: .semibold))
+            .font(.appFont(.subheadline, weight: .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 10).frame(height: 28)
             .background(HawkstopColors.orange.opacity(0.18), in: Capsule())

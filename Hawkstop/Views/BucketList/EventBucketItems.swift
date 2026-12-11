@@ -32,9 +32,9 @@ struct EventBucketItems: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Counts toward your bucket list")
-                    .font(.openSans(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    .font(.appFont(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                 Text(item.title)
-                    .font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
+                    .font(.appFont(.subheadline, weight: .semibold)).foregroundStyle(.white)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -42,10 +42,10 @@ struct EventBucketItems: View {
             .layoutPriority(1)
             HStack(spacing: 4) {
                 HawkCoin(size: 18)
-                Text("\(item.points)").font(.openSans(.subheadline, weight: .bold)).foregroundStyle(.white)
+                Text("\(item.points)").font(.appFont(.subheadline, weight: .bold)).foregroundStyle(.white)
             }
             .fixedSize()
-            FASymbol("chevron.right").font(.openSans(.caption2)).foregroundStyle(.white.opacity(0.7))
+            FASymbol("chevron.right").font(.appFont(.caption2)).foregroundStyle(.white.opacity(0.7))
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(minHeight: 60)

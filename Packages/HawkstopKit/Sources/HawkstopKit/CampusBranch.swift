@@ -3,12 +3,22 @@ import Foundation
 public enum CampusBranch: String, CaseIterable, Identifiable, Sendable, Codable {
     case studentsUnion, laurier, residence, locus, athletics
     public var id: Self { self }
+
+    /// Events created before FYLP councils were shared between Residence and LOCUS were saved as "fylp".
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let branch = CampusBranch(rawValue: raw == "fylp" ? "residence" : raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown branch \(raw)"))
+        }
+        self = branch
+    }
+
     public var title: String {
         switch self {
         case .studentsUnion: "Students’ Union Events"
         case .laurier: "Wilfrid Laurier"
-        case .residence: "Residence Education"
-        case .locus: "LOCUS / FYLP Events"
+        case .residence: "Residence Experience"
+        case .locus: "LOCUS"
         case .athletics: "Athletics & Recreation"
         }
     }
@@ -18,7 +28,7 @@ public enum CampusBranch: String, CaseIterable, Identifiable, Sendable, Codable 
         case .studentsUnion: "Find events that fit your interests and passions, and a place to feel involved and accepted."
         case .laurier: "Find out what’s happening across Wilfrid Laurier University."
         case .residence: "Residence-wide programming that supports academic success and personal growth."
-        case .locus: "Fun, engaging programming from LOCUS and the First Year Leadership Program’s campus councils."
+        case .locus: "Events, mentorship, and campus community for off-campus students across Waterloo, Brantford, and Milton."
         case .athletics: "Explore recreation, fitness, intramurals, and campus sport."
         }
     }
@@ -27,11 +37,14 @@ public enum CampusBranch: String, CaseIterable, Identifiable, Sendable, Codable 
         switch self {
         case .studentsUnion: address = "https://www.yourstudentsunion.ca/club-events"
         case .laurier: address = "https://events.wlu.ca/"
-        case .residence: address = "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/first-year-leadership-program.html"
+        case .residence: address = "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/residence/residence-experience/index.html"
         case .locus: address = "https://students.wlu.ca/campus-services/residence-and-off-campus-housing/off-campus-initiatives/locus/index.html"
         case .athletics: address = "https://laurierathletics.com/calendar"
         }
         return URL(string: address)!
+    }
+    public var supportsManualCreation: Bool {
+        self == .residence || self == .locus
     }
 }
 

@@ -13,6 +13,7 @@ public enum AppAppearance: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @AppStorage("profileName") private var name = "Harry"
+    @AppStorage(StudentProfileKeys.onboardingVariant) private var onboardingVariant = InterestVariant.chips.rawValue
     var body: some View {
         List {
             Section {
@@ -59,11 +60,15 @@ struct SettingsView: View {
                 NavigationLink { NotificationPreferencesView() } label: { SettingsRow(title: "Notifications", icon: .bell, color: .red) }
                 NavigationLink { PermissionsView() } label: { SettingsRow(title: "Permissions", icon: .shield, color: .green) }
                 NavigationLink { AppearancePreferencesView() } label: { SettingsRow(title: "Appearance", icon: .palette, color: .pink) }
+                Button { OnboardingRouter.shared.isPresented = true } label: {
+                    SettingsRow(title: "Personalize Home", icon: .sparkles, color: HawkstopColors.laurierGold)
+                }
             }
             Section("Campus Life") {
                 NavigationLink {
                     SafetyView().navigationTitle("Campus Safety").navigationBarTitleDisplayMode(.inline)
                 } label: { SettingsRow(title: "Campus Safety", icon: .shield, color: .green) }
+                NavigationLink { OrganizerAccessSettingsView() } label: { SettingsRow(title: "Organization Posting", icon: .bullhorn, color: .orange) }
             }
             Section("Laurier Athletics") {
                 NavigationLink { AthleticsStaffSettingsView() } label: { SettingsRow(title: "Athletics staff", icon: .trophy, color: .purple) }
@@ -74,6 +79,20 @@ struct SettingsView: View {
             #if DEBUG
             Section("Labs") {
                 NavigationLink { CheckInTestingView() } label: { SettingsRow(title: "Check-in testing", icon: .locationDot, color: .green) }
+                BrandMenuPicker(selection: $onboardingVariant, options: InterestVariant.allCases.map { ($0.rawValue, $0.rawValue) }) {
+                    SettingsRow(title: "Onboarding interests", icon: .sparkles, color: .indigo)
+                }
+                Button { OnboardingRouter.shared.isPresented = true } label: {
+                    SettingsRow(title: "Replay onboarding", icon: .sparkles, color: .indigo)
+                }
+                Button {
+                    for key in [StudentProfileKeys.onboardingCompleted, StudentProfileKeys.personalizeCardDismissed, "pointsIntroSeen"] {
+                        UserDefaults.standard.set(false, forKey: key)
+                    }
+                    UserDefaults.standard.set(true, forKey: StudentProfileKeys.onboardingEligible)
+                } label: {
+                    SettingsRow(title: "Reset to first launch", icon: .sparkles, color: .gray)
+                }
             }
             #endif
             Section("Resources") {
@@ -304,9 +323,7 @@ struct EditProfileView: View {
             Section("About You") {
                 TextField("Name", text: $name).textContentType(.name)
                 TextField("Bio", text: $bio, axis: .vertical).lineLimit(3...5)
-                Picker("Campus", selection: $campus) {
-                    ForEach(["Waterloo", "Brantford", "Milton"], id: \.self) { Text($0) }
-                }
+                BrandMenuPicker(selection: $campus, options: ["Waterloo", "Brantford", "Milton"].map { ($0, $0) }) { Text("Campus") }
             }
             Section {
                 ForEach(ProfileInterests.catalog) { option in
@@ -490,7 +507,7 @@ private struct AboutHawkstopView: View {
                 Link("Laurier Students’ Union", destination: URL(string: "https://www.yourstudentsunion.ca/club-events")!)
                 Text("Event details are a bundled preview. Check the organizer’s listing for current availability.").font(.brand(.footnote)).foregroundStyle(.secondary)
             }
-            Section("Acknowledgments") { Text("Font Awesome icons. Campus imagery supplied for Hawkstop. Maps by Apple.").font(.brand(.footnote)) }
+            Section("Acknowledgments") { Text("Allo typeface by Josh Puckett. Font Awesome icons. Campus imagery supplied for Hawkstop. Maps by Apple.").font(.brand(.footnote)) }
         }.navigationTitle("About Hawkstop").navigationBarTitleDisplayMode(.inline)
     }
 }

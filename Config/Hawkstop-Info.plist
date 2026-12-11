@@ -28,10 +28,10 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>OpenSans-Regular.ttf</string>
-		<string>OpenSans-Medium.ttf</string>
-		<string>OpenSans-SemiBold.ttf</string>
-		<string>OpenSans-Bold.ttf</string>
+		<string>Allo-Regular.ttf</string>
+		<string>Allo-Medium.ttf</string>
+		<string>Allo-SemiBold.ttf</string>
+		<string>Allo-Bold.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

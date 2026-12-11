@@ -17,6 +17,10 @@ public struct HomeScreenView: View {
     /// The Saved row's events, taken when Home appears or refreshes rather than on every save, so saving a card
     /// doesn't insert the row above it and push it off screen.
     @State private var savedShown: Set<String> = []
+    @AppStorage(StudentProfileKeys.studentTypes) private var studentTypes = ""
+    @AppStorage(StudentProfileKeys.onboardingCompleted) private var onboardingCompleted = false
+    @AppStorage(StudentProfileKeys.onboardingEligible) private var onboardingEligible = false
+    @AppStorage(StudentProfileKeys.personalizeCardDismissed) private var personalizeCardDismissed = false
     let open: (CampusEvent) -> Void
     var discover: () -> Void = { }
 
@@ -39,16 +43,23 @@ public struct HomeScreenView: View {
 
     private func carousels(from upcoming: [CampusEvent]) -> [Carousel] {
         let calendar = Self.toronto
-        let weekEnd = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: .now)) ?? .now
+        let today = calendar.startOfDay(for: .now)
+        let weekEnd = calendar.date(byAdding: .day, value: 7, to: today) ?? .now
         let followed = upcoming.filter {
-            $0.hosts.contains { store.followedIDs.contains($0.id) } || store.isFollowing($0.calendarBranch)
+            store.isFollowedEvent($0)
                 || !store.followedCategoryIDs.isDisjoint(with: $0.categories.map(\.id))
         }
+        let picked = PickedForYou.rank(
+            Array(upcoming.prefix(400)),
+            interests: Set(EventCategory.allCases.filter { store.followedCategoryIDs.contains($0.id) }),
+            types: StudentType.decode(studentTypes),
+            isFollowed: store.isFollowedEvent)
         return [
+            Carousel(title: "Picked for you", events: picked),
             Carousel(title: "Saved", events: upcoming.filter { savedShown.contains($0.id) }, compact: true),
             Carousel(title: "Happening today", events: upcoming.filter { calendar.isDateInToday($0.startDate) }),
             Carousel(title: "From clubs you follow", events: followed),
-            Carousel(title: "Coming up this week", events: upcoming.filter { !calendar.isDateInToday($0.startDate) && $0.startDate < weekEnd }),
+            Carousel(title: "Coming up this week", events: upcoming.filter { $0.startDate >= today && !calendar.isDateInToday($0.startDate) && $0.startDate < weekEnd }),
         ].filter { !$0.events.isEmpty || ($0.title == "Saved" && !store.archivedSavedEvents.isEmpty) }
     }
 
@@ -56,17 +67,22 @@ public struct HomeScreenView: View {
     private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     public var body: some View {
-        let upcoming = store.index.upcoming.filter(matches)
+        // The index is built when the catalog changes, so an app left open overnight still holds yesterday's events.
+        let now = Date.now
+        let upcoming = store.index.upcoming.filter { matches($0) && $0.isUpcoming(at: now) }
         let outcome = searching ? SearchOutcome(events: store.index.upcoming, text: query, category: category) : nil
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 if let outcome {
                     searchResults(outcome)
                 } else if store.isLoadingFirstFeed {
-                    EventListSkeleton(count: 4).padding(.horizontal, 16).padding(.top, 24)
+                    HomeFeedSkeleton()
                 } else if upcoming.isEmpty {
                     emptyState.padding(.top, 40)
                 } else {
+                    if !onboardingEligible, !onboardingCompleted, !personalizeCardDismissed {
+                        personalizeCard.padding(.horizontal, 16).padding(.bottom, 8)
+                    }
                     ForEach(carousels(from: upcoming)) { carousel in
                         sectionHeader(carousel.title, events: carousel.events)
                         if carousel.compact {
@@ -81,7 +97,7 @@ public struct HomeScreenView: View {
                             HomeEventListRow(event: event) { open(event) }
                         }
                         if upcoming.count > visibleRows {
-                            ProgressView().padding().onAppear { visibleRows += 20 }
+                            HomeEventListRowSkeleton().onAppear { visibleRows += 20 }
                         }
                     }
                     .padding(.horizontal, 16).padding(.top, 4)
@@ -101,12 +117,10 @@ public struct HomeScreenView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             // Pinned while the feed scrolls beneath it. The chips live in the same container,
             // straddling the header's rounded bottom edge, so they always float on top of it.
-            // The page-colour backing keeps the rounded corners opaque as cards pass underneath.
             VStack(spacing: 0) {
                 header
                 chips.padding(.top, -30).padding(.bottom, 12)
             }
-            .background(HomeScreenView.pageBackground)
         }
         .scrollDismissesKeyboard(.interactively)
         .toolbar(.hidden, for: .navigationBar)
@@ -124,16 +138,18 @@ public struct HomeScreenView: View {
 
     private var header: some View {
         VStack(spacing: 18) {
-            HStack(alignment: .center) {
-                profile
-                Spacer()
+            // The picker centres on the screen, under the hawk, whatever the widths of the avatar and points.
+            ZStack {
+                HStack {
+                    profile
+                    Spacer()
+                    points
+                }
                 campusPicker
-                Spacer()
-                points
             }
             searchField
         }
-        .padding(.leading, 26).padding(.trailing, 32)
+        .padding(.horizontal, 24)
         .padding(.top, 6)
         .padding(.bottom, 76)
         .background(alignment: .top) {
@@ -159,7 +175,7 @@ public struct HomeScreenView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             TextField("Search", text: $query, prompt: Text("Search events, clubs, venues").foregroundStyle(.white.opacity(0.55)))
-                .font(.openSans(size: 17, weight: .medium))
+                .font(.appFont(size: 17, weight: .medium))
                 .foregroundStyle(.white).tint(.white)
                 .focused($searchFocused)
                 .submitLabel(.search)
@@ -181,11 +197,11 @@ public struct HomeScreenView: View {
         let results = outcome.shown
         VStack(alignment: .leading, spacing: 10) {
             Text(outcome.isRelated ? "Related events" : results.isEmpty ? "No matches" : "\(results.count) \(results.count == 1 ? "result" : "results")")
-                .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                 .foregroundStyle(HawkstopColors.textPrimary)
             if outcome.isRelated {
                 Text("Nothing matched exactly, so these are the closest.")
-                    .font(.openSans(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+                    .font(.appFont(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
             }
             if outcome.query.hasFilters { SearchUnderstoodRow(query: outcome.query) }
         }
@@ -238,11 +254,11 @@ public struct HomeScreenView: View {
         } label: {
             VStack(spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Current Campus").font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                    Text("Current Campus").font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                         .foregroundStyle(.white.opacity(0.7))
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.9))
                 }
-                Text(campus.rawValue).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
+                Text(campus.rawValue).font(.appFont(size: 13, weight: .medium, relativeTo: .footnote))
                     .foregroundStyle(Color(hex: 0xF4F4FE))
             }
             .frame(minHeight: 44)
@@ -258,7 +274,7 @@ public struct HomeScreenView: View {
             HStack(spacing: 6) {
                 HawkCoin(size: 22, relativeTo: .subheadline)
                 Text("\(streakStore.totalPoints)")
-                    .font(.openSans(size: 17, weight: .bold, relativeTo: .subheadline))
+                    .font(.appFont(size: 17, weight: .bold, relativeTo: .subheadline))
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
@@ -295,7 +311,7 @@ public struct HomeScreenView: View {
 
     private func sectionHeader(_ title: String, events: [CampusEvent]) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+            Text(title).font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                 .foregroundStyle(HawkstopColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -303,7 +319,7 @@ public struct HomeScreenView: View {
                 if title == "Saved" { SavedEventsView(open: open) } else { HomeEventListView(title: title, events: events, open: open) }
             } label: {
                 HStack(spacing: 4) {
-                    Text("See All").font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                    Text("See All").font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                     Image(systemName: "arrowtriangle.right.fill").font(.system(size: 7))
                 }
                 .foregroundStyle(HawkstopColors.textSecondary)
@@ -313,6 +329,31 @@ public struct HomeScreenView: View {
             .accessibilityLabel("See all \(title.lowercased())")
         }
         .padding(.horizontal, 16)
+    }
+
+    /// For students who had Hawkstop before onboarding existed: a one-time invitation instead of an automatic flow.
+    private var personalizeCard: some View {
+        HStack(spacing: 12) {
+            MidasView(pose: .tilt).frame(width: 56, height: 62)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Personalize your feed").font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
+                Text("Tell Midas what you’re into. It takes a minute.")
+                    .font(.appFont(size: 13, weight: .medium, relativeTo: .footnote))
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { personalizeCardDismissed = true } label: {
+                Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 32, height: 32)
+            }
+            .accessibilityLabel("Dismiss")
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 12).padding(.trailing, 8).padding(.vertical, 10)
+        .background(HawkstopColors.laurierPurple, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onTapGesture { OnboardingRouter.shared.isPresented = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Personalize your feed") { OnboardingRouter.shared.isPresented = true }
     }
 
     private var emptyState: some View {
@@ -341,7 +382,7 @@ private struct HomeChip: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if let icon { FAIcon(icon, size: 14, color: isSelected ? .black : HawkstopColors.accent) }
-                Text(title).font(.openSans(size: 14, weight: .semibold, relativeTo: .subheadline))
+                Text(title).font(.appFont(size: 14, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(isSelected ? .black : HawkstopColors.textPrimary)
             }
             .padding(.horizontal, 16)
@@ -378,14 +419,14 @@ struct HomeEventListRow: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(event.title)
-                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                        .font(.appFont(size: 15.5, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(2).multilineTextAlignment(.leading)
                         .padding(.trailing, 28)
                     metaLine
                     HStack(spacing: 4) {
                         HostLogos(event: event, size: 16)
-                        Text(event.hostSummary).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                        Text(event.hostSummary).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                             .foregroundStyle(HomeEventCard.accent(for: event.organizer.id))
                             .lineLimit(1)
                     }
@@ -416,16 +457,17 @@ struct HomeEventListRow: View {
             TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
-                FAOutlinePin(size: 11, color: HawkstopColors.textSecondary)
+                EventPlaceIcon(event: event, color: HawkstopColors.textSecondary)
                 Text(event.shortPlace)
             }
         }
-        .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+        .font(.appFont(size: 12.85, weight: .medium, relativeTo: .caption))
         .foregroundStyle(HawkstopColors.textSecondary)
         .lineLimit(1)
     }
 
     private var time: String {
+        if let started = event.startedLabel() { return started }
         let calendar = Calendar.current
         let day = calendar.isDateInToday(event.startDate) ? "Today"
             : calendar.isDateInTomorrow(event.startDate) ? "Tomorrow"

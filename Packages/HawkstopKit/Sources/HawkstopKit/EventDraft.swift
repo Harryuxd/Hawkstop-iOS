@@ -2,6 +2,13 @@ import Foundation
 
 public enum AttendanceMode: String, Codable, CaseIterable, Sendable { case inPerson = "In person", virtual = "Virtual" }
 
+/// Another organization listed as hosting an event alongside its lead host.
+public struct EventDraftHost: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public init(id: String, name: String) { self.id = id; self.name = name }
+}
+
 /// The campus-specific form, also retained alongside locally created events for editing.
 public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     public var id = UUID().uuidString
@@ -32,6 +39,11 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
     /// Relative to Application Support/Hawkstop/created-posters, never a container-specific absolute path.
     public var posterFilename: String?
     public var pexelsPhoto: PexelsPhoto?
+    /// Optional council or affinity group hosting the event.
+    public var organizerID: String?
+    public var organizerName: String?
+    /// Co-hosts after the lead host. Optional so drafts saved before collaborations still decode.
+    public var coHosts: [EventDraftHost]?
 
     public init(now: Date = .now) {
         start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 900).rounded(.up) * 900)
@@ -43,7 +55,8 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { errors.append("Add an event name.") }
         if description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { errors.append("Add a description.") }
         if end <= start { errors.append("End must be after start.") }
-        if ![CampusBranch.residence, .locus].contains(branch) { errors.append("Choose Residence or LOCUS / FYLP.") }
+        if !branch.supportsManualCreation { errors.append("Choose Residence Experience or LOCUS.") }
+        if organizerID?.isEmpty != false || organizerName?.isEmpty != false { errors.append("Choose who’s hosting.") }
         if campuses.isEmpty { errors.append("Select at least one campus.") }
         if attendance.isEmpty { errors.append("Select an attendance type.") }
         if attendance.contains(.inPerson) && venueName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { errors.append("Choose a location.") }
@@ -82,12 +95,36 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
         return url
     }
 
+    static func initials(_ name: String) -> String {
+        let initials = name.split(whereSeparator: { !$0.isLetter }).compactMap(\.first).map(String.init).joined().uppercased()
+        return String(initials.prefix(3))
+    }
+
     public func event(posterURL: URL?) -> CampusEvent {
-        let organizer = Organizer(id: "campus-branch-" + branch.rawValue, name: branch.title, abbreviation: branch == .residence ? "RE" : "LF", department: branch.title, campus: campuses.joined(separator: ", "))
+        let hostName = organizerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasCustomHost = hostName?.isEmpty == false && organizerID?.isEmpty == false
+        let abbr: String = {
+            if let hostName, hasCustomHost {
+                let initials = hostName.split(whereSeparator: { !$0.isLetter }).compactMap(\.first).map(String.init).joined().uppercased()
+                if initials.count >= 2 { return String(initials.prefix(3)) }
+            }
+            switch branch {
+            case .residence: return "RE"
+            case .locus: return "LO"
+            default: return "WL"
+            }
+        }()
+        let organizer = Organizer(
+            id: hasCustomHost ? organizerID! : "campus-branch-" + branch.rawValue,
+            name: hasCustomHost ? hostName! : branch.title,
+            abbreviation: abbr,
+            department: branch.title,
+            campus: campuses.joined(separator: ", ")
+        )
         let physical = attendance.contains(.inPerson)
         let venue = CampusVenue(id: "created-venue-" + id, name: physical ? venueName : "Online", streetAddress: physical ? address : "Online", city: campuses.first ?? "",
                                 latitude: physical ? latitude : nil, longitude: physical ? longitude : nil)
-        var event = CampusEvent(id: "created-" + id, title: title.trimmingCharacters(in: .whitespacesAndNewlines), subtitle: branch.title,
+        var event = CampusEvent(id: "created-" + id, title: title.trimmingCharacters(in: .whitespacesAndNewlines), subtitle: organizer.name,
             description: description, category: categories.first ?? .campus, startDate: start, endDate: end,
             venue: venue, buildingName: venue.name, roomNumber: room.isEmpty ? nil : room, organizer: organizer,
             attendeeCount: 0, priceLabel: "", ticketURL: Self.webURL(registrationLink), tags: tags, hawkPoints: 0)
@@ -95,6 +132,11 @@ public struct EventDraft: Codable, Hashable, Sendable, Identifiable {
         event.additionalCategories = Array(categories.dropFirst())
         event.remotePosterURL = posterURL
         event.authoredDetails = self
+        if let coHosts, !coHosts.isEmpty {
+            event.collaborators = [EventHost(organizer: organizer, logoURL: nil)] + coHosts.map { host in
+                EventHost(organizer: Organizer(id: host.id, name: host.name, abbreviation: Self.initials(host.name), department: "", campus: ""), logoURL: nil)
+            }
+        }
         return event
     }
 }

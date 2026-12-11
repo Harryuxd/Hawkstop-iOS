@@ -4,6 +4,12 @@ public struct OrganizerLink: Identifiable, Hashable, Sendable, Codable {
     public let id: String
     public let title: String
     public let url: URL
+
+    public init(id: String, title: String, url: URL) {
+        self.id = id
+        self.title = title
+        self.url = url
+    }
 }
 
 /// A named contact from a society's published committee, such as its VP of Events.

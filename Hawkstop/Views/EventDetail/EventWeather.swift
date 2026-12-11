@@ -104,7 +104,7 @@ struct EventWeatherBadge: View {
                         .foregroundStyle(.white)
                         .frame(height: 34)
                     Text("\(forecast.celsius)°C")
-                        .font(.openSans(.title3))
+                        .font(.appFont(.title3))
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 .accessibilityElement(children: .ignore)
@@ -163,7 +163,7 @@ struct WeatherAttributionRow: View {
                         .frame(height: 14)
                         Text("Weather data sources").underline()
                     }
-                    .font(.openSans(.caption2)).foregroundStyle(.white.opacity(0.55))
+                    .font(.appFont(.caption2)).foregroundStyle(.white.opacity(0.55))
                 }
                 .accessibilityLabel("\(attribution.serviceName) weather data sources")
             }

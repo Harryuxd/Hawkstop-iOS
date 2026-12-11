@@ -200,12 +200,12 @@ struct CampusMapView: View {
                     MapLocationTile()
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text(MapCampusSheet.title(for: campus)).font(.openSans(size: 19, weight: .semibold, relativeTo: .title3))
+                            Text(MapCampusSheet.title(for: campus)).font(.appFont(size: 19, weight: .semibold, relativeTo: .title3))
                             Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(MapPalette.meta)
                         }
                         .foregroundStyle(MapPalette.ink)
                         Text("Wilfrid Laurier University")
-                            .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                            .font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                             .foregroundStyle(MapPalette.meta)
                     }
                     .lineLimit(1)
@@ -235,7 +235,7 @@ struct CampusMapView: View {
                               showAll: showAll, retry: retryFailedVenues)
                 Button { datesOpen = true } label: {
                     HStack(spacing: 6) {
-                        Text(range.label).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        Text(range.label).font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline))
                         Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
                     }
                     .foregroundStyle(MapPalette.ink)
@@ -472,7 +472,7 @@ private final class MapEventsMemo {
         self.key = key
         generation += 1
         let events = key.source.filter { event in
-            event.venue.hasPhysicalLocation
+            event.venue.hasPhysicalLocation && event.placeholderCampus == nil
                 && (HomeCampus(rawValue: key.campus) ?? .all).includes(event)
                 && key.range.contains(event.startDate)
                 && (!key.freeOnly || CampusMapView.isFree(event))
@@ -595,9 +595,9 @@ private struct MapPosterAnnotation: View, Equatable {
                 }
             }.frame(width: posterSize + (stacked ? 24 : 5), height: posterSize + (stacked ? 10 : 5))
             VStack(spacing: 1) {
-                Text(cluster.events[0].title).font(.openSans(size: 12.5, weight: .semibold, relativeTo: .caption)).lineLimit(2)
+                Text(cluster.events[0].title).font(.appFont(size: 12.5, weight: .semibold, relativeTo: .caption)).lineLimit(2)
                 if stacked {
-                    Text("+\(cluster.events.count - 1) more").font(.openSans(size: 11.5, weight: .medium, relativeTo: .caption2))
+                    Text("+\(cluster.events.count - 1) more").font(.appFont(size: 11.5, weight: .medium, relativeTo: .caption2))
                 }
             }
             .foregroundStyle(MapPalette.ink)
@@ -620,7 +620,7 @@ private struct MapCountBadge: View {
                 Circle().fill(MapPalette.ink).frame(width: 9, height: 9)
                     .overlay(Circle().stroke(MapPalette.inkInverse, lineWidth: 1.5))
             } else {
-                Text("\(count)").font(.openSans(size: 13.5, weight: .semibold, relativeTo: .caption)).monospacedDigit()
+                Text("\(count)").font(.appFont(size: 13.5, weight: .semibold, relativeTo: .caption)).monospacedDigit()
                     .foregroundStyle(MapPalette.inkInverse)
                     .padding(.horizontal, 6).frame(minWidth: 26, minHeight: 26)
                     .background(Capsule().fill(MapPalette.ink))
@@ -694,7 +694,7 @@ private struct MapFilterPill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { FAIcon(icon, size: 15, color: isSelected ? MapPalette.inkInverse : tint).frame(width: 16, height: 16) }
-                Text(title).font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
+                Text(title).font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(isSelected ? MapPalette.inkInverse : MapPalette.ink)
                     .lineLimit(1)
             }
@@ -744,6 +744,7 @@ private struct MapEventRow: View {
     let open: () -> Void
 
     private var timeText: String {
+        if let started = event.startedLabel() { return started }
         if event.isAllDay { return "All day" }
         if event.isTimeTBA { return "Time TBA" }
         let time = event.startDate.formatted(date: .omitted, time: .shortened).brandSpacing
@@ -761,7 +762,7 @@ private struct MapEventRow: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(event.title)
-                        .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                        .font(.appFont(size: 15.5, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(MapPalette.ink)
                         .lineLimit(2).multilineTextAlignment(.leading)
                     metaLine
@@ -780,11 +781,11 @@ private struct MapEventRow: View {
             TrendingSavesMeta(eventID: event.id)
             if !event.shortPlace.isEmpty {
                 Text("·")
-                FAOutlinePin(size: 11, color: MapPalette.meta)
+                EventPlaceIcon(event: event, color: MapPalette.meta)
                 Text(event.shortPlace)
             }
         }
-        .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+        .font(.appFont(size: 12.85, weight: .medium, relativeTo: .caption))
         .foregroundStyle(MapPalette.meta)
         .lineLimit(1)
     }
@@ -816,7 +817,7 @@ private struct MapCampusSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text("Location").font(.openSans(size: 17, weight: .semibold, relativeTo: .headline)).foregroundStyle(MapPalette.ink)
+                Text("Location").font(.appFont(size: 17, weight: .semibold, relativeTo: .headline)).foregroundStyle(MapPalette.ink)
                     .accessibilityAddTraits(.isHeader)
                 HStack {
                     Button { dismiss() } label: {
@@ -839,7 +840,7 @@ private struct MapCampusSheet: View {
                 } label: {
                     HStack(spacing: 14) {
                         FAOutlinePin(size: 17, color: MapPalette.ink).frame(width: 22)
-                        Text(Self.title(for: option)).font(.openSans(size: 15, weight: .medium, relativeTo: .body))
+                        Text(Self.title(for: option)).font(.appFont(size: 15, weight: .medium, relativeTo: .body))
                         Spacer()
                         Circle().stroke(selected ? MapPalette.ink : MapPalette.muted, lineWidth: 1.5)
                             .frame(width: 20, height: 20)

@@ -114,19 +114,19 @@ struct EventCheckInTile: View {
                     pointsLine
                     caption("Confirm")
                 case .opensLater(let date):
-                    FASymbol("clock").font(.openSans(.title3)).frame(height: 24)
+                    FASymbol("clock").font(.appFont(.title3)).frame(height: 24)
                     caption("Opens \(date.formatted(date: .omitted, time: .shortened))")
                 case .waiting(let remaining):
-                    FASymbol("clock").font(.openSans(.title3)).frame(height: 24)
+                    FASymbol("clock").font(.appFont(.title3)).frame(height: 24)
                     caption("Confirm in \(Self.minutes(remaining)) min")
                 case .confirmed:
-                    FASymbol("checkmark.circle.fill").font(.openSans(.title3)).frame(height: 24)
+                    FASymbol("checkmark.circle.fill").font(.appFont(.title3)).frame(height: 24)
                     caption("Checked in")
                 case .blocked(let blocker):
                     pointsLine
                     caption(blocker == .dailyLimit ? "Limit reached" : "2 at once")
                 case .expired, .closed:
-                    FASymbol("clock").font(.openSans(.title3)).frame(height: 24)
+                    FASymbol("clock").font(.appFont(.title3)).frame(height: 24)
                     caption("Check-in closed")
                 }
             }
@@ -138,13 +138,13 @@ struct EventCheckInTile: View {
     private var pointsLine: some View {
         HStack(spacing: 4) {
             HawkCoin(size: 20, relativeTo: .title3)
-            Text("\(CheckInPolicy.points)").font(.openSans(.title3, weight: .bold))
+            Text("\(CheckInPolicy.points)").font(.appFont(.title3, weight: .bold))
         }
         .frame(height: 24)
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.openSans(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        Text(text).font(.appFont(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
     }
 
     private func accessibilityLabel(_ display: Display) -> String {

@@ -79,15 +79,15 @@ struct EventDetailSheet: View {
                     }
                     eventInformation
                     if let details = event.authoredDetails { authoredInformation(details) }
-                    if LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]).hasPhysicalLocation {
+                    if event.mapVenue.hasPhysicalLocation {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("Location").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                            Text("Location").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                             EventDetailMetadata(event: event)
                         }
                     }
                     if !similarEvents.isEmpty { similarSection }
                     Label(sourceNotice, symbol: "info.circle")
-                        .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65))
+                        .font(.appFont(.caption)).foregroundStyle(.white.opacity(0.65))
                     if hasForecast { WeatherAttributionRow() }
                 }.padding(.horizontal, 24).padding(.bottom, 110)
             }
@@ -105,7 +105,7 @@ struct EventDetailSheet: View {
             let base = event, pool = store.index.upcoming
             similarEvents = await Task.detached(priority: .utility) { EventBrowsing.similar(to: base, in: pool) }.value
         }
-        .font(.openSans(.body))
+        .font(.appFont(.body))
         .coordinateSpace(name: "detail")
         .scrollIndicators(.hidden)
         .background { EventDetailBackdrop(event: event) }
@@ -215,7 +215,7 @@ struct EventDetailSheet: View {
     /// Three rows per column, scrolling sideways a column at a time.
     private var similarSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Similar events").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text("Similar events").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHGrid(rows: Array(repeating: GridItem(.fixed(110), spacing: 16, alignment: .top), count: min(3, similarEvents.count)), alignment: .top, spacing: 20) {
                     ForEach(similarEvents) { similar in
@@ -249,7 +249,9 @@ struct EventDetailSheet: View {
                     }
                 }
                 if showsClaim { claimPointsAction }
-                quickAction("Directions", symbol: "location.fill") { openDirections() }
+                if event.mapVenue.hasPhysicalLocation {
+                    quickAction("Directions", symbol: "location.fill") { openDirections() }
+                }
                 quickAction(calendarSaved ? "Added to Cal" : "Add to Cal", symbol: calendarSaved ? "calendar.badge.checkmark" : "calendar.badge.plus",
                     selected: calendarSaved) { addingToCalendar = true }
                 moreMenu
@@ -283,8 +285,8 @@ struct EventDetailSheet: View {
 
     private func tileLabel(_ title: String, symbol: String) -> some View {
         VStack(spacing: 7) {
-            FASymbol(symbol).font(.openSans(.title3)).frame(height: 24)
-            Text(title).font(.openSans(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            FASymbol(symbol).font(.appFont(.title3)).frame(height: 24)
+            Text(title).font(.appFont(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(.horizontal, 6)
         .frame(width: Self.quickActionWidth)
@@ -309,8 +311,8 @@ struct EventDetailSheet: View {
                     VStack(spacing: 7) {
                         HawkCoin(size: 24, relativeTo: .title3).frame(height: 24)
                         HStack(spacing: 3) {
-                            if hasClaimed { FASymbol("checkmark").font(.openSans(.footnote, weight: .semibold)) }
-                            Text(claimLabel).font(.openSans(.footnote, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                            if hasClaimed { FASymbol("checkmark").font(.appFont(.footnote, weight: .semibold)) }
+                            Text(claimLabel).font(.appFont(.footnote, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
                         }
                     }
                 }
@@ -349,7 +351,7 @@ struct EventDetailSheet: View {
     @ViewBuilder private var organizerCard: some View {
         if event.isCollaboration {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Hosted by").font(.openSans(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                Text("Hosted by").font(.appFont(.caption, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
                     .accessibilityAddTraits(.isHeader)
                 ForEach(event.hosts) { host in hostRow(host) }
             }
@@ -368,10 +370,10 @@ struct EventDetailSheet: View {
                     Group {
                         if event.isCollaboration {
                             RemoteTeamLogo(url: host.logoURL, fallback: event.calendarBranch.asset)
-                        } else if event.source != nil {
+                        } else if event.source != nil || ResidenceProgramsDirectory.program(id: host.id) != nil {
                             EventOrganizerLogo(event: event)
                         } else {
-                            Text(host.organizer.abbreviation).font(.openSans(.caption, weight: .bold))
+                            Text(host.organizer.abbreviation).font(.appFont(.caption, weight: .bold))
                         }
                     }.frame(width: 26, height: 26)
                         .organizerLogoCrop(for: event.isCollaboration || event.source == nil ? nil : event)
@@ -379,7 +381,7 @@ struct EventDetailSheet: View {
                     // no-break one: iOS won't leave one word alone on the last line, so gluing the chevron to the final
                     // word pulls the word before it down too, while a lone chevron is never stranded on a line.
                     Text("\(host.organizer.name) \(Text(Image(faSymbol: "chevron.right", pointSize: 10).renderingMode(.template)).foregroundStyle(.white.opacity(0.4)))")
-                        .font(.openSans(.subheadline, weight: .medium))
+                        .font(.appFont(.subheadline, weight: .medium))
                         .foregroundStyle(.white.opacity(0.85))
                         .multilineTextAlignment(.leading)
                         .layoutPriority(1)
@@ -389,7 +391,7 @@ struct EventDetailSheet: View {
             .layoutPriority(1)
 
             Button { store.toggleFollow(host.organizer) } label: {
-                Text(following ? "Following" : "Follow").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                Text(following ? "Following" : "Follow").font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 30)
             }.buttonStyle(DetailFollowButtonStyle())
                 .fixedSize()
                 .accessibilityLabel("\(following ? "Unfollow" : "Follow") \(host.organizer.name)")
@@ -403,7 +405,7 @@ struct EventDetailSheet: View {
                 EventWeatherBadge(event: event, hasForecast: $hasForecast)
                 TrendingSavesBadge(eventID: event.id)
             }
-            Text(event.title).font(.openSans(.largeTitle, weight: .semibold))
+            Text(event.title).font(.appFont(.largeTitle, weight: .semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .named("detail")).maxY < titleThreshold } action: { away in
@@ -430,13 +432,13 @@ struct EventDetailSheet: View {
 
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("About Event").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text("About Event").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
             if store.loadingDetailIDs.contains(event.id), event.description.isEmpty || event.description == RubricEventsFeed.placeholderDescription {
                 ParagraphSkeleton()
             } else if event.authoredDetails != nil {
                 AuthoredDescription(text: event.description).foregroundStyle(.white.opacity(0.88)).tint(.white)
             } else {
-                Text(Self.linkified(event.description)).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
+                Text(Self.linkified(event.description)).font(.appFont(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
                     .tint(.white).textSelection(.enabled)
             }
         }
@@ -459,23 +461,23 @@ struct EventDetailSheet: View {
 
     private var contactSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Contact").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-            Text(event.hostSummary).font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
+            Text("Contact").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            Text(event.hostSummary).font(.appFont(.subheadline, weight: .semibold)).foregroundStyle(.white)
             let department = event.organizer.department.trimmingCharacters(in: .whitespacesAndNewlines)
             if !department.isEmpty, department.caseInsensitiveCompare(event.hostSummary) != .orderedSame {
-                Text(department).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                Text(department).font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
             if !event.organizer.campus.isEmpty {
-                Label(event.organizer.campus, symbol: "building.2").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                Label(event.organizer.campus, symbol: "building.2").font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
             if let source = event.source, !source.contactEmail.isEmpty,
                let url = URL(string: "mailto:\(source.contactEmail)") {
                 Link(source.contactEmail, destination: url)
-                    .font(.openSans(.subheadline))
+                    .font(.appFont(.subheadline))
                     .tint(HawkstopColors.laurierGold)
             } else {
                 Text(event.hosts.allSatisfy({ committee(for: $0).isEmpty }) ? "See the original listing for organizer contact details." : "Reach out to a committee member below.")
-                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                    .font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
             ForEach(event.hosts) { host in
                 let members = committee(for: host)
@@ -494,10 +496,10 @@ struct EventDetailSheet: View {
             Label(details.audience, systemImage: "person.2")
             if let credit = details.pexelsPhoto {
                 Link("Photo by " + credit.photographer + " on Pexels", destination: credit.photoURL)
-                    .font(.openSans(.caption))
+                    .font(.appFont(.caption))
             }
             if !(details.bringItems ?? []).isEmpty || !details.whatToBring.isEmpty {
-                Text("What to Bring").font(.openSans(.headline))
+                Text("What to Bring").font(.appFont(.headline))
                 if let items = details.bringItems, !items.isEmpty {
                     Label(items.joined(separator: " · "), systemImage: "bag")
                 }
@@ -513,6 +515,7 @@ struct EventDetailSheet: View {
     }
 
     private var sourceNotice: String {
+        if store.isPublished(event) { return "Posted on Hawkstop by " + event.hostSummary }
         if event.authoredDetails != nil { return "Created on this iPhone · " + event.calendarBranch.title }
         guard let source = event.source else { return "Demo event" }
         return "Source: \(event.calendarBranch.title) · Updated \(source.importedAt). Check the original listing for updates."
@@ -598,10 +601,10 @@ struct EventDetailSheet: View {
                 Text(registrationButtonTitle)
                 if !addsToCalendar && !registrationIsClosed {
                     FASymbol("arrow.up.right")
-                        .font(.openSans(.subheadline, weight: .semibold))
+                        .font(.appFont(.subheadline, weight: .semibold))
                 }
             }
-            .font(.openSans(.headline, weight: .bold))
+            .font(.appFont(.headline, weight: .bold))
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
         }
@@ -620,7 +623,7 @@ struct EventDetailSheet: View {
                     .contentTransition(.symbolEffect(.replace))
                 Text(isSaved ? "Saved" : "Save Event")
             }
-            .font(.openSans(.headline, weight: .bold))
+            .font(.appFont(.headline, weight: .bold))
             .foregroundStyle(isSaved ? HawkstopColors.laurierPurple : .white)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
@@ -666,7 +669,7 @@ struct EventDetailSheet: View {
     private var addsToCalendar: Bool { event.authoredDetails != nil && event.ticketURL == nil && !eventEnded }
 
     private func openDirections() {
-        maps.openDirections(to: event.venue)
+        maps.openDirections(to: event.mapVenue)
     }
 }
 
@@ -692,14 +695,14 @@ private struct ClaimPointsFlip: View {
             if reduceMotion {
                 VStack(spacing: 7) {
                     HawkCoin(size: 24, relativeTo: .title3).frame(height: 24)
-                    Text("+\(points)").font(.openSans(.footnote, weight: .bold))
+                    Text("+\(points)").font(.appFont(.footnote, weight: .bold))
                 }
             } else {
                 ZStack {
                     if showsPoints {
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Text("+\(points)").font(.openSans(size: 26, weight: .heavy, relativeTo: .title2)).monospacedDigit()
-                            Text("pts").font(.openSans(.footnote, weight: .bold)).opacity(0.85)
+                            Text("+\(points)").font(.appFont(size: 26, weight: .heavy, relativeTo: .title2)).monospacedDigit()
+                            Text("pts").font(.appFont(.footnote, weight: .bold)).opacity(0.85)
                         }
                         .lineLimit(1).minimumScaleFactor(0.7)
                     } else {

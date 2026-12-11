@@ -41,7 +41,7 @@ private struct HybridSectionHeader: View {
         HStack(alignment: .firstTextBaseline) {
             BucketSectionHeader(section: section)
             Text("\(done)/\(section.items.count)")
-                .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                .font(.appFont(size: 13, weight: .bold, relativeTo: .footnote))
                 .monospacedDigit()
                 .foregroundStyle(done == section.items.count ? .black : HawkstopColors.textSecondary)
                 .padding(.horizontal, 8)
@@ -74,15 +74,15 @@ private struct HybridCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Spacer(minLength: 56)
                     Text(item.category.rawValue)
-                        .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                        .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(.white.opacity(0.82))
                     Text(item.title)
-                        .font(.openSans(size: wide ? 24 : 20, weight: .bold, relativeTo: .title2))
+                        .font(.appFont(size: wide ? 24 : 20, weight: .bold, relativeTo: .title2))
                         .lineLimit(4)
                         .minimumScaleFactor(0.8)
                     if wide {
                         Text(item.description)
-                            .font(.openSans(size: 14, relativeTo: .subheadline))
+                            .font(.appFont(size: 14, relativeTo: .subheadline))
                             .foregroundStyle(.white.opacity(0.78))
                             .lineLimit(2)
                     }

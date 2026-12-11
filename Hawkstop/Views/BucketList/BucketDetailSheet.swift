@@ -56,8 +56,8 @@ struct BucketDetailSheet: View {
                             HStack {
                                 Label("Explore this experience", symbol: "arrow.up.right")
                                 Spacer()
-                                FASymbol("chevron.right").font(.openSans(.caption2)).foregroundStyle(.white.opacity(0.4))
-                            }.font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 44)
+                                FASymbol("chevron.right").font(.appFont(.caption2)).foregroundStyle(.white.opacity(0.4))
+                            }.font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 44)
                         }
                         .foregroundStyle(.white)
                     }
@@ -66,13 +66,13 @@ struct BucketDetailSheet: View {
                         Link("Photo: \(photo.credit)", destination: photo.sourceURL)
                             .frame(minHeight: 44, alignment: .leading)
                     }
-                    .font(.openSans(.caption)).foregroundStyle(.white.opacity(0.65)).tint(.white.opacity(0.65))
+                    .font(.appFont(.caption)).foregroundStyle(.white.opacity(0.65)).tint(.white.opacity(0.65))
                 }.padding(.horizontal, 24).padding(.bottom, 110)
             }
             .padding(.top, sheet.topInset)
             .eventSheetScroll()
         }
-        .font(.openSans(.body))
+        .font(.appFont(.body))
         .coordinateSpace(name: "detail")
         .scrollIndicators(.hidden)
         .background { backdrop }
@@ -93,9 +93,9 @@ struct BucketDetailSheet: View {
         let titleThreshold = sheet.topInset + 36
         return VStack(alignment: .leading, spacing: 16) {
             Label(item.category.rawValue, systemImage: item.category.icon)
-                .font(.openSans(.subheadline, weight: .semibold))
+                .font(.appFont(.subheadline, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.68))
-            Text(item.title).font(.openSans(.largeTitle, weight: .semibold))
+            Text(item.title).font(.appFont(.largeTitle, weight: .semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -105,13 +105,13 @@ struct BucketDetailSheet: View {
             if let date = store.completedDate(for: item), completed {
                 HStack(spacing: 12) {
                     Label("Experienced \(date.formatted(date: .abbreviated, time: .omitted))", symbol: "checkmark.circle.fill")
-                        .font(.openSans(.subheadline, weight: .semibold))
+                        .font(.appFont(.subheadline, weight: .semibold))
                         .foregroundStyle(HawkstopColors.laurierGold)
                     Spacer(minLength: 0)
                     Button {
                         withAnimation(.snappy(duration: 0.25)) { store.toggleCompleted(item: item) }
                     } label: {
-                        Text("Mark as to do").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                        Text("Mark as to do").font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 30)
                     }
                     .buttonStyle(DetailFollowButtonStyle())
                     .accessibilityHint(item.isGrouped ? "Clears what you tried and removes \(item.points) points"
@@ -141,13 +141,13 @@ struct BucketDetailSheet: View {
     private func fact<Icon: View>(_ title: String, subtitle: String, @ViewBuilder icon: () -> Icon) -> some View {
         HStack(alignment: .center, spacing: 14) {
             icon()
-                .font(.openSans(size: 27, weight: .regular))
+                .font(.appFont(size: 27, weight: .regular))
                 .foregroundStyle(.white.opacity(0.42))
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.openSans(.subheadline, weight: .semibold))
-                Text(subtitle).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                Text(title).font(.appFont(.subheadline, weight: .semibold))
+                Text(subtitle).font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.68))
             }
         }
         .foregroundStyle(.white)
@@ -157,15 +157,15 @@ struct BucketDetailSheet: View {
     private var information: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("About the Experience").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-                Text(item.description).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
+                Text("About the Experience").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text(item.description).font(.appFont(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !item.tips.isEmpty {
                 Divider().overlay(.white.opacity(0.12))
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Make It Happen").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-                    Text(item.tips).font(.openSans(.subheadline)).lineSpacing(4).foregroundStyle(.white.opacity(0.88))
+                    Text("Make It Happen").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                    Text(item.tips).font(.appFont(.subheadline)).lineSpacing(4).foregroundStyle(.white.opacity(0.88))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -180,10 +180,10 @@ struct BucketDetailSheet: View {
         let done = options.filter { checked.contains($0.id) }.count
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Choose one or more").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text("Choose one or more").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                 Text(done == 0 ? "Check off each one you try. Your first one completes this experience."
                                : "\(done) of \(options.count) tried")
-                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                    .font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.68))
                     .contentTransition(.numericText())
             }
             VStack(spacing: 0) {
@@ -202,13 +202,13 @@ struct BucketDetailSheet: View {
             } label: {
                 HStack(spacing: 14) {
                     FASymbol(isOn ? "checkmark.circle.fill" : "circle")
-                        .font(.openSans(size: 22, weight: .regular))
+                        .font(.appFont(size: 22, weight: .regular))
                         .foregroundStyle(isOn ? HawkstopColors.laurierGold : .white.opacity(0.5))
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(option.title).font(.openSans(.subheadline, weight: .semibold)).foregroundStyle(.white)
+                        Text(option.title).font(.appFont(.subheadline, weight: .semibold)).foregroundStyle(.white)
                         if let detail = option.detail {
-                            Text(detail).font(.openSans(.footnote)).foregroundStyle(.white.opacity(0.65))
+                            Text(detail).font(.appFont(.footnote)).foregroundStyle(.white.opacity(0.65))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -223,7 +223,7 @@ struct BucketDetailSheet: View {
             .accessibilityValue(isOn ? "Tried" : "Not tried")
             if let url = option.sourceURL {
                 Link(destination: url) {
-                    FASymbol("arrow.up.right").font(.openSans(.footnote, weight: .semibold))
+                    FASymbol("arrow.up.right").font(.appFont(.footnote, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
                         .frame(width: 44, height: 44)
                 }
@@ -235,8 +235,8 @@ struct BucketDetailSheet: View {
     private func upcomingEvents(_ upcoming: [CampusEvent]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Upcoming events that count").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-                Text("Go to one of these to check this off.").font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                Text("Upcoming events that count").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text("Go to one of these to check this off.").font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
             VStack(spacing: 16) {
                 ForEach(upcoming) { event in
@@ -249,10 +249,10 @@ struct BucketDetailSheet: View {
     private var memory: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Your Memory").font(.openSans(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Text("Your Memory").font(.appFont(.headline)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { editingMemory = true } label: {
-                    Text("Edit").font(.openSans(.subheadline, weight: .semibold)).frame(minHeight: 30)
+                    Text("Edit").font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 30)
                 }
                 .buttonStyle(DetailFollowButtonStyle())
                 .accessibilityLabel("Edit memory")
@@ -263,10 +263,10 @@ struct BucketDetailSheet: View {
                     .accessibilityLabel("Your photo of this experience")
             }
             if let reflection = store.reflection(for: item) {
-                Text(reflection).font(.openSans(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
+                Text(reflection).font(.appFont(.body)).lineSpacing(6).foregroundStyle(.white.opacity(0.88))
             } else {
                 Text("What made it memorable? Add a photo or a few words to keep this moment.")
-                    .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.65))
+                    .font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.65))
             }
         }
     }
@@ -289,7 +289,7 @@ struct BucketDetailSheet: View {
                 FASymbol(completed ? "camera" : choosing ? "list.bullet" : "checkmark.circle.fill").font(.system(size: 18, weight: .semibold))
                 Text(completed ? "Add a memory" : choosing ? "Choose what you tried" : "Mark as experienced")
             }
-            .font(.openSans(.headline, weight: .bold))
+            .font(.appFont(.headline, weight: .bold))
             .padding(.horizontal, 30)
         }
         .buttonStyle(SizedGlassButtonStyle(height: actionHeight, cornerRadius: actionHeight / 2, tint: HawkstopColors.laurierGold, prominent: true))

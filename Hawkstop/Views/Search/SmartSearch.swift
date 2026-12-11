@@ -83,7 +83,7 @@ struct SearchUnderstoodRow: View {
                 ForEach(chips, id: \.label) { chip in
                     HStack(spacing: 5) {
                         FAIcon(chip.icon, size: 11, color: HawkstopColors.violet)
-                        Text(chip.label).font(.openSans(.caption, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
+                        Text(chip.label).font(.appFont(.caption, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
                     }
                     .padding(.horizontal, 9).padding(.vertical, 5)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(HawkstopColors.cardStroke))
@@ -100,7 +100,7 @@ struct RelatedSearchProgress: View {
     var body: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text("Looking for related events…").font(.openSans(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
+            Text("Looking for related events…").font(.appFont(.subheadline, weight: .medium)).foregroundStyle(HawkstopColors.textSecondary)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 32)
         .accessibilityElement(children: .combine)

@@ -23,9 +23,9 @@ struct CheckInCelebration: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(shownPoints)))
                 Text("Hawk Points claimed")
-                    .font(.openSans(.headline, weight: .bold))
+                    .font(.appFont(.headline, weight: .bold))
                 Text("Thanks for showing up!")
-                    .font(.openSans(.subheadline))
+                    .font(.appFont(.subheadline))
                     .foregroundStyle(.white.opacity(0.75))
             }
             .foregroundStyle(.white)

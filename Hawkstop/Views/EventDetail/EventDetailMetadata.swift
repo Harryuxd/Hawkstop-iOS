@@ -3,12 +3,12 @@ import HawkstopKit
 
 struct EventDetailMetadata: View {
     let event: CampusEvent
-    private var venue: CampusVenue { LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]) }
+    private var venue: CampusVenue { event.mapVenue }
     var body: some View {
         if venue.hasPhysicalLocation {
             VenueMapPreview(venue: venue, height: 190, interactive: true)
         } else {
-            Text(event.buildingName).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
+            Text(event.buildingName).font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.68))
         }
     }
 }
@@ -20,7 +20,7 @@ struct EventDetailFacts: View {
     let event: CampusEvent
     private let eventTimeZone = TimeZone(identifier: "America/Toronto")!
 
-    private var venue: CampusVenue { LaurierPlaces.resolve(event.venue, hints: [event.buildingName, event.roomNumber ?? ""]) }
+    private var venue: CampusVenue { event.mapVenue }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -28,41 +28,88 @@ struct EventDetailFacts: View {
                 factIcon("calendar")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(format(event.startDate, .dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.openSans(.subheadline, weight: .semibold))
-                    Text(timeLabel).font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                        .font(.appFont(.subheadline, weight: .semibold))
+                    Text(timeLabel).font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.68))
                 }
             }.accessibilityElement(children: .combine)
 
             Button {
-                if event.prefersMeetingLink, let url = event.meetingURL { openURL(url) }
+                if isOnline { if let url = onlineURL { openURL(url) } }
                 else { maps.openDirections(to: venue) }
             } label: {
                 HStack(alignment: .center, spacing: 14) {
-                    factIcon("mappin.and.ellipse")
+                    factIcon(isOnline ? "video.fill" : "mappin.and.ellipse")
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(event.shortPlace)
-                            .font(.openSans(.subheadline, weight: .semibold))
+                        Text(isOnline ? "Online" : event.shortPlace)
+                            .font(.appFont(.subheadline, weight: .semibold))
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(locationSubtitle)
-                            .font(.openSans(.subheadline)).foregroundStyle(.white.opacity(0.68))
-                        if let room = roomLine {
-                            Text(room).font(.openSans(.caption)).foregroundStyle(.white.opacity(0.6))
+                        Text(isOnline ? onlineSubtitle : locationSubtitle)
+                            .font(.appFont(.subheadline)).foregroundStyle(.white.opacity(0.68))
+                        if !isOnline, let room = roomLine {
+                            Text(room).font(.appFont(.caption)).foregroundStyle(.white.opacity(0.6))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(!venue.hasPhysicalLocation && !event.prefersMeetingLink)
+            .disabled(isOnline ? onlineURL == nil : !venue.hasPhysicalLocation)
             .foregroundStyle(.white)
-            .accessibilityLabel(event.prefersMeetingLink ? "Online, \(event.meetingServiceName ?? "meeting")" : "\(venue.streetAddress), \(venue.city)")
-            .accessibilityHint(event.prefersMeetingLink ? "Opens the online meeting" : "Opens walking directions in Apple Maps")
+            .accessibilityLabel(isOnline ? "Online, \(onlineSubtitle)" : roomUnknown ? "\(event.shortPlace), \(locationSubtitle)" : "\(venue.streetAddress), \(venue.city)")
+            .accessibilityHint(isOnline ? "Opens the link for this online event" : roomUnknown ? "" : "Opens walking directions in Apple Maps")
+
+            if !isOnline, roomUnknown, let url = askHostURL {
+                Button { openURL(url) } label: {
+                    Label("Ask the host where", symbol: "envelope.fill")
+                        .font(.appFont(.subheadline, weight: .semibold))
+                        .padding(.horizontal, 14).frame(minHeight: 40)
+                        .detailSurface(cornerRadius: 20)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .padding(.leading, 46)
+                .accessibilityHint("Emails the organizer to ask which room this is in")
+            }
         }
+    }
+
+    /// Campus-only listings (common from the Students' Union) point at the middle of campus, so there is nowhere to send people.
+    private var roomUnknown: Bool { event.placeholderCampus != nil && event.describedPlace == nil }
+
+    private var askHostURL: URL? {
+        guard let email = event.source?.contactEmail.trimmingCharacters(in: .whitespacesAndNewlines), !email.isEmpty else { return nil }
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = email
+        let day = format(event.startDate, .dateTime.weekday(.wide).month(.abbreviated).day())
+        let fields = [
+            ("subject", "Where is \(event.title)?"),
+            ("body", "Hi! I'm interested in \(event.title) on \(day). The listing only says \(event.placeholderCampus ?? "Laurier") campus. Which building and room is it in?\n\nThanks!"),
+        ]
+        // Titles like "Food & Friends" would otherwise split the query.
+        components.percentEncodedQueryItems = fields.map { name, value in
+            URLQueryItem(name: name, value: value.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
+        }
+        return components.url
+    }
+
+    /// Online listings often repeat "Online" in every address field, so the row says how to get in instead.
+    private var isOnline: Bool { event.isOnline }
+
+    private var onlineURL: URL? { event.meetingURL ?? event.ticketURL ?? event.source?.url }
+
+    private var onlineSubtitle: String {
+        if let url = event.meetingURL {
+            let service = event.meetingServiceName ?? "meeting"
+            return url.path.localizedCaseInsensitiveContains("regist") ? "Register to get the \(service) link" : "Join on \(service)"
+        }
+        if event.ticketURL != nil, event.ticketURL != event.source?.url { return "Register to get the link" }
+        return "Link on the event page"
     }
 
     private func factIcon(_ symbol: String) -> some View {
         FASymbol(symbol)
-            .font(.openSans(size: 27, weight: .regular))
+            .font(.appFont(size: 27, weight: .regular))
             .foregroundStyle(.white.opacity(0.42))
             .frame(width: 32)
             .accessibilityHidden(true)
@@ -82,6 +129,9 @@ struct EventDetailFacts: View {
     }
 
     private var locationSubtitle: String {
+        if event.placeholderCampus != nil {
+            return event.describedPlace == nil ? "The host hasn't listed a room" : "Named in the event description"
+        }
         let street = venue.streetAddress
         let city = venue.city == "Laurier" ? cityNamed(in: street + " " + venue.name) ?? venue.city : venue.city
         if street.isEmpty || street.caseInsensitiveCompare(venue.name) == .orderedSame {
@@ -144,7 +194,7 @@ struct DetailTagChip: View {
         let icon = EventCategory(rawValue: tag)?.faIcon ?? EventTag(rawValue: tag)?.faIcon ?? .icons
         HStack(spacing: compact ? 5 : 7) {
             FAIcon(icon, size: compact ? 10 : 13, color: .white).frame(width: compact ? 12 : 16)
-            Text(tag).font(.openSans(compact ? .caption2 : .subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
+            Text(tag).font(.appFont(compact ? .caption2 : .subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88)).lineLimit(1)
         }
         .padding(.horizontal, compact ? 8 : 12).padding(.vertical, compact ? 4 : 9)
         .detailSurface(cornerRadius: compact ? 9 : 14)
@@ -174,7 +224,7 @@ struct EventTagChip: View {
         } else {
             HStack(spacing: 5) {
                 FAIcon(EventTag(rawValue: tag)?.faIcon ?? .icons, size: 11, color: HawkstopColors.violet)
-                Text(tag).font(.openSans(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
+                Text(tag).font(.appFont(.caption2, weight: .medium)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
             }.padding(.horizontal, 8).padding(.vertical, 4)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(HawkstopColors.cardStroke, lineWidth: 1))
         }

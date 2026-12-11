@@ -155,10 +155,10 @@ struct BucketCompletionPill: View {
 
     private func badge(completed: Bool, symbol: String, text: String) -> some View {
         HStack(spacing: 5) {
-            FASymbol(symbol).font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+            FASymbol(symbol).font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
             Text(text)
         }
-        .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+        .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
         .foregroundStyle(completed ? .black : .white)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)

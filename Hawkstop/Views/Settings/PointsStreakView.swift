@@ -141,7 +141,7 @@ public struct PointsStreakView: View {
         VStack(spacing: 18) {
             HStack {
                 Text("Rewards")
-                    .font(.openSans(size: 17, weight: .semibold, relativeTo: .headline))
+                    .font(.appFont(size: 17, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(.white)
                 Spacer()
                 Button {
@@ -150,7 +150,7 @@ public struct PointsStreakView: View {
                     HStack(spacing: 5) {
                         FAIcon(.fire, size: 13, color: HawkstopColors.laurierGold)
                         Text("\(store.currentStreak)d Streak")
-                            .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                            .font(.appFont(size: 13, weight: .bold, relativeTo: .footnote))
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, 12)
@@ -174,7 +174,7 @@ public struct PointsStreakView: View {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("TOTAL BALANCE")
-                        .font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+                        .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
                         .tracking(0.8)
                         .foregroundStyle(.white.opacity(0.68))
 
@@ -188,7 +188,7 @@ public struct PointsStreakView: View {
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
                             Text("pts")
-                                .font(.openSans(size: 16, weight: .bold, relativeTo: .callout))
+                                .font(.appFont(size: 16, weight: .bold, relativeTo: .callout))
                                 .foregroundStyle(.white.opacity(0.7))
                         }
                     }
@@ -241,7 +241,7 @@ public struct PointsStreakView: View {
                 } label: {
                     VStack(spacing: 8) {
                         Text(tab.rawValue)
-                            .font(.openSans(size: 14.5, weight: active ? .bold : .semibold, relativeTo: .subheadline))
+                            .font(.appFont(size: 14.5, weight: active ? .bold : .semibold, relativeTo: .subheadline))
                             .foregroundStyle(active ? PointsPalette.ink : PointsPalette.meta)
                         Capsule()
                             .fill(active ? PointsPalette.ink : .clear)
@@ -267,13 +267,13 @@ public struct PointsStreakView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 Text("7-Day Login Streak")
-                    .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                    .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                     .foregroundStyle(PointsPalette.ink)
                 Spacer()
                 HStack(spacing: 5) {
                     FAIcon(.trophy, size: 11, color: .white)
                     Text("Best: \(store.longestStreak)d")
-                        .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                        .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                         .foregroundStyle(.white)
                 }
                 .padding(.horizontal, 11)
@@ -292,7 +292,7 @@ public struct PointsStreakView: View {
 
                     VStack(spacing: 7) {
                         Text("D\(day)")
-                            .font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+                            .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
                             .foregroundStyle(isCurrent ? PointsPalette.ink : PointsPalette.meta)
 
                         ZStack {
@@ -312,7 +312,7 @@ public struct PointsStreakView: View {
                                     .foregroundStyle(HawkstopColors.sheetPurple)
                             } else {
                                 Text("+\(pts)")
-                                    .font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+                                    .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
                                     .foregroundStyle(PointsPalette.ink)
                             }
                         }
@@ -352,10 +352,10 @@ public struct PointsStreakView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("How to earn points")
-                        .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                        .font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
                         .foregroundStyle(PointsPalette.ink)
                     Text(remainingPoints > 0 ? "+\(remainingPoints) pts left to earn today" : "Today's event points are maxed out")
-                        .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                        .font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                         .foregroundStyle(PointsPalette.meta)
                 }
                 .multilineTextAlignment(.leading)
@@ -379,7 +379,7 @@ public struct PointsStreakView: View {
     private var redeemCatalogSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose a Reward")
-                .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                 .foregroundStyle(PointsPalette.ink)
                 .padding(.horizontal, 20)
 
@@ -420,10 +420,10 @@ public struct PointsStreakView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Canadian Student Offers")
-                    .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                    .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                     .foregroundStyle(PointsPalette.ink)
                 Text("Verified discounts and free perks available to Laurier & Canadian university students.")
-                    .font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
+                    .font(.appFont(size: 13, weight: .medium, relativeTo: .footnote))
                     .foregroundStyle(PointsPalette.meta)
             }
             .padding(.horizontal, 20)
@@ -432,7 +432,7 @@ public struct PointsStreakView: View {
             HStack(spacing: 8) {
                 FAIcon(.magnifyingGlass, size: 13, color: PointsPalette.meta).frame(width: 16, height: 16)
                 TextField("Search student perks & discounts", text: $offerSearchQuery)
-                    .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                    .font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                     .foregroundStyle(PointsPalette.ink)
                     .autocorrectionDisabled()
                 if !offerSearchQuery.isEmpty {
@@ -471,12 +471,12 @@ public struct PointsStreakView: View {
             } else if let error = offersStore.errorMessage, offersStore.offers.isEmpty {
                 VStack(spacing: 10) {
                     Text(error)
-                        .font(.openSans(size: 13, weight: .medium, relativeTo: .footnote))
+                        .font(.appFont(size: 13, weight: .medium, relativeTo: .footnote))
                         .foregroundStyle(PointsPalette.meta)
                     Button("Retry") {
                         Task { await offersStore.loadIfNeeded(force: true) }
                     }
-                    .font(.openSans(size: 13, weight: .bold, relativeTo: .footnote))
+                    .font(.appFont(size: 13, weight: .bold, relativeTo: .footnote))
                     .foregroundStyle(HawkstopColors.sheetPurple)
                 }
                 .frame(maxWidth: .infinity)
@@ -510,7 +510,7 @@ public struct PointsStreakView: View {
             selectedOfferCategory = value
         } label: {
             Text(title)
-                .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(selected ? PointsPalette.inkInverse : PointsPalette.ink)
                 .padding(.horizontal, 13)
                 .frame(height: 32)
@@ -550,7 +550,7 @@ public struct PointsStreakView: View {
             rulesRow
             HStack(alignment: .firstTextBaseline) {
                 Text("Points Activity")
-                    .font(.openSans(size: 17, weight: .bold, relativeTo: .headline))
+                    .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
                     .foregroundStyle(PointsPalette.ink)
                 Spacer()
             }
@@ -564,7 +564,7 @@ public struct PointsStreakView: View {
                             selectedSource = filter
                         } label: {
                             Text(filter.rawValue)
-                                .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                                .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                                 .foregroundStyle(selected ? PointsPalette.inkInverse : PointsPalette.ink)
                                 .padding(.horizontal, 13)
                                 .frame(height: 32)
@@ -590,7 +590,7 @@ public struct PointsStreakView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(groupedHistory, id: \.month) { group in
                         Text(group.month.uppercased())
-                            .font(.openSans(size: 11, weight: .bold, relativeTo: .caption2))
+                            .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
                             .tracking(0.6)
                             .foregroundStyle(PointsPalette.meta)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -621,10 +621,10 @@ public struct PointsStreakView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Points rules")
-                        .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                        .font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
                         .foregroundStyle(PointsPalette.ink)
                     Text("How you earn, limits, check-ins and fair play")
-                        .font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                        .font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                         .foregroundStyle(PointsPalette.meta)
                 }
                 .multilineTextAlignment(.leading)
@@ -654,12 +654,12 @@ public struct PointsStreakView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(tx.title)
-                    .font(.openSans(size: 14.5, weight: .semibold, relativeTo: .subheadline))
+                    .font(.appFont(size: 14.5, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(PointsPalette.ink)
                     .lineLimit(2)
 
                 Text("\(tx.sourceType.rawValue) · \(Self.rowDateFormatter.string(from: tx.date))")
-                    .font(.openSans(size: 12, weight: .medium, relativeTo: .caption))
+                    .font(.appFont(size: 12, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(PointsPalette.meta)
             }
 
@@ -667,7 +667,7 @@ public struct PointsStreakView: View {
 
             HStack(spacing: 4) {
                 Text(tx.amount >= 0 ? "+\(tx.amount)" : "\(tx.amount)")
-                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .font(.appFont(size: 15, weight: .bold, relativeTo: .subheadline))
                     .monospacedDigit()
                     .foregroundStyle(PointsPalette.ink)
                 HawkCoin(size: 15, relativeTo: .subheadline)
@@ -713,14 +713,14 @@ private struct RewardArtworkView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(brand.uppercased())
-                            .font(.openSans(size: 9, weight: .bold, relativeTo: .caption2))
+                            .font(.appFont(size: 9, weight: .bold, relativeTo: .caption2))
                             .tracking(0.6)
                             .foregroundStyle(.white.opacity(0.85))
                         Text(value)
                             .font(.brand(size: 24, weight: .heavy))
                             .foregroundStyle(accent)
                         Text(subtitle)
-                            .font(.openSans(size: 9.5, weight: .medium, relativeTo: .caption2))
+                            .font(.appFont(size: 9.5, weight: .medium, relativeTo: .caption2))
                             .foregroundStyle(.white.opacity(0.75))
                     }
                     .padding(9)
@@ -759,14 +759,14 @@ private struct RewardProgressCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.title)
-                        .font(.openSans(size: 14.5, weight: .bold, relativeTo: .subheadline))
+                        .font(.appFont(size: 14.5, weight: .bold, relativeTo: .subheadline))
                         .foregroundStyle(PointsPalette.ink)
                         .lineLimit(1)
 
                     HStack(spacing: 4) {
                         HawkCoin(size: 14, relativeTo: .caption)
                         Text("\(item.pointsCost.formatted()) points")
-                            .font(.openSans(size: 12.5, weight: .semibold, relativeTo: .caption))
+                            .font(.appFont(size: 12.5, weight: .semibold, relativeTo: .caption))
                             .foregroundStyle(PointsPalette.meta)
                     }
 
@@ -774,7 +774,7 @@ private struct RewardProgressCard: View {
 
                     HStack(alignment: .center) {
                         Text("Redeem")
-                            .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                            .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                             .foregroundStyle(unlocked ? .white : PointsPalette.meta)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 5)
@@ -790,7 +790,7 @@ private struct RewardProgressCard: View {
                         Spacer(minLength: 6)
 
                         Text(percentText)
-                            .font(.openSans(size: 14.5, weight: .bold, relativeTo: .subheadline))
+                            .font(.appFont(size: 14.5, weight: .bold, relativeTo: .subheadline))
                             .monospacedDigit()
                             .foregroundStyle(PointsPalette.ink)
                     }
@@ -837,7 +837,7 @@ private struct StudentOfferRow: View {
                         ZStack {
                             Color.clear
                             Text(String(offer.name.prefix(1)).uppercased())
-                                .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                                .font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
                                 .foregroundStyle(HawkstopColors.sheetPurple)
                         }
                     }
@@ -848,15 +848,15 @@ private struct StudentOfferRow: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(offer.name)
-                        .font(.openSans(size: 14.5, weight: .bold, relativeTo: .subheadline))
+                        .font(.appFont(size: 14.5, weight: .bold, relativeTo: .subheadline))
                         .foregroundStyle(PointsPalette.ink)
 
                     Text(offer.offer)
-                        .font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote))
+                        .font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote))
                         .foregroundStyle(HawkstopColors.sheetPurple)
 
                     Text(offer.description)
-                        .font(.openSans(size: 12, weight: .regular, relativeTo: .caption))
+                        .font(.appFont(size: 12, weight: .regular, relativeTo: .caption))
                         .foregroundStyle(PointsPalette.meta)
                 }
                 .multilineTextAlignment(.leading)

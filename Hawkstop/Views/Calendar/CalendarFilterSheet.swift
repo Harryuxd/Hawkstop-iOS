@@ -190,13 +190,14 @@ struct CalendarFilters: Equatable {
     var venues: Set<CalendarVenueFilter> = []
     var categories: Set<EventCategory> = []
     var subcategories: Set<String> = []
+    var branches: Set<CampusBranch> = []
 
     var isDefault: Bool {
         self == CalendarFilters()
     }
 
     var isFiltering: Bool {
-        !timesOfDay.isEmpty || !prices.isEmpty || !venues.isEmpty || !categories.isEmpty || !subcategories.isEmpty
+        !timesOfDay.isEmpty || !prices.isEmpty || !venues.isEmpty || !categories.isEmpty || !subcategories.isEmpty || !branches.isEmpty
     }
 
     var freeOnly: Bool {
@@ -249,6 +250,7 @@ struct CalendarFilters: Equatable {
     }
 
     func matches(_ event: CampusEvent, calendar: Calendar = .current) -> Bool {
+        if !branches.isEmpty && !branches.contains(where: event.isListed) { return false }
         if !timesOfDay.isEmpty {
             let matchesTime = timesOfDay.contains { $0.matches(event.startDate, isAllDay: event.isAllDay || event.isTimeTBA, calendar: calendar) }
             if !matchesTime { return false }
@@ -319,6 +321,8 @@ struct CalendarFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: CalendarFilters
     @State private var activeCategory: EventCategory?
+    /// A branch's own calendar already shows only that branch.
+    private let showsBranches: Bool
 
     private static let ink = HawkstopColors.sheetInk
     private static let inkInverse = HawkstopColors.sheetInkInverse
@@ -329,8 +333,9 @@ struct CalendarFilterSheet: View {
     private static let segmentThumb = HawkstopColors.dynamic(light: .white, dark: UIColor(Color(hex: 0x3A3A3C)))
     private static let resetMuted = HawkstopColors.dynamic(light: UIColor(Color(hex: 0x8E8E93)), dark: UIColor(Color(hex: 0x636366)))
 
-    init(filters: Binding<CalendarFilters>) {
+    init(filters: Binding<CalendarFilters>, showsBranches: Bool = true) {
         _filters = filters
+        self.showsBranches = showsBranches
         _draft = State(initialValue: filters.wrappedValue)
     }
 
@@ -366,6 +371,10 @@ struct CalendarFilterSheet: View {
                 VStack(alignment: .leading, spacing: 0) {
                     sortSection
                     sectionDivider
+                    if showsBranches {
+                        branchSection
+                        sectionDivider
+                    }
                     timeOfDaySection
                     sectionDivider
                     priceSection
@@ -382,7 +391,7 @@ struct CalendarFilterSheet: View {
     private var mainHeader: some View {
         ZStack {
             Text("Filter")
-                .font(.openSans(size: 17, weight: .semibold, relativeTo: .headline))
+                .font(.appFont(size: 17, weight: .semibold, relativeTo: .headline))
                 .foregroundStyle(Self.ink)
                 .accessibilityAddTraits(.isHeader)
             HStack {
@@ -404,7 +413,7 @@ struct CalendarFilterSheet: View {
                     withAnimation(.snappy(duration: 0.2)) { draft = CalendarFilters() }
                 } label: {
                     Text("Reset")
-                        .font(.openSans(size: 15, weight: .medium, relativeTo: .subheadline))
+                        .font(.appFont(size: 15, weight: .medium, relativeTo: .subheadline))
                         .foregroundStyle(draft.isDefault ? Self.resetMuted : Self.ink)
                         .padding(.horizontal, 16)
                         .frame(height: 40)
@@ -432,7 +441,7 @@ struct CalendarFilterSheet: View {
                         withAnimation(.snappy(duration: 0.22)) { draft.sort = option }
                     } label: {
                         Text(option.rawValue)
-                            .font(.openSans(size: 14.5, weight: selected ? .semibold : .medium, relativeTo: .subheadline))
+                            .font(.appFont(size: 14.5, weight: selected ? .semibold : .medium, relativeTo: .subheadline))
                             .foregroundStyle(Self.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
@@ -510,6 +519,36 @@ struct CalendarFilterSheet: View {
         .padding(.vertical, 18)
     }
 
+    private var branchSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionTitle("Campus branch")
+                .padding(.bottom, 6)
+            ForEach(CampusBranch.allCases) { branch in
+                let checked = draft.branches.contains(branch)
+                Button {
+                    if checked { draft.branches.remove(branch) } else { draft.branches.insert(branch) }
+                } label: {
+                    HStack(spacing: 12) {
+                        checkbox(checked: checked)
+                            .frame(width: 32, alignment: .leading)
+                        CampusBranchMark(branch: branch, size: 26)
+                            .overlay(Circle().stroke(Self.outline, lineWidth: 1))
+                        Text(branch.filterTitle)
+                            .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
+                            .foregroundStyle(Self.ink)
+                        Spacer()
+                    }
+                    .frame(height: 46)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(checked ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+    }
+
     private var categorySection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionTitle("Category")
@@ -534,7 +573,7 @@ struct CalendarFilterSheet: View {
                             FAIcon(item.faIcon, size: 16, color: item.tint)
                                 .frame(width: 22, height: 22)
                             Text(item.rawValue)
-                                .font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+                                .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
                                 .foregroundStyle(Self.ink)
                             Spacer()
                             Image(systemName: "chevron.right")
@@ -556,7 +595,7 @@ struct CalendarFilterSheet: View {
         VStack(spacing: 0) {
             ZStack {
                 Text(category.rawValue)
-                    .font(.openSans(size: 17, weight: .semibold, relativeTo: .headline))
+                    .font(.appFont(size: 17, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(Self.ink)
                     .accessibilityAddTraits(.isHeader)
                 HStack {
@@ -591,7 +630,7 @@ struct CalendarFilterSheet: View {
                         HStack(spacing: 14) {
                             checkbox(checked: allSelected)
                             Text("All \(category.rawValue)")
-                                .font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+                                .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
                                 .foregroundStyle(Self.ink)
                             Spacer()
                         }
@@ -608,7 +647,7 @@ struct CalendarFilterSheet: View {
                             HStack(spacing: 14) {
                                 checkbox(checked: selected)
                                 Text(sub.title)
-                                    .font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+                                    .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
                                     .foregroundStyle(Self.ink)
                                 Spacer()
                             }
@@ -631,7 +670,7 @@ struct CalendarFilterSheet: View {
             dismiss()
         } label: {
             Text("Show events")
-                .font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+                .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
                 .foregroundStyle(Self.inkInverse)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
@@ -645,7 +684,7 @@ struct CalendarFilterSheet: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.openSans(size: 16, weight: .semibold, relativeTo: .body))
+            .font(.appFont(size: 16, weight: .semibold, relativeTo: .body))
             .foregroundStyle(Self.ink)
     }
 
@@ -658,7 +697,7 @@ struct CalendarFilterSheet: View {
     private func chipButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.openSans(size: 15, weight: .semibold, relativeTo: .subheadline))
+                .font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(isSelected ? Self.inkInverse : Self.ink)
                 .padding(.horizontal, 15)
                 .frame(minWidth: 42, minHeight: 38)
@@ -685,4 +724,8 @@ struct CalendarFilterSheet: View {
                 }
             }
     }
+}
+
+private extension CampusBranch {
+    var filterTitle: String { self == .studentsUnion ? "Students’ Union" : title }
 }

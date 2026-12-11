@@ -49,7 +49,7 @@ public struct DiscoverView: View {
         .safeAreaInset(edge: .top, spacing: 0) { searchBar }
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottomTrailing) {
-            if !searching {
+            if !searching && !OrganizerAccess.shared.programs.isEmpty {
                 Button { creatingEvent = true } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 22, weight: .semibold))

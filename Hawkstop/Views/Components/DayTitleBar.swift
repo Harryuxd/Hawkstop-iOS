@@ -15,7 +15,7 @@ struct DayHeaderLabel: View {
             Text(date).foregroundStyle(HawkstopColors.textPrimary)
             Text(" / " + day.formatted(.dateTime.weekday(.wide))).foregroundStyle(HawkstopColors.textSecondary)
         }
-        .font(.openSans(size: size, weight: .semibold, relativeTo: size < 17 ? .footnote : .headline))
+        .font(.appFont(size: size, weight: .semibold, relativeTo: size < 17 ? .footnote : .headline))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -55,7 +55,7 @@ private struct DayTitleBar: ViewModifier {
                 if let day {
                     ToolbarItem(placement: .principal) {
                         VStack(spacing: 1) {
-                            Text(title).font(.openSans(.headline, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
+                            Text(title).font(.appFont(.headline, weight: .semibold)).foregroundStyle(HawkstopColors.textPrimary).lineLimit(1)
                             DayHeaderLabel(day: day, size: 13)
                         }
                         .animation(nil, value: day)

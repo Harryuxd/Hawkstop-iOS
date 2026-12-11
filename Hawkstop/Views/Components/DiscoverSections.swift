@@ -109,8 +109,8 @@ struct CampusBranchSection: View {
                     HStack(spacing: 14) {
                         CampusBranchMark(branch: branch, size: 66, square: true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(branch.title).font(.openSans(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
-                            Text(branch.summary).font(.openSans(size: 13, relativeTo: .footnote)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
+                            Text(branch.title).font(.appFont(size: 16, weight: .bold)).foregroundStyle(HawkstopColors.textPrimary)
+                            Text(branch.summary).font(.appFont(size: 13, relativeTo: .footnote)).foregroundStyle(HawkstopColors.textSecondary).lineLimit(2)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         FASymbol("chevron.right").font(.brand(.caption)).foregroundStyle(HawkstopColors.textSecondary)
                     }.contentShape(Rectangle())

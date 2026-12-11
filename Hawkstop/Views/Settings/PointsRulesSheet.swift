@@ -64,7 +64,7 @@ struct PointsRulesSheet: View {
                                     .frame(width: 22)
                                     .accessibilityHidden(true)
                                 Text(rule.title)
-                                    .font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
+                                    .font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
                                     .foregroundStyle(HawkstopColors.sheetInk)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -73,7 +73,7 @@ struct PointsRulesSheet: View {
                                     Text("•").accessibilityHidden(true)
                                     Text(line).fixedSize(horizontal: false, vertical: true)
                                 }
-                                .font(.openSans(size: 14.5, weight: .medium, relativeTo: .subheadline))
+                                .font(.appFont(size: 14.5, weight: .medium, relativeTo: .subheadline))
                                 .foregroundStyle(HawkstopColors.sheetMeta)
                                 .padding(.leading, 32)
                             }

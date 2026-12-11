@@ -22,22 +22,22 @@ struct HomeEventCard: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(event.title)
-                        .font(.openSans(size: 16, weight: .bold))
+                        .font(.appFont(size: 16, weight: .bold))
                         .foregroundStyle(HawkstopColors.textPrimary)
                         .lineLimit(1)
                     Text(event.hostSummary)
-                        .font(.openSans(size: 13, weight: .bold))
+                        .font(.appFont(size: 13, weight: .bold))
                         .foregroundStyle(HomeEventCard.accent(for: event.organizer.id))
                         .lineLimit(1)
                         .padding(.top, 6)
-                    detailRow(icon: "card-map-pin", text: place).padding(.top, 3)
-                    detailRow(icon: "card-clock", text: time).padding(.top, 3)
+                    detailRow(text: place) { EventPlaceIcon(event: event, size: 13, color: HawkstopColors.textSecondary) }.padding(.top, 3)
+                    detailRow(text: time) { FAIcon(.calendar, size: 12, color: HawkstopColors.textSecondary) }.padding(.top, 3)
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom) {
                         HostLogos(event: event, size: 28)
                         Spacer(minLength: 8)
                         Text("View details")
-                            .font(.openSans(size: 13, weight: .semibold))
+                            .font(.appFont(size: 13, weight: .semibold))
                             .foregroundStyle(HawkstopColors.textPrimary)
                             .padding(.bottom, 2)
                     }
@@ -64,9 +64,9 @@ struct HomeEventCard: View {
     private var dateBadge: some View {
         VStack(spacing: -1) {
             Text(event.startDate.formatted(.dateTime.day().locale(Locale(identifier: "en_CA"))))
-                .font(.openSans(size: 18, weight: .bold))
+                .font(.appFont(size: 18, weight: .bold))
             Text(event.startDate.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_CA"))).uppercased())
-                .font(.openSans(size: 12, weight: .medium, relativeTo: .caption))
+                .font(.appFont(size: 12, weight: .medium, relativeTo: .caption))
         }
         .foregroundStyle(HawkstopColors.laurierPurpleLight)
         .frame(width: 45, height: 45)
@@ -86,16 +86,11 @@ struct HomeEventCard: View {
         .sensoryFeedback(.selection, trigger: isSaved)
     }
 
-    private func detailRow(icon: String, text: String) -> some View {
+    private func detailRow(text: String, @ViewBuilder icon: () -> some View) -> some View {
         HStack(spacing: 5) {
-            if icon == "card-map-pin" { HomeCardLocationPin(color: HawkstopColors.textSecondary) }
-            else {
-                Image(icon).renderingMode(.template)
-                    .foregroundStyle(HawkstopColors.textSecondary)
-                    .frame(width: 16, height: 16)
-            }
+            icon().frame(width: 16, height: 16)
             Text(text)
-                .font(.openSans(size: 13, weight: .bold))
+                .font(.appFont(size: 13, weight: .medium))
                 .foregroundStyle(HawkstopColors.textSecondary)
                 .lineLimit(1)
         }
@@ -110,10 +105,10 @@ struct HomeEventCard: View {
     }
 
     private var time: String {
+        if let started = event.startedLabel() { return started }
         let calendar = Calendar.current
         let day = calendar.isDateInToday(event.startDate) ? "Today"
             : calendar.isDateInTomorrow(event.startDate) ? "Tomorrow"
-            : calendar.isDateInYesterday(event.startDate) ? "Yesterday"
             : event.startDate.formatted(.dateTime.weekday(.wide))
         if event.isTimeTBA { return "\(day) · Time TBA" }
         if event.isAllDay { return "\(day) · All day" }

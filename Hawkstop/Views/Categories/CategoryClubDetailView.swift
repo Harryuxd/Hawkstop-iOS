@@ -24,7 +24,15 @@ public struct CategoryClubDetailView: View {
     @State private var eventPeriod = OrganizerEventPeriod.upcoming
     @State private var unionTab = UnionTab.events
     private enum OrganizerEventPeriod: String, CaseIterable { case upcoming = "Upcoming", past = "Past" }
-    private enum UnionTab: String, CaseIterable { case events = "Events", clubs = "Clubs", associations = "Associations" }
+    private enum UnionTab: String, CaseIterable {
+        case events = "Events"
+        case clubs = "Clubs"
+        case associations = "Associations"
+        case organizers = "Organizers"
+        case teams = "Teams"
+        case affinityGroups = "Affinity Groups"
+        case councils = "Councils"
+    }
     private enum OrganizerLayout { case mix, luma }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lumaCollapsed = false
@@ -52,7 +60,12 @@ public struct CategoryClubDetailView: View {
         club.flatMap { store.organizerProfiles[$0.id] }
     }
     private var organizerProfile: OrganizerProfile? {
-        organizerPage?.profile ?? club.flatMap { club in store.organizerDirectory.first { $0.organizer.id == club.id } }
+        organizerPage?.profile
+            ?? club.flatMap { club in store.organizerDirectory.first { $0.organizer.id == club.id } }
+            ?? residenceProgram?.organizerProfile
+    }
+    private var residenceProgram: ResidenceProgram? {
+        club.flatMap { ResidenceProgramsDirectory.program(id: $0.id) }
     }
     private var loadingOrganizer: Bool { club.map { store.loadingOrganizerIDs.contains($0.id) } ?? false }
     /// Nothing to list yet and data is still arriving, so the list shows placeholders rather than "Nothing here".
@@ -74,14 +87,14 @@ public struct CategoryClubDetailView: View {
             switch type {
             case .category(let category): matches = event.categories.contains(category)
             case .club(let club): matches = event.isHosted(by: club.id)
-            case .branch(let branch): matches = event.calendarBranch == branch
+            case .branch(let branch): matches = event.isListed(in: branch)
             case .campus(let name): matches = event.organizer.campus.localizedCaseInsensitiveContains(name)
             }
             if matches { merged[event.id] = event }
         }
         allEvents = merged.values.sorted { $0.startDate < $1.startDate }
         rebuildPeriods()
-        if isUnion {
+        if branch != nil {
             logoEvents = Dictionary(store.events.map { ($0.organizer.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
     }
@@ -119,13 +132,37 @@ public struct CategoryClubDetailView: View {
         if isUnion || club?.isStudentsUnion == true { return HawkstopColors.studentsUnion }
         return HawkstopColors.laurierGold
     }
-    /// Students’ Union societies for the Clubs and Associations tabs, narrowed by the search field.
+    /// Directory profiles for the active branch's directory tabs, narrowed by the search field.
     private var unionOrganizers: [OrganizerProfile] { unionOrganizers(in: unionTab) }
     private func unionOrganizers(in tab: UnionTab) -> [OrganizerProfile] {
-        store.organizerDirectory.filter { profile in
-            profile.isStudentsUnion && profile.isAssociation == (tab == .associations)
-                && (query.isEmpty || EventBrowsing.organizerMatches(profile, query: query))
+        let base: [OrganizerProfile]
+        switch tab {
+        case .events:
+            return []
+        case .clubs, .associations:
+            base = store.organizerDirectory.filter { $0.isStudentsUnion && $0.isAssociation == (tab == .associations) }
+        case .organizers:
+            var hostIDs = Set<String>()
+            for event in store.events where event.calendarBranch == .laurier {
+                for host in event.hosts { hostIDs.insert(host.id) }
+            }
+            base = store.organizerDirectory.filter { hostIDs.contains($0.organizer.id) && !$0.isStudentsUnion }
+        case .teams:
+            base = store.organizerDirectory.filter {
+                $0.organizer.department == "Athletics & Recreation"
+                    || $0.organizer.id.hasPrefix("laurier-athletics-")
+                    || $0.organizer.id.hasPrefix("laurier-brantford-athletics-")
+            }
+        case .affinityGroups:
+            base = ResidenceProgramsDirectory.programs(for: .residence).filter { $0.kind == .affinityGroup }.map(\.organizerProfile)
+                .filter { store.campus.includes($0.organizer) }
+        case .councils:
+            guard let branch else { return [] }
+            base = ResidenceProgramsDirectory.programs(for: branch).filter { $0.kind != .affinityGroup }.map(\.organizerProfile)
+                .filter { store.campus.includes($0.organizer) }
         }
+        guard !query.isEmpty else { return base }
+        return base.filter { EventBrowsing.organizerMatches($0, query: query) }
     }
     private var clubs: [CampusEvent] {
         var seen = Set<String>()
@@ -137,13 +174,23 @@ public struct CategoryClubDetailView: View {
         if let links = organizerProfile?.links, !links.isEmpty { return links }
         return club.map(LaurierAthleticsSocial.links(for:)) ?? []
     }
-    /// The chip row: Upcoming and Past everywhere, plus the Students’ Union's directory.
+    /// The chip row: Upcoming and Past everywhere, plus each branch's organizer directory tab(s).
     private enum ProfileSection: Hashable { case period(OrganizerEventPeriod), directory(UnionTab) }
+    private var branchDirectoryTabs: [UnionTab] {
+        switch branch {
+        case .studentsUnion: [.clubs, .associations]
+        case .laurier: [.organizers]
+        case .athletics: [.teams]
+        case .residence: [.affinityGroups, .councils]
+        case .locus: [.councils]
+        case nil: []
+        }
+    }
     private var profileSections: [ProfileSection] {
-        OrganizerEventPeriod.allCases.map(ProfileSection.period) + (isUnion ? [.directory(.clubs), .directory(.associations)] : [])
+        OrganizerEventPeriod.allCases.map(ProfileSection.period) + branchDirectoryTabs.map(ProfileSection.directory)
     }
     private var selectedSection: ProfileSection {
-        isUnion && unionTab != .events ? .directory(unionTab) : .period(eventPeriod)
+        branch != nil && unionTab != .events ? .directory(unionTab) : .period(eventPeriod)
     }
     private func title(_ section: ProfileSection) -> String {
         switch section { case .period(let period): period.rawValue; case .directory(let tab): tab.rawValue }
@@ -175,6 +222,7 @@ public struct CategoryClubDetailView: View {
     /// The branch an organizer belongs to; the Luma hero is that branch's banner.
     private var heroBranch: CampusBranch {
         if let branch { return branch }
+        if let program = residenceProgram { return program.campusBranch }
         if club?.isStudentsUnion == true || organizerProfile?.isStudentsUnion == true { return .studentsUnion }
         if isAthleticTeam { return .athletics }
         let counts = Dictionary(grouping: allEvents, by: \.calendarBranch).mapValues(\.count)
@@ -220,13 +268,15 @@ public struct CategoryClubDetailView: View {
                     .accessibilityLabel("\(branch.calendarName) calendar")
                 }
             }
-            if branch == .residence || branch == .locus {
+            if canCreate {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { creatingEvent = true } label: { Image(systemName: "plus") }.accessibilityLabel("Create event")
                 }
             }
         }
-        .sheet(isPresented: $creatingEvent) { CreateEventView(branch: branch ?? .residence) { _ in } }
+        .sheet(isPresented: $creatingEvent) {
+            CreateEventView(branch: branch ?? residenceProgram?.campusBranch ?? .residence, organizer: residenceProgram?.organizer) { _ in }
+        }
         .navigationDestination(item: $selectedClub) { club in CategoryClubDetailView(type: .club(club), backdropEvent: backdropEvent, open: open) }
         .navigationDestination(item: $selectedBranch) { branch in CategoryClubDetailView(type: .branch(branch), open: open) }
         .navigationDestination(isPresented: $showingCalendar) {
@@ -346,7 +396,7 @@ public struct CategoryClubDetailView: View {
     @ViewBuilder private func heroBranchTag(_ parent: CampusBranch) -> some View {
         let tag = HStack(spacing: 7) {
             CampusBranchMark(branch: parent, size: 20)
-            Text(parent.title).font(.openSans(size: 13, weight: .semibold, relativeTo: .footnote)).lineLimit(1)
+            Text(parent.title).font(.appFont(size: 13, weight: .semibold, relativeTo: .footnote)).lineLimit(1)
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).opacity(0.8)
         }
         .foregroundStyle(.white)
@@ -382,7 +432,7 @@ public struct CategoryClubDetailView: View {
                 Text([pageCampus ?? store.campus.rawValue, "\(allEvents.count) \(allEvents.count == 1 ? eventNoun : eventNounPlural)"]
                     .joined(separator: " · "))
             }
-            .font(.openSans(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
+            .font(.appFont(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
             profileDetails
         }
     }
@@ -390,7 +440,7 @@ public struct CategoryClubDetailView: View {
     /// Socials, programs, committee and organizers: everything under the bio on the Luma and Mix pages.
     @ViewBuilder private var profileDetails: some View {
         lumaSocialRow
-        if let branch { ResidenceProgramsSection(branch: branch) }
+        if let program = residenceProgram { ResidenceProgramDetailsBlock(program: program) }
         if let members = organizerProfile?.members, !members.isEmpty { CommitteeList(members: members) }
         if isCategory, !clubs.isEmpty, query.isEmpty { categoryOrganizers }
         profileSkeletons(overview: false)
@@ -468,7 +518,7 @@ public struct CategoryClubDetailView: View {
     @ViewBuilder private var lumaEvents: some View {
         VStack(alignment: .leading, spacing: 18) {
             sectionChips
-            if isUnion && unionTab != .events {
+            if branch != nil && unionTab != .events {
                 LazyVStack(alignment: .leading, spacing: 10) { unionDirectory }
             } else if isLoadingEvents {
                 VStack(alignment: .leading, spacing: 12) {
@@ -501,7 +551,7 @@ public struct CategoryClubDetailView: View {
 
     /// The days listed under the chips, in display order; the directory tabs list none.
     private var listedDays: [Date] {
-        isUnion && unionTab != .events ? [] : eventSections.map(\.day)
+        branch != nil && unionTab != .events ? [] : eventSections.map(\.day)
     }
 
     /// Luma's filter chips with counts; the selected chip's fill slides between them.
@@ -516,7 +566,7 @@ public struct CategoryClubDetailView: View {
                             Text("\(count(section))").monospacedDigit()
                                 .foregroundStyle(selected ? HawkstopColors.background.opacity(0.7) : HawkstopColors.textSecondary)
                         }
-                        .font(.openSans(.subheadline, weight: .semibold))
+                        .font(.appFont(.subheadline, weight: .semibold))
                         .foregroundStyle(selected ? HawkstopColors.background : HawkstopColors.textPrimary)
                         .padding(.horizontal, 14).frame(height: 36)
                         .background {
@@ -608,7 +658,7 @@ public struct CategoryClubDetailView: View {
                     .contentTransition(.symbolEffect(.replace))
                 Text(followTitle)
             }
-            .font(.openSans(.subheadline, weight: .semibold))
+            .font(.appFont(.subheadline, weight: .semibold))
         }
         .buttonStyle(ProfileFollowButtonStyle(following: following, tint: followTint))
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: following)
@@ -678,11 +728,15 @@ public struct CategoryClubDetailView: View {
     }
 
     private var searchPrompt: String {
-        guard isUnion else { return "Search events" }
+        guard branch != nil else { return "Search events" }
         switch unionTab {
         case .events: return "Search events"
         case .clubs: return "Search clubs"
         case .associations: return "Search associations"
+        case .organizers: return "Search organizers"
+        case .teams: return "Search teams"
+        case .affinityGroups: return "Search affinity groups"
+        case .councils: return "Search councils"
         }
     }
 
@@ -694,7 +748,7 @@ public struct CategoryClubDetailView: View {
             }
         } else if unionOrganizers.isEmpty {
             AppEmptyState(title: "Nothing Here, Yet",
-                message: query.isEmpty ? "Pull to refresh to load the Students’ Union directory." : "Try a different name or acronym, like UXDSA.",
+                message: query.isEmpty ? "Pull to refresh to load this directory." : "Try a different name or acronym.",
                 icon: .users)
                 .listRowSeparator(.hidden).listRowBackground(Color.clear)
         } else {
@@ -720,10 +774,24 @@ public struct CategoryClubDetailView: View {
         }
     }
 
+    /// Only people with a posting code for this organization, or for one in this branch, can create events here.
+    private var canCreate: Bool {
+        let access = OrganizerAccess.shared
+        if let residenceProgram { return access.canPost(for: residenceProgram.id) }
+        guard let branch, branch.supportsManualCreation else { return false }
+        return !access.programs(in: branch).isEmpty
+    }
+
     private var emptyMessage: String {
         if !query.isEmpty { return "Try a different \(eventNoun), date, or location." }
-        if branch == .residence || branch == .locus {
-            return "No events yet. Use + to create an event on this iPhone, or open the official calendar from the top right."
+        if canCreate, let residenceProgram {
+            return "No events yet. Tap + in the top right to post an event for \(residenceProgram.name)."
+        }
+        if canCreate {
+            return "No events yet. Tap + in the top right to post an event for your organization."
+        }
+        if residenceProgram != nil {
+            return "No events yet. Follow along to hear when they post one."
         }
         if branch != nil {
             return eventPeriod == .past ? "No past \(eventNounPlural) are available for this branch yet." : "No upcoming \(eventNounPlural) are listed for this branch yet."
@@ -753,6 +821,7 @@ struct OrganizerEventRow: View {
     let open: () -> Void
 
     private var timeText: String {
+        if let started = event.startedLabel() { return started }
         if !showsDate {
             if event.isAllDay { return "All day" }
             if event.isTimeTBA { return "Time TBA" }
@@ -783,13 +852,13 @@ struct OrganizerEventRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(event.title)
-                            .font(.openSans(size: 15.5, weight: .semibold, relativeTo: .subheadline)).tracking(-0.29)
+                            .font(.appFont(size: 15.5, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(HawkstopColors.textPrimary)
                             .lineLimit(showsTags ? 1 : 2).multilineTextAlignment(.leading)
                         if let price = event.paidPriceLabel {
                             Spacer(minLength: 4)
                             Text(price)
-                                .font(.openSans(size: 12, weight: .bold, relativeTo: .caption))
+                                .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                                 .lineLimit(1)
                                 .foregroundStyle(HawkstopColors.textSecondary)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -801,15 +870,15 @@ struct OrganizerEventRow: View {
                         Text(timeText).layoutPriority(1)
                         if !event.shortPlace.isEmpty {
                             Text("·")
-                            Image(systemName: "location.fill").font(.system(size: 9))
+                            EventPlaceIcon(event: event, color: HawkstopColors.textSecondary)
                             Text(event.shortPlace)
                         }
                     }
-                    .font(.openSans(size: 12.85, weight: .medium, relativeTo: .caption)).tracking(-0.14)
+                    .font(.appFont(size: 12.85, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(HawkstopColors.textSecondary).lineLimit(1)
                     HStack(spacing: 4) {
                         HostLogos(event: event, size: 16)
-                        Text(event.hostSummary).font(.openSans(size: 13, weight: .medium, relativeTo: .footnote)).lineLimit(1)
+                        Text(event.hostSummary).font(.appFont(size: 13, weight: .medium, relativeTo: .footnote)).lineLimit(1)
                     }
                     .foregroundStyle(HawkstopColors.textSecondary)
                     if showsTags && !event.displayTags.isEmpty {
@@ -818,6 +887,8 @@ struct OrganizerEventRow: View {
                                 DetailTagChip(tag: $0, compact: true).clipped()
                             }
                         }
+                        // Chips that don't fit are parked at the trailing edge, where they'd otherwise draw at their minimum size.
+                        .clipped()
                         .padding(.top, 2)
                         .accessibilityElement().accessibilityLabel("Tags: " + event.displayTags.joined(separator: ", "))
                     }

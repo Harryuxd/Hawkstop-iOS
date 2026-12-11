@@ -62,7 +62,7 @@ struct PointsExplainerSheet: View {
                     .padding(.top, 18)
 
                 Text("\(ways.count) ways")
-                    .font(.openSans(size: 15, weight: .bold, relativeTo: .subheadline))
+                    .font(.appFont(size: 15, weight: .bold, relativeTo: .subheadline))
                     .foregroundStyle(HawkstopColors.laurierGold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 22)
@@ -111,15 +111,15 @@ private struct WayRow: View {
             .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(way.title).font(.openSans(size: 16, weight: .bold, relativeTo: .headline))
-                Text(way.detail).font(.openSans(size: 14, weight: .medium, relativeTo: .subheadline))
+                Text(way.title).font(.appFont(size: 16, weight: .bold, relativeTo: .headline))
+                Text(way.detail).font(.appFont(size: 14, weight: .medium, relativeTo: .subheadline))
                     .foregroundStyle(.white.opacity(0.75))
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 4) {
-                Text(way.amount).font(.openSans(size: 14, weight: .bold, relativeTo: .subheadline)).monospacedDigit()
+                Text(way.amount).font(.appFont(size: 14, weight: .bold, relativeTo: .subheadline)).monospacedDigit()
                 HawkCoin(size: 14, relativeTo: .subheadline)
             }
             .foregroundStyle(HawkstopColors.laurierPurple)

@@ -15,6 +15,9 @@ struct EventShareSheet: View {
     @State private var destination: ShareDestination?
     @State private var copied = false
     @State private var fetchedPoster: UIImage?
+    /// Earned while Messages, the share sheet or WhatsApp covered this screen; shown once it's back in view.
+    @State private var pendingToast: String?
+    @Environment(\.scenePhase) private var scenePhase
     let event: CampusEvent
 
     private var url: URL { EventShareLink(event: event).url }
@@ -55,7 +58,7 @@ struct EventShareSheet: View {
         .presentationDragIndicator(.hidden)
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
-        .sheet(item: $destination) { target in
+        .sheet(item: $destination, onDismiss: showPendingToast) { target in
             switch target {
             case .messages:
                 EventMessageComposer(text: shareText, poster: poster, sent: awardShare)
@@ -66,6 +69,7 @@ struct EventShareSheet: View {
             }
         }
         .appToast()
+        .onChange(of: scenePhase) { _, phase in if phase == .active { showPendingToast() } }
         .sensoryFeedback(.success, trigger: copied) { _, newValue in newValue }
         .task(id: event.remotePosterURL) {
             guard let url = event.remotePosterURL else { return }
@@ -152,7 +156,18 @@ struct EventShareSheet: View {
     private func awardShare() {
         guard event.authoredDetails == nil, event.isUpcoming() else { return }
         if case .claimed(let amount) = StreakStore.shared.awardEventShare(eventID: event.id, title: event.title) {
-            store.showToast("+\(amount) Hawk Points for sharing", symbol: "checkmark.circle.fill")
+            pendingToast = "+\(amount) Hawk Points for sharing"
+            showPendingToast()
+        }
+    }
+
+    /// A toast lasts 2 seconds, so it waits until nothing covers this screen and the app is in front.
+    private func showPendingToast() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let message = pendingToast, destination == nil, UIApplication.shared.applicationState == .active else { return }
+            pendingToast = nil
+            store.showToast(message, symbol: "checkmark.circle.fill")
         }
     }
 

@@ -102,9 +102,11 @@ export function eventPage(url: URL, id: string): Response {
   <link rel="canonical" href="${escapeHTML(canonical)}">
   ${meta.join("\n  ")}
   <style>
+    @font-face { font-family: "Allo"; src: url("/fonts/Allo-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Allo"; src: url("/fonts/Allo-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #330072; color: #fff; font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Open Sans", "Segoe UI", sans-serif; display: flex; justify-content: center; }
+    body { margin: 0; min-height: 100vh; background: #330072; color: #fff; font: 17px/1.45 "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; justify-content: center; }
     main { width: 100%; max-width: 480px; padding: 32px 24px 48px; }
     .brand { color: #F2A900; font-weight: 800; letter-spacing: .02em; margin: 0 0 20px; }
     img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 20px; margin-bottom: 22px; background: rgba(255,255,255,.08); }
@@ -134,7 +136,7 @@ export function eventPage(url: URL, id: string): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300",
-      "content-security-policy": "default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "content-security-policy": "default-src 'none'; img-src https:; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
     },

@@ -30,7 +30,7 @@ struct SavedEventsView: View {
                     Button { withAnimation(.snappy) { showingArchive.toggle() } } label: {
                         HStack {
                             Label("Archive · \(archived.count) past", systemImage: "archivebox")
-                                .font(.openSans(.subheadline, weight: .semibold))
+                                .font(.appFont(.subheadline, weight: .semibold))
                             Spacer()
                             Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
                                 .rotationEffect(.degrees(showingArchive ? 0 : -90))
