@@ -197,6 +197,27 @@ final class EventNotifications {
             try? await center.add(UNNotificationRequest(identifier: "new-\(event.id)", content: content, trigger: nil))
         }
     }
+
+    /// Tells the student when a saved event is cancelled, rescheduled, moved or taken off its calendar, once per change.
+    func announceChanges(_ changes: [SavedEventChange]) async {
+        let told = Set(defaults.stringArray(forKey: Self.changeKeysKey) ?? [])
+        let serverWatches = PushRegistration.shared.watchesSaves
+        let fresh = changes.filter { !told.contains($0.key) && !(serverWatches && $0.isSentByServer) }
+        guard !fresh.isEmpty else { return }
+        defaults.set(Array(told.union(fresh.map(\.key)).sorted().suffix(500)), forKey: Self.changeKeysKey)
+        guard await isAllowed() else { return }
+        for change in fresh {
+            let content = UNMutableNotificationContent()
+            content.title = change.title
+            content.body = change.body
+            content.sound = .default
+            content.threadIdentifier = "saved-changes"
+            content.userInfo = ["eventID": change.event.id]
+            try? await center.add(UNNotificationRequest(identifier: "change-\(change.key)", content: content, trigger: nil))
+        }
+    }
+
+    private static let changeKeysKey = "savedEventChangeKeys"
 }
 
 /// Hands a tapped notification's event to the root view, which opens it once launch has settled.

@@ -79,6 +79,12 @@ public enum FontAwesomeIcon: String, Sendable, CaseIterable {
     case ban = "\u{f05e}"
     case certificate = "\u{f0a3}"
     case chalkboardUser = "\u{f51c}"
+    case bed = "\u{f236}"
+    case city = "\u{f64f}"
+    case laptop = "\u{f109}"
+    case buildingColumns = "\u{f19c}"
+    case check = "\u{f00c}"
+    case hand = "\u{f256}"
 
     public var fontName: String {
         self == .clock ? "FontAwesome6Free-Regular" : "FontAwesome6Free-Solid"
@@ -146,6 +152,12 @@ public enum FontAwesomeIcon: String, Sendable, CaseIterable {
         case .doorClosed: "door.left.hand.closed"
         case .flask: "flask.fill"
         case .commentSms: "message.fill"
+        case .bed: "bed.double.fill"
+        case .city: "building.2.crop.circle.fill"
+        case .laptop: "laptopcomputer"
+        case .buildingColumns: "building.columns.fill"
+        case .check: "checkmark"
+        case .hand: "hand.raised.fill"
         }
     }
 }

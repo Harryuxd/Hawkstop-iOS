@@ -5,6 +5,8 @@ import HawkstopKit
 /// `@AppStorage` keys for onboarding and the student's self-description. Nothing here leaves the device.
 enum StudentProfileKeys {
     static let studentTypes = "studentTypes"
+    static let studentProgram = "studentProgram"
+    static let studentCampus = "studentCampus"
     static let onboardingCompleted = "onboardingCompleted"
     /// Set once on the first launch with onboarding: true for new installs, false for students who were already here.
     static let onboardingEligible = "onboardingEligible"

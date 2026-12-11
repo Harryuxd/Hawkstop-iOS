@@ -120,7 +120,10 @@ private struct SwipeEventCard: View {
                 .frame(minHeight: 150, maxHeight: .infinity)
                 .clipped()
             VStack(alignment: .leading, spacing: 6) {
-                Label(event.category.rawValue, systemImage: event.category.symbol)
+                HStack(spacing: 5) {
+                    FAIcon(event.category.faIcon, size: 11)
+                    Text(event.category.rawValue)
+                }
                     .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
                     .foregroundStyle(HawkstopColors.laurierPurple)
                     .padding(.horizontal, 9).padding(.vertical, 4)

@@ -48,6 +48,16 @@ public struct OrganizerProfile: Identifiable, Hashable, Sendable, Codable {
 extension Organizer {
     /// Societies listed on Rubric or in the Students’ Union club directory.
     public var isStudentsUnion: Bool { id.hasPrefix("rubric-club-") || id.hasPrefix("su-directory-") }
+
+    /// Without a logo of its own, a Laurier office or faculty shows the gold leaf; a student club or association shows the
+    /// Students' Union mark. Faculty-run pages listed on Rubric count as Laurier unless they're a student society.
+    public var usesLaurierLeaf: Bool {
+        guard isStudentsUnion else { return true }
+        let text = StudentProfileText.normalized([name])
+        let office = [" faculty ", " department ", " office ", " centre ", " center ", " wilfrid laurier university "].contains { text.contains($0) }
+        let students = [" student ", " students ", " society ", " association ", " club ", " council ", " union "].contains { text.contains($0) }
+        return office && !students
+    }
 }
 
 public struct RubricOrganizerPage: Sendable, Codable {

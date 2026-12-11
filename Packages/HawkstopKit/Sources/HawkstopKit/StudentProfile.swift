@@ -7,8 +7,8 @@ public enum StudentType: String, CaseIterable, Identifiable, Sendable, Hashable 
 
     public var title: String {
         switch self {
-        case .firstYear: "First year"
-        case .upperYear: "Upper year"
+        case .firstYear: "First-year undergrad"
+        case .upperYear: "Upper-year undergrad"
         case .graduate: "Graduate student"
         case .mature: "Mature student"
         case .international: "International student"
@@ -22,7 +22,7 @@ public enum StudentType: String, CaseIterable, Identifiable, Sendable, Hashable 
     public var detail: String {
         switch self {
         case .firstYear: "New to Laurier and finding your people"
-        case .upperYear: "Back again and looking for what’s next"
+        case .upperYear: "Second year or beyond"
         case .graduate: "Master’s or PhD, research and grad community"
         case .mature: "Returning to school or balancing life outside class"
         case .international: "New to Canada or studying far from home"
@@ -33,17 +33,17 @@ public enum StudentType: String, CaseIterable, Identifiable, Sendable, Hashable 
         }
     }
 
-    public var symbol: String {
+    public var faIcon: FontAwesomeIcon {
         switch self {
-        case .firstYear: "sparkles"
-        case .upperYear: "arrow.up.right"
-        case .graduate: "graduationcap.fill"
-        case .mature: "cup.and.saucer.fill"
-        case .international: "globe.americas.fill"
-        case .transfer: "arrow.left.arrow.right"
-        case .residence: "bed.double.fill"
-        case .commuter: "bus.fill"
-        case .locus: "person.3.fill"
+        case .firstYear: .seedling
+        case .upperYear: .star
+        case .graduate: .graduationCap
+        case .mature: .book
+        case .international: .compass
+        case .transfer: .map
+        case .residence: .bed
+        case .commuter: .house
+        case .locus: .users
         }
     }
 
@@ -90,6 +90,14 @@ public enum StudentType: String, CaseIterable, Identifiable, Sendable, Hashable 
         return organizerKeywords.contains { text.contains(" \($0) ") }
     }
 
+    /// LOCUS isn't asked: it follows from being a first year who lives off campus.
+    public static func withImplied(_ types: Set<StudentType>) -> Set<StudentType> {
+        var result = types
+        result.remove(.locus)
+        if types.contains(.firstYear) && types.contains(.commuter) { result.insert(.locus) }
+        return result
+    }
+
     /// Stored as a comma-separated list so it fits in `@AppStorage`.
     public static func decode(_ stored: String) -> Set<StudentType> {
         Set(stored.split(separator: ",").compactMap { StudentType(rawValue: String($0)) })
@@ -100,14 +108,14 @@ public enum StudentType: String, CaseIterable, Identifiable, Sendable, Hashable 
     }
 }
 
-/// The onboarding "about you" screens, one per question, built from every `StudentType` exactly once.
+/// The onboarding "about you" screens, one per question. Every `StudentType` appears once except LOCUS, which is implied.
 public enum StudentTypeQuestion: String, CaseIterable, Identifiable, Sendable, Hashable {
     case studies, living, background
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .studies: "Where are you in your studies?"
+        case .studies: "Undergrad or grad?"
         case .living: "Where do you live?"
         case .background: "Anything else about you?"
         }
@@ -115,7 +123,8 @@ public enum StudentTypeQuestion: String, CaseIterable, Identifiable, Sendable, H
 
     public var subtitle: String {
         switch self {
-        case .studies, .living: "Pick one."
+        case .studies: "So the next step only lists programs at your level."
+        case .living: "Pick one."
         case .background: "Pick any that fit, or skip."
         }
     }
@@ -124,7 +133,7 @@ public enum StudentTypeQuestion: String, CaseIterable, Identifiable, Sendable, H
         switch self {
         case .studies: [.firstYear, .upperYear, .graduate]
         case .living: [.residence, .commuter]
-        case .background: [.mature, .international, .transfer, .locus]
+        case .background: [.mature, .international, .transfer]
         }
     }
 
@@ -158,7 +167,7 @@ public enum StudentProfileSentence {
     }
 
     /// `place` is the campus phrase that follows the student ("on the Waterloo campus"), or nil to leave it out.
-    public static func pieces(types: Set<StudentType>, place: String?, interests: Set<EventCategory>) -> [Piece] {
+    public static func pieces(types: Set<StudentType>, program: StudentProgram? = nil, place: String?, interests: Set<EventCategory>) -> [Piece] {
         var pieces: [Piece] = []
         func plain(_ text: String) { pieces.append(Piece(text: text, isHighlighted: false)) }
         func bold(_ text: String) { pieces.append(Piece(text: text, isHighlighted: true)) }
@@ -166,6 +175,7 @@ public enum StudentProfileSentence {
         let student = studentNoun(types)
         plain("You’re \(article(for: student)) ")
         bold(student)
+        if let program { plain(" studying "); bold(program.title) }
         if types.contains(.locus) { plain(" in "); bold("LOCUS or FYLP") }
         if types.contains(.residence) { plain(" "); bold("living in residence") }
         if types.contains(.commuter) { plain(" "); bold("commuting to campus") }
@@ -183,8 +193,8 @@ public enum StudentProfileSentence {
         return pieces
     }
 
-    public static func text(types: Set<StudentType>, place: String?, interests: Set<EventCategory>) -> String {
-        pieces(types: types, place: place, interests: interests).map(\.text).joined()
+    public static func text(types: Set<StudentType>, program: StudentProgram? = nil, place: String?, interests: Set<EventCategory>) -> String {
+        pieces(types: types, program: program, place: place, interests: interests).map(\.text).joined()
     }
 
     static func studentNoun(_ types: Set<StudentType>) -> String {
@@ -229,26 +239,27 @@ public struct InterestGroup: Identifiable, Sendable {
     ]
 }
 
-/// Home's "Picked for you": upcoming events ranked by followed hosts, interests and student-type keywords.
+/// Home's "Picked for you": upcoming events ranked by followed hosts, interests, program and student-type keywords.
 public enum PickedForYou {
     public static let minimumShown = 3
 
-    public static func score(_ event: CampusEvent, interests: Set<EventCategory>, types: Set<StudentType>, followed: Bool) -> Int {
+    public static func score(_ event: CampusEvent, interests: Set<EventCategory>, types: Set<StudentType>, program: StudentProgram? = nil, followed: Bool) -> Int {
         var score = followed ? 3 : 0
         score += 2 * event.categories.filter(interests.contains).count
-        if !types.isEmpty {
+        if !types.isEmpty || program != nil {
             let text = StudentProfileText.normalized(event)
             score += 3 * types.filter { $0.matches(normalizedText: text) }.count
+            if let program, program.matches(normalizedText: text) { score += 4 }
         }
         return score
     }
 
     /// Highest score first, then soonest. Empty when fewer than `minimumShown` events match anything.
     public static func rank(_ events: [CampusEvent], interests: Set<EventCategory>, types: Set<StudentType>,
-                            isFollowed: (CampusEvent) -> Bool, limit: Int = 12) -> [CampusEvent] {
-        guard !interests.isEmpty || !types.isEmpty else { return [] }
+                            program: StudentProgram? = nil, isFollowed: (CampusEvent) -> Bool, limit: Int = 12) -> [CampusEvent] {
+        guard !interests.isEmpty || !types.isEmpty || program != nil else { return [] }
         let scored = events.compactMap { event -> (CampusEvent, Int)? in
-            let value = score(event, interests: interests, types: types, followed: isFollowed(event))
+            let value = score(event, interests: interests, types: types, program: program, followed: isFollowed(event))
             return value > 0 ? (event, value) : nil
         }
         guard scored.count >= minimumShown else { return [] }

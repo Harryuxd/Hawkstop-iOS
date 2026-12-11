@@ -71,7 +71,7 @@ private struct DatedEventSection: View {
 struct ClubStrip: View {
     @Environment(EventStore.self) private var store
     let open: (CampusEvent) -> Void
-    private var clubs: [OrganizerProfile] { store.organizerDirectory }
+    private var clubs: [OrganizerProfile] { store.allOrganizerDirectory }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Campus Organizers").sectionTitleFont()
@@ -82,7 +82,7 @@ struct ClubStrip: View {
                             CategoryClubDetailView(type: .club(profile.organizer), open: open)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
-                                OrganizerMark(profile: profile, event: store.index.organizers.first { $0.organizer.id == profile.organizer.id })
+                                OrganizerMark(profile: profile, event: store.allIndex.organizers.first { $0.organizer.id == profile.organizer.id })
                                 Text(profile.organizer.name).font(.brand(.caption, weight: .medium)).lineLimit(2)
                                     .multilineTextAlignment(.leading).frame(width: 92, alignment: .leading)
                             }

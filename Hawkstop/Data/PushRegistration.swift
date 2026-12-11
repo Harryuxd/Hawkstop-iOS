@@ -9,6 +9,7 @@ final class PushRegistration {
     private static let endpoint = URL(string: "https://api.wluhawkstop.ca/v1/devices")!
     static let appKey = "090d9da7fbf8a6fb4b6b8dde4869bae32931a58535b99dfb"
     private static let syncedKey = "pushSyncedFollows"
+    private static let watchesSavesKey = "pushWatchesSaves"
 
     static func authorize(_ request: inout URLRequest) {
         request.setValue(appKey, forHTTPHeaderField: "X-Hawkstop-App")
@@ -20,6 +21,8 @@ final class PushRegistration {
 
     /// True once the notifier has this device's follows, so the app stops posting its own new-event alerts.
     var isActive: Bool { UserDefaults.standard.string(forKey: Self.syncedKey) != nil }
+    /// True once the notifier checks this phone's saved events, so the app leaves those alerts to it.
+    var watchesSaves: Bool { isActive && UserDefaults.standard.bool(forKey: Self.watchesSavesKey) }
 
     func registerIfAllowed() async {
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -42,7 +45,8 @@ final class PushRegistration {
     private func sync() {
         guard let token else { return }
         let follows = follows.sorted()
-        let signature = token + "|" + follows.joined(separator: ",")
+        let saveID = EventSaveCounts.deviceID()
+        let signature = token + "|" + saveID + "|" + follows.joined(separator: ",")
         guard UserDefaults.standard.string(forKey: Self.syncedKey) != signature else { return }
         syncTask?.cancel()
         syncTask = Task {
@@ -58,13 +62,17 @@ final class PushRegistration {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue(Self.appKey, forHTTPHeaderField: "X-Hawkstop-App")
-            request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "environment": environment, "follows": follows])
-            guard let (_, response) = try? await URLSession.shared.data(for: request),
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "environment": environment, "follows": follows, "saveID": saveID])
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            let watches = (try? JSONDecoder().decode(DeviceResponse.self, from: data))?.watchesSaves ?? false
+            UserDefaults.standard.set(watches, forKey: Self.watchesSavesKey)
             UserDefaults.standard.set(signature, forKey: Self.syncedKey)
         }
     }
 }
+
+private struct DeviceResponse: Decodable { let watchesSaves: Bool? }
 
 final class HawkstopAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

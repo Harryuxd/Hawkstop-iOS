@@ -11,15 +11,15 @@ struct EventSearchContent: View {
         let terms = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !terms.isEmpty, selectedCategory == nil else { return [] }
         var titles: [String: [String]] = [:]
-        for event in store.events { for host in event.hosts { titles[host.id, default: []].append(event.title) } }
-        return store.organizerDirectory.filter { profile in
+        for event in store.allEvents { for host in event.hosts { titles[host.id, default: []].append(event.title) } }
+        return store.allOrganizerDirectory.filter { profile in
             EventBrowsing.organizerMatches(profile, query: terms, related: titles[profile.organizer.id] ?? [])
         }
     }
 
     var body: some View {
         let organizers = self.organizers
-        let outcome = SearchOutcome(events: store.index.upcoming, text: query, category: selectedCategory, allowsRelated: organizers.isEmpty)
+        let outcome = SearchOutcome(events: store.allIndex.upcoming, text: query, category: selectedCategory, allowsRelated: organizers.isEmpty)
         let events = outcome.shown
         List {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -44,7 +44,7 @@ struct EventSearchContent: View {
                                 .onAppear(perform: resignSearch)
                         } label: {
                             HStack(spacing: 12) {
-                                OrganizerMark(profile: profile, event: store.index.organizers.first { $0.organizer.id == profile.organizer.id }, size: 44)
+                                OrganizerMark(profile: profile, event: store.allIndex.organizers.first { $0.organizer.id == profile.organizer.id }, size: 44)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(profile.organizer.name).font(.brand(.subheadline, weight: .semibold))
                                     if !profile.organizer.campus.isEmpty {

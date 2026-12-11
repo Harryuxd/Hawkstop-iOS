@@ -40,6 +40,8 @@ public struct CategoryClubDetailView: View {
     @State private var lumaSearching = false
     @State private var choseEventPeriod = false
     @State private var selectedBranch: CampusBranch?
+    /// Branch and category pages browse every campus; the student narrows them from the campus menu.
+    @State private var campusFilter = HomeCampus.all
     @Namespace private var periodSelection
 
     public init(type: EntityDetailType, backdropEvent: CampusEvent? = nil, open: @escaping (CampusEvent) -> Void) {
@@ -61,7 +63,7 @@ public struct CategoryClubDetailView: View {
     }
     private var organizerProfile: OrganizerProfile? {
         organizerPage?.profile
-            ?? club.flatMap { club in store.organizerDirectory.first { $0.organizer.id == club.id } }
+            ?? club.flatMap { club in store.allOrganizerDirectory.first { $0.organizer.id == club.id } }
             ?? residenceProgram?.organizerProfile
     }
     private var residenceProgram: ResidenceProgram? {
@@ -79,9 +81,8 @@ public struct CategoryClubDetailView: View {
     @State private var logoEvents: [String: CampusEvent] = [:]
     private func rebuildEvents() {
         var merged = Dictionary((organizerPage?.events ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-        // A team or club page lists everything it hosts, whatever campus is selected; browsing pages follow the campus.
-        let source: [CampusEvent]
-        if case .club = type { source = store.allEvents } else { source = store.events }
+        // A team or club page lists everything it hosts; branch and category pages follow the campus menu.
+        let source = filtersByCampus && campusFilter != .all ? store.allEvents.filter { campusFilter.includes($0) } : store.allEvents
         for event in source {
             let matches: Bool
             switch type {
@@ -95,7 +96,7 @@ public struct CategoryClubDetailView: View {
         allEvents = merged.values.sorted { $0.startDate < $1.startDate }
         rebuildPeriods()
         if branch != nil {
-            logoEvents = Dictionary(store.events.map { ($0.organizer.id, $0) }, uniquingKeysWith: { first, _ in first })
+            logoEvents = Dictionary(store.allEvents.map { ($0.organizer.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
     }
     /// Both periods, searched and grouped once per change of events or query, so flipping Upcoming / Past is a lookup.
@@ -140,29 +141,38 @@ public struct CategoryClubDetailView: View {
         case .events:
             return []
         case .clubs, .associations:
-            base = store.organizerDirectory.filter { $0.isStudentsUnion && $0.isAssociation == (tab == .associations) }
+            base = campusDirectory.filter { $0.isStudentsUnion && $0.isAssociation == (tab == .associations) }
         case .organizers:
             var hostIDs = Set<String>()
-            for event in store.events where event.calendarBranch == .laurier {
+            for event in store.allEvents where event.calendarBranch == .laurier && campusFilter.includes(event) {
                 for host in event.hosts { hostIDs.insert(host.id) }
             }
-            base = store.organizerDirectory.filter { hostIDs.contains($0.organizer.id) && !$0.isStudentsUnion }
+            base = campusDirectory.filter { hostIDs.contains($0.organizer.id) && !$0.isStudentsUnion }
         case .teams:
-            base = store.organizerDirectory.filter {
+            base = campusDirectory.filter {
                 $0.organizer.department == "Athletics & Recreation"
                     || $0.organizer.id.hasPrefix("laurier-athletics-")
                     || $0.organizer.id.hasPrefix("laurier-brantford-athletics-")
             }
         case .affinityGroups:
             base = ResidenceProgramsDirectory.programs(for: .residence).filter { $0.kind == .affinityGroup }.map(\.organizerProfile)
-                .filter { store.campus.includes($0.organizer) }
+                .filter { campusFilter.includes($0.organizer) }
         case .councils:
             guard let branch else { return [] }
             base = ResidenceProgramsDirectory.programs(for: branch).filter { $0.kind != .affinityGroup }.map(\.organizerProfile)
-                .filter { store.campus.includes($0.organizer) }
+                .filter { campusFilter.includes($0.organizer) }
         }
         guard !query.isEmpty else { return base }
         return base.filter { EventBrowsing.organizerMatches($0, query: query) }
+    }
+    private var filtersByCampus: Bool {
+        switch type {
+        case .branch, .category: true
+        case .club, .campus: false
+        }
+    }
+    private var campusDirectory: [OrganizerProfile] {
+        campusFilter == .all ? store.allOrganizerDirectory : store.allOrganizerDirectory.filter { campusFilter.includes($0.organizer) }
     }
     private var clubs: [CampusEvent] {
         var seen = Set<String>()
@@ -288,8 +298,8 @@ public struct CategoryClubDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .sensoryFeedback(.selection, trigger: following)
         // An off-season team opens on its results rather than an empty Upcoming list, until the user picks a tab.
-        .onChange(of: store.events, initial: true) { rebuildEvents() }
-        .onChange(of: store.allEvents) { rebuildEvents() }
+        .onChange(of: store.allEvents, initial: true) { rebuildEvents() }
+        .onChange(of: campusFilter) { rebuildEvents() }
         .onChange(of: organizerPage?.events) { rebuildEvents() }
         .onChange(of: query) { rebuildPeriods() }
         .onChange(of: periodCount(.upcoming) == 0 && periodCount(.past) > 0, initial: true) { _, onlyPast in
@@ -429,12 +439,36 @@ public struct CategoryClubDetailView: View {
             }
             HStack(spacing: 6) {
                 FAOutlinePin(size: 14, color: HawkstopColors.textSecondary)
-                Text([pageCampus ?? store.campus.rawValue, "\(allEvents.count) \(allEvents.count == 1 ? eventNoun : eventNounPlural)"]
-                    .joined(separator: " · "))
+                if filtersByCampus {
+                    campusMenu
+                    Text("· \(allEvents.count) \(allEvents.count == 1 ? eventNoun : eventNounPlural)")
+                } else {
+                    Text([pageCampus ?? "All campuses", "\(allEvents.count) \(allEvents.count == 1 ? eventNoun : eventNounPlural)"]
+                        .joined(separator: " · "))
+                }
             }
             .font(.appFont(.subheadline)).foregroundStyle(HawkstopColors.textSecondary)
             profileDetails
         }
+    }
+
+    private var campusMenu: some View {
+        Menu {
+            Picker("Campus", selection: $campusFilter) {
+                ForEach(HomeCampus.allCases) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(campusFilter.rawValue)
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+            }
+            .foregroundStyle(HawkstopColors.textPrimary)
+            .padding(.horizontal, 10).frame(minHeight: 30)
+            .background(Capsule().stroke(HawkstopColors.divider, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel("Campus, \(campusFilter.rawValue)")
+        .accessibilityHint("Shows events from one campus")
     }
 
     /// Socials, programs, committee and organizers: everything under the bio on the Luma and Mix pages.
@@ -491,9 +525,17 @@ public struct CategoryClubDetailView: View {
             default: OrganizerMark(profile: organizerProfile, event: allEvents.first, size: size)
             }
         }
-        .overlay(Circle().stroke(HawkstopColors.background, lineWidth: 3))
+        .overlay {
+            // The varsity shield is a badge, not a round logo, so it goes without the ring.
+            if !isAthleticsShield { Circle().stroke(HawkstopColors.background, lineWidth: 3) }
+        }
         .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
         .accessibilityHidden(true)
+    }
+
+    private var isAthleticsShield: Bool {
+        guard case .club = type else { return false }
+        return allEvents.first?.usesAthleticsShield == true
     }
 
     @ViewBuilder private var lumaSocialRow: some View {
@@ -792,6 +834,9 @@ public struct CategoryClubDetailView: View {
         }
         if residenceProgram != nil {
             return "No events yet. Follow along to hear when they post one."
+        }
+        if branch != nil, campusFilter != .all {
+            return eventPeriod == .past ? "No past \(eventNounPlural) at \(campusFilter.rawValue) yet. Try All campuses." : "No upcoming \(eventNounPlural) at \(campusFilter.rawValue) right now. Try All campuses."
         }
         if branch != nil {
             return eventPeriod == .past ? "No past \(eventNounPlural) are available for this branch yet." : "No upcoming \(eventNounPlural) are listed for this branch yet."

@@ -17,6 +17,8 @@ final class EventStore {
         }
     }
     private(set) var index = EventIndex()
+    /// Every campus's events; Discover browses all of Laurier whatever the home campus is.
+    private(set) var allIndex = EventIndex()
     private(set) var isRefreshing = false
     private(set) var isLoadingSeason = false
     private(set) var refreshError: String?
@@ -60,6 +62,8 @@ final class EventStore {
     /// The directory includes organizers with no upcoming events. Profiles and event-derived fallbacks share stable IDs.
     /// Stored rather than computed: it walks every event host and sorts, and profile pages read it many times per frame.
     private(set) var organizerDirectory: [OrganizerProfile] = []
+    /// The directory across every campus, for Discover and its branch pages.
+    private(set) var allOrganizerDirectory: [OrganizerProfile] = []
 
     private func rebuildDirectory() {
         var profiles = Dictionary(directoryProfiles.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
@@ -67,14 +71,20 @@ final class EventStore {
             profiles[program.id] = program.organizerProfile
         }
         for page in organizerProfiles.values { profiles[page.profile.id] = page.profile }
-        for event in events {
-            for host in event.hosts where profiles[host.id] == nil {
-                let source = RubricOrganizersFeed.societyID(host.id).flatMap { URL(string: "https://campus.hellorubric.com/?s=\($0)") }
-                    ?? event.source?.url ?? event.ticketURL ?? RubricOrganizersFeed.officialDirectoryURL
-                profiles[host.id] = OrganizerProfile(organizer: host.organizer, logoURL: host.logoURL, sourceURL: source)
+        func addingHosts(of events: [CampusEvent], to profiles: [String: OrganizerProfile]) -> [OrganizerProfile] {
+            var profiles = profiles
+            for event in events {
+                for host in event.hosts where profiles[host.id] == nil {
+                    let source = RubricOrganizersFeed.societyID(host.id).flatMap { URL(string: "https://campus.hellorubric.com/?s=\($0)") }
+                        ?? event.source?.url ?? event.ticketURL ?? RubricOrganizersFeed.officialDirectoryURL
+                    profiles[host.id] = OrganizerProfile(organizer: host.organizer, logoURL: host.logoURL, sourceURL: source)
+                }
             }
+            return profiles.values.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
         }
-        organizerDirectory = profiles.values.filter { campus.includes($0.organizer) }.sorted { $0.organizer.name.localizedStandardCompare($1.organizer.name) == .orderedAscending }
+        allOrganizerDirectory = addingHosts(of: allEvents, to: profiles)
+        organizerDirectory = campus == .all ? allOrganizerDirectory
+            : addingHosts(of: events, to: profiles).filter { campus.includes($0.organizer) }
     }
     private(set) var savedIDs: Set<String>
     /// Last-known copy of each saved event, so past saves stay in the archive after they leave the live feed.
@@ -244,6 +254,7 @@ final class EventStore {
         let calendar = Self.torontoCalendar
         let staleMonths = staleMonths(months, force: force)
         var errors = Set<String>()
+        var refreshed = Set<CampusBranch>()
         let loadPosts = postsAreStale(force: force)
         await withTaskGroup(of: SourceResult.self) { group in
             if loadPosts {
@@ -269,6 +280,7 @@ final class EventStore {
                     remoteEvents.removeAll { $0.calendarBranch == .laurier }
                     remoteEvents += incoming.map(withPage)
                     generalRefreshedAt = .now
+                    refreshed.insert(.laurier)
                 case .union(let incoming):
                     // Keep earlier detail (hosts, write-up, end time) until the background pass refreshes it.
                     let previous = Dictionary(remoteEvents.filter { $0.calendarBranch == .studentsUnion && Self.hasDetail($0) }.map { ($0.id, $0) },
@@ -277,6 +289,7 @@ final class EventStore {
                     for event in incoming where Self.hasDetail(event) { detailedAt[event.id] = .now }
                     remoteEvents += incoming.map { Self.hasDetail($0) ? restoreKnownTags($0) : previous[$0.id] ?? restoreKnownTags($0) }
                     unionRefreshedAt = .now
+                    refreshed.insert(.studentsUnion)
                     defaults.set(true, forKey: "hasLiveUnionFeed")
                 case .athletics(let month, let key, let site, let incoming):
                     remoteEvents.removeAll { $0.calendarBranch == .athletics && $0.id.hasPrefix(site.idPrefix) && calendar.isDate($0.startDate, equalTo: month, toGranularity: .month) }
@@ -308,15 +321,17 @@ final class EventStore {
         if general { Task { await loadLaurierPages() } }
         if union { Task { await loadUnionDetails() } }
         if general || union {
+            let changes = SavedEventChange.detect(previous: savedSnapshots.filter { savedIDs.contains($0.key) }, live: allEvents, refreshed: refreshed)
             snapshotSaved()
             let events = allEvents, saved = savedEvents, followed = followedEvents
-            let isFollowed = isFollowedEvent, pushActive = PushRegistration.shared.isActive
+            let isFollowed = isFollowedEvent, isProgram = isProgramEvent, pushActive = PushRegistration.shared.isActive
             Task {
                 // Once the notifier has this device it pushes new Rubric club events; local alerts cover everything else
-                // (teams, Laurier and Students' Union listings) so nothing is announced twice.
-                await notifications.announceNewEvents(in: events, isFollowed: isFollowed,
-                    skip: { pushActive && $0.id.hasPrefix("rubric-") })
+                // (teams, Laurier, Students' Union and program-matched listings) so nothing is announced twice.
+                await notifications.announceNewEvents(in: events, isFollowed: { isFollowed($0) || isProgram($0) },
+                    skip: { pushActive && $0.id.hasPrefix("rubric-") && isFollowed($0) })
                 await notifications.scheduleReminders(for: saved, followed: followed)
+                await notifications.announceChanges(changes)
             }
         }
         return errors
@@ -645,6 +660,7 @@ final class EventStore {
     private func applyCampus() {
         events = campus == .all ? allEvents : allEvents.filter { campus.includes($0) }
         index = EventIndex(events)
+        allIndex = campus == .all ? index : EventIndex(allEvents)
         fixtures = allEvents.filter { $0.athletics != nil }
         rebuildDirectory()
     }
@@ -762,10 +778,20 @@ final class EventStore {
             || CampusBranch.allCases.contains { isFollowing($0) && event.isListed(in: $0) }
     }
 
-    /// Upcoming events from everything the student follows, across campuses.
+    var studentProgram: StudentProgram? {
+        StudentProgram.find(defaults.string(forKey: StudentProfileKeys.studentProgram) ?? "")
+    }
+
+    /// Related to the student's Laurier program on their chosen campus.
+    func isProgramEvent(_ event: CampusEvent) -> Bool {
+        guard let program = studentProgram else { return false }
+        return campus.includes(event) && program.matches(event)
+    }
+
+    /// Upcoming events from everything the student follows or that relate to their program.
     var followedEvents: [CampusEvent] {
         let now = Date.now
-        return allEvents.filter { $0.isUpcoming(at: now) && isFollowedEvent($0) }
+        return allEvents.filter { $0.isUpcoming(at: now) && (isFollowedEvent($0) || isProgramEvent($0)) }
     }
 
     func toggleFollow(_ organizer: Organizer) {

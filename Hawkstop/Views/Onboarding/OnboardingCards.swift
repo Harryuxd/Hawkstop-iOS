@@ -1,10 +1,11 @@
 import SwiftUI
+import HawkstopKit
 
 /// A big tappable answer card with a one-line description, Brilliant style.
 struct OnboardingChoiceCard: View {
     let title: String
     let detail: String
-    var symbol: String? = nil
+    var icon: FontAwesomeIcon? = nil
     let isSelected: Bool
     let action: () -> Void
 
@@ -13,10 +14,8 @@ struct OnboardingChoiceCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                if let symbol {
-                    Image(systemName: symbol)
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(isSelected ? HawkstopColors.laurierPurple : HawkstopColors.laurierGold)
+                if let icon {
+                    FAIcon(icon, size: 18, color: isSelected ? HawkstopColors.laurierPurple : HawkstopColors.laurierGold)
                         .frame(width: 44, height: 44)
                         .background(isSelected ? HawkstopColors.laurierGold : .white.opacity(0.1), in: Circle())
                 }
@@ -49,18 +48,21 @@ struct OnboardingChoiceCard: View {
     }
 }
 
-/// A rounded chip for interests and suggested groups.
+/// A rounded chip for interests.
 struct OnboardingChip: View {
     let title: String
-    var symbol: String? = nil
+    var icon: FontAwesomeIcon? = nil
     let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                Image(systemName: isSelected ? "checkmark" : (symbol ?? "plus"))
-                    .font(.system(size: 13, weight: .bold))
+                if isSelected || icon != nil {
+                    FAIcon(isSelected ? .check : icon!, size: 13)
+                } else {
+                    Text("+").font(.appFont(size: 15, weight: .bold, relativeTo: .subheadline))
+                }
                 Text(title).font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline)).lineLimit(1)
             }
             .foregroundStyle(isSelected ? HawkstopColors.laurierPurple : .white)
@@ -72,6 +74,66 @@ struct OnboardingChip: View {
         .buttonStyle(OnboardingPressStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// An organizer to follow: its logo, then its name. Selected organizers turn gold with a check on the logo.
+struct OnboardingOrganizerChip: View {
+    let profile: OrganizerProfile
+    let event: CampusEvent?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                OrganizerMark(profile: profile, event: event, size: 30)
+                    .overlay(alignment: .bottomTrailing) {
+                        if isSelected {
+                            FAIcon(.check, size: 8, color: .white)
+                                .frame(width: 15, height: 15)
+                                .background(HawkstopColors.laurierPurple, in: Circle())
+                                .overlay { Circle().strokeBorder(HawkstopColors.laurierGold, lineWidth: 1.5) }
+                                .offset(x: 3, y: 3)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                Text(profile.organizer.name)
+                    .font(.appFont(size: 15, weight: .semibold, relativeTo: .subheadline))
+                    .lineLimit(1)
+                    .frame(maxWidth: 220, alignment: .leading)
+                    .fixedSize()
+            }
+            .foregroundStyle(isSelected ? HawkstopColors.laurierPurple : .white)
+            .padding(.leading, 5).padding(.trailing, 14).padding(.vertical, 5)
+            .background(isSelected ? HawkstopColors.laurierGold : .white.opacity(0.08), in: Capsule())
+            .overlay { Capsule().strokeBorder(isSelected ? .clear : .white.opacity(0.18), lineWidth: 1) }
+            .animation(.easeOut(duration: 0.15), value: isSelected)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(OnboardingPressStyle())
+        .accessibilityLabel(profile.organizer.name)
+        .accessibilityHint(isSelected ? "Following" : "Double-tap to follow")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Chips dealt across up to four rows that scroll sideways together, so a long list stays a few rows tall.
+struct OnboardingChipCloud<Item: Identifiable, Chip: View>: View {
+    let items: [Item]
+    @ViewBuilder let chip: (Item) -> Chip
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(OrganizerSuggestions.rows(items).enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: 8) { ForEach(row) { chip($0) } }
+                }
+            }
+            .padding(.horizontal, 24)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
     }
 }
 

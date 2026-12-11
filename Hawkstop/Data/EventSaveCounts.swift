@@ -25,10 +25,13 @@ final class EventSaveCounts {
     func count(for eventID: String) -> Int { counts[eventID] ?? 0 }
     func isTrending(_ eventID: String) -> Bool { count(for: eventID) >= Self.trendingThreshold }
 
-    private var deviceID: String {
-        if let stored = defaults.string(forKey: Self.deviceKey) { return stored }
+    private var deviceID: String { Self.deviceID(defaults) }
+
+    /// The random ID this install records saves under; push registration sends it so saved-event changes reach this phone.
+    static func deviceID(_ defaults: UserDefaults = .standard) -> String {
+        if let stored = defaults.string(forKey: deviceKey) { return stored }
         let made = UUID().uuidString.lowercased()
-        defaults.set(made, forKey: Self.deviceKey)
+        defaults.set(made, forKey: deviceKey)
         return made
     }
 

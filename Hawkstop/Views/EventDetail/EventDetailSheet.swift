@@ -372,8 +372,10 @@ struct EventDetailSheet: View {
                             RemoteTeamLogo(url: host.logoURL, fallback: event.calendarBranch.asset)
                         } else if event.source != nil || ResidenceProgramsDirectory.program(id: host.id) != nil {
                             EventOrganizerLogo(event: event)
+                        } else if let logo = host.logoURL {
+                            RemoteTeamLogo(url: logo, fallback: event.calendarBranch.asset)
                         } else {
-                            Text(host.organizer.abbreviation).font(.appFont(.caption, weight: .bold))
+                            OrganizerFallbackLogo(organizer: host.organizer)
                         }
                     }.frame(width: 26, height: 26)
                         .organizerLogoCrop(for: event.isCollaboration || event.source == nil ? nil : event)

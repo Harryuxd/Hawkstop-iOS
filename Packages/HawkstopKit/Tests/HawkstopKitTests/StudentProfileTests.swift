@@ -37,9 +37,11 @@ private func event(_ title: String, description: String = "", category: EventCat
 }
 
 @Test func studentTypeQuestionsCoverEveryTypeOnce() {
-    let listed = StudentTypeQuestion.allCases.flatMap(\.types)
+    let listed = StudentTypeQuestion.allCases.flatMap(\.types) + [.locus]
     #expect(listed.count == StudentType.allCases.count)
     #expect(Set(listed) == Set(StudentType.allCases))
+    #expect(StudentType.withImplied([.firstYear, .commuter]) == [.firstYear, .commuter, .locus])
+    #expect(StudentType.withImplied([.upperYear, .commuter, .locus]) == [.upperYear, .commuter])
 }
 
 @Test func pickOneQuestionsReplaceTheirOwnAnswerOnly() {
@@ -100,4 +102,82 @@ private func event(_ title: String, description: String = "", category: EventCat
     ]
     let deck = PickedForYou.swipeDeck(events, limit: 4)
     #expect(deck.map(\.title) == ["Resume clinic", "Trivia", "Yoga", "Karaoke"])
+}
+
+@Test func programsSuggestOrganizersAndMatchRelatedEvents() {
+    let cs = StudentProgram.find("computer-science")!
+    let bba = StudentProgram.find("business-administration")!
+    let ux = StudentProgram.find("user-experience-design")!
+    #expect(StudentProgram.filter(query: "cs").first == cs)
+    #expect(StudentProgram.filter(query: "BBA").first == bba)
+    #expect(StudentProgram.filter(campus: "Brantford", isGraduate: false).contains(ux))
+
+    let directory = RubricOrganizersFeed.officialDirectory()
+    let csOrgs = cs.suggestedOrganizers(in: directory).map(\.organizer.name)
+    #expect(csOrgs.first == "Laurier Computing Society (LCS)")
+    #expect(csOrgs.contains("Laurier Women in Computer Science (LWiCS)"))
+    #expect(bba.suggestedOrganizers(in: directory).first?.organizer.name == "Lazaridis Students' Society (LazSoc)")
+    #expect(ux.suggestedOrganizers(in: directory).first?.organizer.name == "User Experience Design Students Association")
+
+    #expect(cs.matches(event("Careers in Computer Science Panel", host: "Career Centre")))
+    #expect(cs.matches(event("Leetcode", host: "Laurier Computing Society (LCS)")))
+    #expect(!cs.matches(event("Abnormal Psychology Lecture", host: "Faculty of Science")))
+    #expect(StudentProfileSentence.text(types: [.firstYear], program: cs, place: "on the Waterloo campus", interests: [.technology])
+        == "You’re a first-year student studying Computer Science on the Waterloo campus, into tech.")
+}
+
+
+@Test func studyCampusFiltersProgramsAndOrganizerSectionsLeadWithTheProgram() {
+    #expect(StudyCampus.kitchener.feedCampus == "Waterloo")
+    #expect(StudyCampus.online.feedCampus == "All campuses")
+    #expect(StudyCampus(feedCampus: "Brantford") == .brantford)
+    let kitchener = StudentProgram.filter(campus: StudyCampus.kitchener.programCampus)
+    #expect(kitchener.map(\.id) == ["social-work"])
+    #expect(StudentProgram.filter(campus: StudyCampus.toronto.programCampus, isGraduate: true).map(\.id) == ["business-administration"])
+    #expect(StudentType.commuter.faIcon == .house)
+
+    let cs = StudentProgram.find("computer-science")!
+    let directory = RubricOrganizersFeed.officialDirectory()
+    let busiest = directory.last!
+    let sections = OrganizerSuggestions.sections(program: cs, types: [.international], directory: directory,
+                                                 popularity: [busiest.id: 4], campusTitle: "Waterloo")
+    #expect(sections.first?.id == "program")
+    #expect(sections.first?.organizers.first?.organizer.name == "Laurier Computing Society (LCS)")
+    #expect(sections.last?.title == "Popular at Waterloo")
+    let ids = sections.flatMap(\.organizers).map(\.id)
+    #expect(Set(ids).count == ids.count)
+
+    let rows = OrganizerSuggestions.rows(Array(0..<10))
+    #expect(rows.count == 4)
+    #expect(rows.map(\.first) == [0, 1, 2, 3])
+    #expect(OrganizerSuggestions.rows([1, 2]).count == 1)
+}
+
+@Test func organizerSuggestionsKeepGroupsForTheRightYearAndPreselectTheBest() {
+    func profile(_ id: String, _ name: String) -> OrganizerProfile {
+        OrganizerProfile(organizer: Organizer(id: id, name: name, abbreviation: "", department: "", campus: "Brantford"), sourceURL: URL(string: "https://example.com")!)
+    }
+    let house = profile("brantford-residence-council-brantford", "Brantford Residence Council")
+    let upper = profile("upper-year-leadership-council-brantford", "Upper Year Leadership Council")
+    let arts = profile("art-hawks-brantford", "Art Hawks")
+    let band = profile("rubric-club-1", "Laurier Brantford Band")
+    let directory = [house, upper, arts, band]
+    let firstYear = OrganizerSuggestions.sections(program: nil, types: [.firstYear, .residence], directory: directory,
+                                                  audience: [house, arts], excluded: [upper.id],
+                                                  popularity: [upper.id: 9, band.id: 5, arts.id: 2], campusTitle: "Brantford")
+    #expect(firstYear.map(\.id) == ["you", "popular"])
+    #expect(firstYear[0].organizers.map(\.id) == [house.id, arts.id])
+    #expect(!firstYear.flatMap(\.organizers).contains(upper))
+    #expect(OrganizerSuggestions.autoSelection(firstYear, interestMatches: [band.id]) == [house.id, arts.id, band.id])
+
+    let calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "America/Toronto")!; return c }()
+    let december = calendar.date(from: DateComponents(year: 2026, month: 12, day: 11))!
+    let year = OrganizerSuggestions.schoolYear(containing: december, calendar: calendar)
+    #expect(year.contains(calendar.date(from: DateComponents(year: 2026, month: 9, day: 3))!))
+    #expect(year.contains(calendar.date(from: DateComponents(year: 2027, month: 4, day: 30))!))
+    #expect(!year.contains(calendar.date(from: DateComponents(year: 2026, month: 8, day: 30))!))
+
+    #expect(Organizer(id: "wlu-organization-faculty of arts", name: "Faculty of Arts", abbreviation: "", department: "", campus: "").usesLaurierLeaf)
+    #expect(!Organizer(id: "su-directory-fossa", name: "Faculty of Science Students' Association - FOSSA", abbreviation: "", department: "", campus: "").usesLaurierLeaf)
+    #expect(!band.organizer.usesLaurierLeaf)
 }

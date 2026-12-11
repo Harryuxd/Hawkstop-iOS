@@ -18,6 +18,7 @@ public struct HomeScreenView: View {
     /// doesn't insert the row above it and push it off screen.
     @State private var savedShown: Set<String> = []
     @AppStorage(StudentProfileKeys.studentTypes) private var studentTypes = ""
+    @AppStorage(StudentProfileKeys.studentProgram) private var studentProgram = ""
     @AppStorage(StudentProfileKeys.onboardingCompleted) private var onboardingCompleted = false
     @AppStorage(StudentProfileKeys.onboardingEligible) private var onboardingEligible = false
     @AppStorage(StudentProfileKeys.personalizeCardDismissed) private var personalizeCardDismissed = false
@@ -53,6 +54,7 @@ public struct HomeScreenView: View {
             Array(upcoming.prefix(400)),
             interests: Set(EventCategory.allCases.filter { store.followedCategoryIDs.contains($0.id) }),
             types: StudentType.decode(studentTypes),
+            program: StudentProgram.find(studentProgram),
             isFollowed: store.isFollowedEvent)
         return [
             Carousel(title: "Picked for you", events: picked),

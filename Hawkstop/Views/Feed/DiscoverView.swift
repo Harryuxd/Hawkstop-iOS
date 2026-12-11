@@ -34,7 +34,7 @@ public struct DiscoverView: View {
                             if store.isLoadingFirstFeed {
                                 DiscoverGridSkeleton()
                             } else {
-                                DiscoverEventGrid(events: Array(store.index.upcoming.prefix(9)), open: open)
+                                DiscoverEventGrid(events: Array(store.allIndex.upcoming.prefix(9)), open: open)
                             }
                         }
                     }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 96)

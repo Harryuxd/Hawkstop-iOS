@@ -69,6 +69,30 @@ enum ResidenceProgramsDirectory {
 
     static func program(id: String) -> ResidenceProgram? { byID[id] }
 
+    /// Councils and collectives to suggest in onboarding, the student's own house council first, and the councils meant
+    /// for another year. FYLP councils take every first year, on or off campus; LOCUS House Councils only off-campus ones.
+    static func onboardingMatches(for types: Set<StudentType>) -> (ids: [String], excluded: Set<String>) {
+        let councils = all.filter { $0.kind == .council }
+        let upperYear = councils.filter { $0.id.hasPrefix("upper-year-") }
+        let firstYear = councils.filter { !$0.id.hasPrefix("upper-year-") }
+        let residence = types.contains(.residence), offCampus = types.contains(.commuter)
+        var ids: [String] = []
+        var excluded = Set<String>()
+        if types.contains(.firstYear) {
+            if residence { ids += firstYear.filter { $0.branches == ["residence"] }.map(\.id) }
+            if offCampus { ids += firstYear.filter { $0.branches == ["locus"] }.map(\.id) }
+            ids += firstYear.filter { $0.branches.count > 1 }.map(\.id)
+            excluded = Set(upperYear.map(\.id))
+        } else if types.contains(.upperYear) {
+            if residence { ids += upperYear.map(\.id) }
+            excluded = Set(firstYear.map(\.id))
+        } else if types.contains(.graduate) {
+            excluded = Set(councils.map(\.id))
+        }
+        if residence && !types.contains(.graduate) { ids += all.filter { $0.kind == .affinityGroup }.map(\.id) }
+        return (ids, excluded)
+    }
+
     static func programs(for branch: CampusBranch) -> [ResidenceProgram] {
         all.filter { $0.campusBranches.contains(branch) }
     }

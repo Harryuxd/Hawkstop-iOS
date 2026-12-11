@@ -1,4 +1,5 @@
 import SwiftUI
+import HawkstopKit
 import UserNotifications
 
 /// Explains notifications with a realistic sample before the system prompt (HelloFresh style), Midas peeking over it.
@@ -10,7 +11,7 @@ struct NotificationPrimerStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
             OnboardingHeading(title: "Never miss the good stuff",
-                              subtitle: "Midas can give you a heads-up before events you save and ones from clubs you follow.")
+                              subtitle: "Midas can give you a heads-up before events you save, ones from clubs you follow, and events for your program.")
             VStack(spacing: 0) {
                 MidasPeek(showing: 0.4, height: 86)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -21,9 +22,9 @@ struct NotificationPrimerStep: View {
                 Text("Why we ask").font(.appFont(size: 15, weight: .bold, relativeTo: .subheadline))
                     .foregroundStyle(HawkstopColors.laurierGold)
                     .accessibilityAddTraits(.isHeader)
-                reason("bell.badge.fill", "Reminders for events you save")
-                reason("megaphone.fill", "New events from groups you follow")
-                reason("hand.raised.fill", "No spam. Choose what you get in Settings.")
+                reason(.bell, "Reminders for events you save")
+                reason(.bullhorn, "New events from organizers you follow")
+                reason(.hand, "No spam. Choose what you get in Settings.")
             }
             if isDenied {
                 Text("Notifications are off for Hawkstop. You can turn them on in Settings.")
@@ -60,9 +61,9 @@ struct NotificationPrimerStep: View {
         .accessibilityLabel("Sample notification: \(sampleTitle ?? "Trivia Night at the Turret") starts in 1 hour")
     }
 
-    private func reason(_ symbol: String, _ text: String) -> some View {
+    private func reason(_ icon: FontAwesomeIcon, _ text: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+            FAIcon(icon, size: 15)
                 .foregroundStyle(HawkstopColors.laurierGold)
                 .frame(width: 38, height: 38)
                 .background(.white.opacity(0.1), in: Circle())

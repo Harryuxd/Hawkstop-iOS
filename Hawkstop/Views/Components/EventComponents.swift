@@ -384,7 +384,18 @@ struct RemoteTeamLogo: View {
     @ViewBuilder private var fallbackImage: some View {
         if fallback.isEmpty { FAIcon(.shield, size: 20, color: HawkstopColors.textSecondary) }
         else if fallback == CampusBranch.athletics.asset { Image(fallback).resizable().scaledToFit().padding(3) }
+        else if fallback == CampusBranch.studentsUnion.asset { StudentsUnionLogo() }
         else { Image(fallback).resizable().scaledToFill() }
+    }
+}
+
+/// The Students' Union lettering runs to the edges of its blue square, so a circle would clip it: it sits a little
+/// smaller on a matching blue.
+struct StudentsUnionLogo: View {
+    var body: some View {
+        Image(CampusBranch.studentsUnion.asset).resizable().scaledToFill()
+            .scaleEffect(0.8)
+            .background(Color(red: 37 / 255, green: 53 / 255, blue: 141 / 255))
     }
 }
 
@@ -490,6 +501,8 @@ struct CampusBranchMark: View {
     @ViewBuilder private var logo: some View {
         if branch == .athletics {
             Image(branch.asset).resizable().scaledToFit().padding(size * 0.14)
+        } else if branch == .studentsUnion {
+            StudentsUnionLogo()
         } else {
             Image(branch.asset).resizable().scaledToFill()
         }
