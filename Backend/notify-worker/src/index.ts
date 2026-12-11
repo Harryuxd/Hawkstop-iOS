@@ -1,4 +1,5 @@
 import { athletics, type Pusher } from "./athletics";
+import { checkSavedChanges, fetchLaurier, linkPushDevice, rubricListings, type Branch, type Listing } from "./changes";
 import { resolveBucketMatches, type BucketCandidate } from "./bucket";
 import { publicLinkRoute } from "./links";
 import { pexelsCovers } from "./pexels";
@@ -17,6 +18,9 @@ import { resolveTags, type EventInput } from "./tags";
  * looks up each new event's hosts (co-hosts only appear in the event detail), and sends an APNs push
  * to every device that follows one of those hosts. Devices register their push token and followed
  * organizer IDs through POST /v1/devices.
+ *
+ * The same run also compares the Students' Union and Laurier calendars with events push-enabled phones saved, and
+ * tells them about cancellations, new times and new locations (`changes.ts`).
  */
 
 export interface Env {
@@ -126,7 +130,7 @@ export default {
     }
 
     if (url.pathname === "/v1/devices" && request.method === "POST") {
-      const body = (await request.json().catch(() => null)) as Partial<Device> | null;
+      const body = (await request.json().catch(() => null)) as (Partial<Device> & { saveID?: unknown }) | null;
       const token = typeof body?.token === "string" ? body.token.toLowerCase() : "";
       const environment = body?.environment === "production" ? "production" : "sandbox";
       const follows = Array.isArray(body?.follows) ? body!.follows.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,80}$/.test(id)) : [];
@@ -134,7 +138,11 @@ export default {
       const device: Device = { token, environment, follows: [...new Set(follows)], updatedAt: new Date().toISOString() };
       // Kept with no follows too, so the device can receive a test push; the cron skips it.
       await env.NOTIFY.put(`device:${token}`, JSON.stringify(device));
-      return json({ ok: true, follows: device.follows.length });
+      // The anonymous ID the app records saves under; linking it lets the cron alert this phone about saved events.
+      const saveID = typeof body?.saveID === "string" ? body.saveID.toLowerCase() : "";
+      const watchesSaves = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(saveID);
+      if (watchesSaves) await linkPushDevice(env, saveID, token, environment);
+      return json({ ok: true, follows: device.follows.length, watchesSaves });
     }
 
     // Sends one confirmation push to an already registered device.
@@ -152,18 +160,39 @@ export default {
     const remove = url.pathname.match(/^\/v1\/devices\/([0-9a-f]{64,200})$/);
     if (remove && request.method === "DELETE") {
       await env.NOTIFY.delete(`device:${remove[1]}`);
+      await env.SAVES.prepare("DELETE FROM push_devices WHERE token = ?").bind(remove[1]).run();
       return json({ ok: true });
     }
     return json({ error: "not found" }, 404);
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(checkForNewEvents(env));
+    ctx.waitUntil(runScheduled(env));
   },
 };
 
-async function checkForNewEvents(env: Env): Promise<void> {
-  const rows = await searchAll();
+async function runScheduled(env: Env): Promise<void> {
+  const rows = await searchAll().catch((error) => { console.log(`Rubric search failed: ${error}`); return null; });
+  if (rows) await checkForNewEvents(env, rows).catch((error) => console.log(`new-event check failed: ${error}`));
+  const laurier = await fetchLaurier().catch((error) => { console.log(`${error}`); return null; });
+  const live: Listing[] = [...(rows ? rubricListings(rows) : []), ...(laurier ?? [])];
+  const refreshed = new Set<Branch>([...(rows ? ["studentsUnion" as const] : []), ...(laurier ? ["laurier" as const] : [])]);
+  if (refreshed.size === 0) return;
+  let jwt: Promise<string> | undefined;
+  try {
+    const changes = await checkSavedChanges(env, live, refreshed, async (target, alert) => {
+      if (!apnsConfigured(env)) return 0;
+      return sendPush(env, await (jwt ??= providerToken(env)), target, alert);
+    });
+    if (changes.length > 0) console.log(`saved-event changes: ${changes.map((c) => `${c.event.id} ${c.kind.type}`).join(" | ")}`);
+  } catch (error) {
+    console.log(`saved-event check failed: ${error}`);
+  }
+}
+
+type SearchRow = { id: string; title: string; start: number; societyId: string; societyName: string };
+
+async function checkForNewEvents(env: Env, rows: SearchRow[]): Promise<void> {
   const ids = rows.map((row) => row.id);
   const stored = await env.NOTIFY.get(SEEN_KEY);
   // The first run only records what already exists, so nobody gets a flood of old events.
@@ -239,7 +268,7 @@ async function rubric(endpoint: string, details: Record<string, unknown>): Promi
   return response.json();
 }
 
-async function searchAll(): Promise<{ id: string; title: string; start: number; societyId: string; societyName: string }[]> {
+async function searchAll(): Promise<SearchRow[]> {
   const rows: any[] = [];
   for (let offset = 0; offset < 1000; ) {
     const page = await rubric("getUnifiedSearch", {
@@ -325,7 +354,9 @@ async function providerToken(env: Env): Promise<string> {
   return token;
 }
 
-async function sendPush(env: Env, jwt: string, device: Device, alert: { title: string; body: string; eventID?: string }): Promise<number> {
+type PushAlert = { title: string; body: string; eventID?: string; thread?: string; changeKey?: string };
+
+async function sendPush(env: Env, jwt: string, device: { token: string; environment: string }, alert: PushAlert): Promise<number> {
   const host = device.environment === "production" ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
   const response = await fetch(`${host}/3/device/${device.token}`, {
     method: "POST",
@@ -336,8 +367,9 @@ async function sendPush(env: Env, jwt: string, device: Device, alert: { title: s
       "apns-priority": "10",
     },
     body: JSON.stringify({
-      aps: { alert: { title: alert.title, body: alert.body }, sound: "default", "thread-id": "new-events" },
+      aps: { alert: { title: alert.title, body: alert.body }, sound: "default", "thread-id": alert.thread ?? "new-events" },
       ...(alert.eventID ? { eventID: alert.eventID } : {}),
+      ...(alert.changeKey ? { changeKey: alert.changeKey } : {}),
     }),
   });
   if (!response.ok) console.log(`APNs ${response.status} ${await response.text()}`);
