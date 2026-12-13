@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The wluhawkstop.ca web app (Next.js through OpenNext). Event data, share links (/e/*) and the
+  // apple-app-site-association file come from the hawkstop-notify Worker on api.wluhawkstop.ca.
+  "name": "hawkstop-web",
+  "main": ".open-next/worker.js",
+  "account_id": "a48a3bc9ad3b297a0194363007468673",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "hawkstop-web" }],
+  "workers_dev": true,
+  "routes": [{ "pattern": "wluhawkstop.ca", "custom_domain": true }],
+  "vars": { "HAWKSTOP_API": "https://api.wluhawkstop.ca" },
+  "observability": { "enabled": true }
+}
