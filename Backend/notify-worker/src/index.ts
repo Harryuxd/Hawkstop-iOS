@@ -10,6 +10,7 @@ import { reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
 import { interpretQuery } from "./search";
 import { resolveTags, type EventInput } from "./tags";
+import { refreshWebFeed, webRoute } from "./web";
 
 /**
  * Hawkstop new-event notifier.
@@ -72,7 +73,7 @@ function eventInputs(raw: unknown, limit: number): EventInput[] {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const link = publicLinkRoute(request);
     if (link) return link;
@@ -80,6 +81,8 @@ export default {
       const seen = await env.NOTIFY.get(SEEN_KEY);
       return json({ ok: true, apns: apnsConfigured(env), tracked: seen ? JSON.parse(seen).length : 0 });
     }
+    const web = await webRoute(request, env, ctx);
+    if (web) return web;
     const poster = await organizerPoster(request, env);
     if (poster) return poster;
     if (request.headers.get("X-Hawkstop-App") !== env.APP_KEY) return json({ error: "unauthorized" }, 401);
@@ -172,6 +175,7 @@ export default {
 };
 
 async function runScheduled(env: Env): Promise<void> {
+  await refreshWebFeed(env).catch((error) => console.log(`web feed refresh failed: ${error}`));
   const rows = await searchAll().catch((error) => { console.log(`Rubric search failed: ${error}`); return null; });
   if (rows) await checkForNewEvents(env, rows).catch((error) => console.log(`new-event check failed: ${error}`));
   const laurier = await fetchLaurier().catch((error) => { console.log(`${error}`); return null; });
