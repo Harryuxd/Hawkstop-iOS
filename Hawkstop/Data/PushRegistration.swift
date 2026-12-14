@@ -1,4 +1,5 @@
 import UIKit
+import HawkstopKit
 import UserNotifications
 
 /// Sends this device's push token and followed organizers to the Hawkstop notifier, whose cron pushes new events.
@@ -10,6 +11,10 @@ final class PushRegistration {
     static let appKey = "090d9da7fbf8a6fb4b6b8dde4869bae32931a58535b99dfb"
     private static let syncedKey = "pushSyncedFollows"
     private static let watchesSavesKey = "pushWatchesSaves"
+    private static let laurierEventsKey = "pushLaurierEvents"
+    /// Follow IDs the notifier can match against the Students' Union and Laurier calendars.
+    private static let pushedFollowPrefixes = ["rubric-club-", "laurier-athletics-", "laurier-brantford-athletics-", "wlu-organization-"]
+    private static let pushedBranches: Set<String> = ["campus-branch-studentsUnion", "campus-branch-laurier"]
 
     static func authorize(_ request: inout URLRequest) {
         request.setValue(appKey, forHTTPHeaderField: "X-Hawkstop-App")
@@ -23,6 +28,20 @@ final class PushRegistration {
     var isActive: Bool { UserDefaults.standard.string(forKey: Self.syncedKey) != nil }
     /// True once the notifier checks this phone's saved events, so the app leaves those alerts to it.
     var watchesSaves: Bool { isActive && UserDefaults.standard.bool(forKey: Self.watchesSavesKey) }
+    /// True once the notifier pushes new Laurier-calendar events and followed calendars, not just clubs and teams.
+    var pushesLaurierEvents: Bool { isActive && UserDefaults.standard.bool(forKey: Self.laurierEventsKey) }
+
+    /// Whether the notifier already pushes this new event to this phone, so the app shouldn't announce it too.
+    func pushes(_ event: CampusEvent, followed: Set<String>) -> Bool {
+        guard isActive else { return false }
+        let hosts = event.hosts.map(\.id) + [event.organizer.id]
+        if event.id.hasPrefix("rubric-") {
+            if hosts.contains(where: { $0.hasPrefix("rubric-club-") && followed.contains($0) }) { return true }
+            return pushesLaurierEvents && followed.contains("campus-branch-studentsUnion")
+        }
+        guard pushesLaurierEvents, event.id.hasPrefix("wlu-"), event.calendarBranch == .laurier else { return false }
+        return followed.contains(event.organizer.id) || followed.contains("campus-branch-laurier")
+    }
 
     func registerIfAllowed() async {
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -38,7 +57,7 @@ final class PushRegistration {
     }
 
     func update(follows: Set<String>) {
-        self.follows = follows.filter { $0.hasPrefix("rubric-club-") || $0.hasPrefix("laurier-athletics-") || $0.hasPrefix("laurier-brantford-athletics-") }
+        self.follows = follows.filter { id in Self.pushedBranches.contains(id) || Self.pushedFollowPrefixes.contains { id.hasPrefix($0) } }
         sync()
     }
 
@@ -65,14 +84,15 @@ final class PushRegistration {
             request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "environment": environment, "follows": follows, "saveID": saveID])
             guard let (data, response) = try? await URLSession.shared.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { return }
-            let watches = (try? JSONDecoder().decode(DeviceResponse.self, from: data))?.watchesSaves ?? false
-            UserDefaults.standard.set(watches, forKey: Self.watchesSavesKey)
+            let reply = try? JSONDecoder().decode(DeviceResponse.self, from: data)
+            UserDefaults.standard.set(reply?.watchesSaves ?? false, forKey: Self.watchesSavesKey)
+            UserDefaults.standard.set(reply?.laurierEvents ?? false, forKey: Self.laurierEventsKey)
             UserDefaults.standard.set(signature, forKey: Self.syncedKey)
         }
     }
 }
 
-private struct DeviceResponse: Decodable { let watchesSaves: Bool? }
+private struct DeviceResponse: Decodable { let watchesSaves: Bool?; let laurierEvents: Bool? }
 
 final class HawkstopAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

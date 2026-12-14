@@ -324,12 +324,12 @@ final class EventStore {
             let changes = SavedEventChange.detect(previous: savedSnapshots.filter { savedIDs.contains($0.key) }, live: allEvents, refreshed: refreshed)
             snapshotSaved()
             let events = allEvents, saved = savedEvents, followed = followedEvents
-            let isFollowed = isFollowedEvent, isProgram = isProgramEvent, pushActive = PushRegistration.shared.isActive
+            let isFollowed = isFollowedEvent, isProgram = isProgramEvent, followedIDs = followedIDs
             Task {
-                // Once the notifier has this device it pushes new Rubric club events; local alerts cover everything else
-                // (teams, Laurier, Students' Union and program-matched listings) so nothing is announced twice.
+                // Once the notifier has this device it pushes new events from followed clubs, Laurier organizers and the two
+                // calendars; local alerts cover the rest (program matches, residence listings) so nothing is announced twice.
                 await notifications.announceNewEvents(in: events, isFollowed: { isFollowed($0) || isProgram($0) },
-                    skip: { pushActive && $0.id.hasPrefix("rubric-") && isFollowed($0) })
+                    skip: { PushRegistration.shared.pushes($0, followed: followedIDs) && isFollowed($0) })
                 await notifications.scheduleReminders(for: saved, followed: followed)
                 await notifications.announceChanges(changes)
             }

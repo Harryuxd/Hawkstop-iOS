@@ -1,12 +1,12 @@
 import { athletics, type Pusher } from "./athletics";
-import { checkSavedChanges, fetchLaurier, linkPushDevice, rubricListings, type Branch, type Listing } from "./changes";
+import { checkSavedChanges, fetchLaurier, laurierEvents, laurierListings, linkPushDevice, rubricListings, type Branch, type Listing } from "./changes";
 import { resolveBucketMatches, type BucketCandidate } from "./bucket";
 import { publicLinkRoute } from "./links";
 import { pexelsCovers } from "./pexels";
 import { pixabayCovers } from "./pixabay";
 import { laurierCovers } from "./laurier";
 import { organizerPoster, organizers } from "./organizers";
-import { reportEvent, reportMissingLocation } from "./reports";
+import { reportBucketFeedback, reportEvent, reportMissingLocation } from "./reports";
 import { recordSave, saveCounts } from "./saves";
 import { interpretQuery } from "./search";
 import { resolveTags, type EventInput } from "./tags";
@@ -20,6 +20,7 @@ import { refreshWebFeed, webRoute } from "./web";
  * to every device that follows one of those hosts. Devices register their push token and followed
  * organizer IDs through POST /v1/devices.
  *
+ * Laurier's calendar is read the same way: new events alert phones that follow their organizer or the Laurier calendar.
  * The same run also compares the Students' Union and Laurier calendars with events push-enabled phones saved, and
  * tells them about cancellations, new times and new locations (`changes.ts`).
  */
@@ -33,6 +34,7 @@ export interface Env {
   GROQ_API_KEY?: string;
   DISCORD_REPORT_WEBHOOK?: string;
   DISCORD_LOCATION_WEBHOOK?: string;
+  DISCORD_BUCKET_WEBHOOK?: string;
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
@@ -42,12 +44,16 @@ export interface Env {
 }
 
 type Device = { token: string; environment: "sandbox" | "production"; follows: string[]; updatedAt: string };
-type NewEvent = { id: string; title: string; start: number; hosts: { id: string; name: string }[] };
+/** A newly listed event from either calendar; `follows` are the follow IDs that should hear about it. */
+type NewEvent = { key: string; eventID?: string; title: string; start: number; hosts: { id: string; name: string }[]; follows: string[] };
 
 const RUBRIC = "https://api.hellorubric.com";
 const DETAIL = "https://appserver.getqpay.com:9090/AppServerSwapnil/event/details";
 const SEARCH_PAGE = "https://campus.hellorubric.com/search?type=events&country=CA&state=Ontario&universityid=280";
 const SEEN_KEY = "seen:rubric";
+const LAURIER_SEEN_KEY = "seen:laurier";
+const UNION_BRANCH = "campus-branch-studentsUnion";
+const LAURIER_BRANCH = "campus-branch-laurier";
 const MAX_SEEN = 6000;
 const MAX_DETAILS_PER_RUN = 40;
 // Keep a single app request fast: classify at most this many uncached events inline; the rest warm via cron.
@@ -94,6 +100,7 @@ export default {
     if (url.pathname === "/v1/saves/counts" && request.method === "POST") return saveCounts(request, env);
     if (url.pathname === "/v1/reports" && request.method === "POST") return reportEvent(request, env);
     if (url.pathname === "/v1/location-reports" && request.method === "POST") return reportMissingLocation(request, env);
+    if (url.pathname === "/v1/bucket-feedback" && request.method === "POST") return reportBucketFeedback(request, env);
     if (url.pathname.startsWith("/v1/athletics/")) return athletics(request, env, pusher(env));
     if (url.pathname.startsWith("/v1/organizers/")) return organizers(request, env, pusher(env));
 
@@ -136,7 +143,7 @@ export default {
       const body = (await request.json().catch(() => null)) as (Partial<Device> & { saveID?: unknown }) | null;
       const token = typeof body?.token === "string" ? body.token.toLowerCase() : "";
       const environment = body?.environment === "production" ? "production" : "sandbox";
-      const follows = Array.isArray(body?.follows) ? body!.follows.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,80}$/.test(id)) : [];
+      const follows = Array.isArray(body?.follows) ? body!.follows.filter((id) => typeof id === "string" && /^[^\u0000-\u001f]{1,160}$/.test(id)) : [];
       if (!/^[0-9a-f]{64,200}$/.test(token) || follows.length > 1000) return json({ error: "invalid device" }, 400);
       const device: Device = { token, environment, follows: [...new Set(follows)], updatedAt: new Date().toISOString() };
       // Kept with no follows too, so the device can receive a test push; the cron skips it.
@@ -145,7 +152,7 @@ export default {
       const saveID = typeof body?.saveID === "string" ? body.saveID.toLowerCase() : "";
       const watchesSaves = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(saveID);
       if (watchesSaves) await linkPushDevice(env, saveID, token, environment);
-      return json({ ok: true, follows: device.follows.length, watchesSaves });
+      return json({ ok: true, follows: device.follows.length, watchesSaves, laurierEvents: true });
     }
 
     // Sends one confirmation push to an already registered device.
@@ -177,8 +184,13 @@ export default {
 async function runScheduled(env: Env): Promise<void> {
   await refreshWebFeed(env).catch((error) => console.log(`web feed refresh failed: ${error}`));
   const rows = await searchAll().catch((error) => { console.log(`Rubric search failed: ${error}`); return null; });
-  if (rows) await checkForNewEvents(env, rows).catch((error) => console.log(`new-event check failed: ${error}`));
-  const laurier = await fetchLaurier().catch((error) => { console.log(`${error}`); return null; });
+  const feed = await fetchLaurier().catch((error) => { console.log(`${error}`); return null; });
+  const laurier = feed ? laurierListings(feed) : null;
+  const fresh = [
+    ...(rows ? await newRubricEvents(env, rows).catch((error) => { console.log(`Rubric new-event check failed: ${error}`); return []; }) : []),
+    ...(feed ? await newLaurierEvents(env, feed).catch((error) => { console.log(`Laurier new-event check failed: ${error}`); return []; }) : []),
+  ];
+  await announceNewEvents(env, fresh).catch((error) => console.log(`new-event push failed: ${error}`));
   const live: Listing[] = [...(rows ? rubricListings(rows) : []), ...(laurier ?? [])];
   const refreshed = new Set<Branch>([...(rows ? ["studentsUnion" as const] : []), ...(laurier ? ["laurier" as const] : [])]);
   if (refreshed.size === 0) return;
@@ -196,35 +208,41 @@ async function runScheduled(env: Env): Promise<void> {
 
 type SearchRow = { id: string; title: string; start: number; societyId: string; societyName: string };
 
-async function checkForNewEvents(env: Env, rows: SearchRow[]): Promise<void> {
-  const ids = rows.map((row) => row.id);
-  const stored = await env.NOTIFY.get(SEEN_KEY);
-  // The first run only records what already exists, so nobody gets a flood of old events.
+/**
+ * IDs not in the stored seen list. The first run only records what already exists, so nobody gets a flood of old events,
+ * and IDs are never forgotten because one fetch came back short.
+ */
+async function unseen<Row>(env: Env, key: string, rows: Row[], id: (row: Row) => string): Promise<{ fresh: Row[]; commit: () => Promise<void> }> {
+  const ids = rows.map(id);
+  const stored = await env.NOTIFY.get(key);
   if (!stored) {
-    await env.NOTIFY.put(SEEN_KEY, JSON.stringify(ids.slice(-MAX_SEEN)));
-    console.log(`seeded ${ids.length} events`);
-    return;
+    await env.NOTIFY.put(key, JSON.stringify(ids.slice(-MAX_SEEN)));
+    console.log(`seeded ${ids.length} events for ${key}`);
+    return { fresh: [], commit: async () => {} };
   }
   const seen = new Set<string>(JSON.parse(stored));
-  const fresh = rows.filter((row) => !seen.has(row.id)).slice(0, MAX_DETAILS_PER_RUN);
-  // Never forget IDs because one search came back short.
   const merged = [...new Set([...seen, ...ids])].slice(-MAX_SEEN);
-  if (fresh.length === 0) {
-    if (merged.length !== seen.size) await env.NOTIFY.put(SEEN_KEY, JSON.stringify(merged));
-    return;
-  }
+  return {
+    fresh: rows.filter((row) => !seen.has(id(row))),
+    commit: async () => { if (merged.length !== seen.size) await env.NOTIFY.put(key, JSON.stringify(merged)); },
+  };
+}
 
+async function newRubricEvents(env: Env, rows: SearchRow[]): Promise<NewEvent[]> {
+  const { fresh, commit } = await unseen(env, SEEN_KEY, rows, (row) => row.id);
   const events: NewEvent[] = [];
-  for (const row of fresh) {
-    const hosts = await hostsFor(row.id).catch(() => null);
-    events.push({ ...row, hosts: hosts && hosts.length > 0 ? hosts : [{ id: row.societyId, name: row.societyName }] });
+  for (const row of fresh.slice(0, MAX_DETAILS_PER_RUN)) {
+    const found = await hostsFor(row.id).catch(() => null);
+    const hosts = found && found.length > 0 ? found : [{ id: row.societyId, name: row.societyName }];
+    events.push({ key: `rubric-${row.id}`, eventID: `rubric-${row.id}`, title: row.title, start: row.start, hosts,
+      follows: [...hosts.map((host) => host.id), UNION_BRANCH] });
   }
-  await env.NOTIFY.put(SEEN_KEY, JSON.stringify(merged));
-  console.log(`new events: ${events.map((e) => e.title).join(" | ")}`);
+  await commit();
+  if (events.length > 0) console.log(`new Students' Union events: ${events.map((e) => e.title).join(" | ")}`);
 
   // Warm the tag cache for newly discovered events so classifications exist before anyone opens the app.
-  if (env.GROQ_API_KEY) {
-    const inputs: EventInput[] = events.map((event) => ({ id: `rubric-${event.id}`, title: event.title, organizer: event.hosts[0]?.name }));
+  if (env.GROQ_API_KEY && events.length > 0) {
+    const inputs: EventInput[] = events.map((event) => ({ id: event.key, title: event.title, organizer: event.hosts[0]?.name }));
     try {
       const { classifiedCount } = await resolveTags(env, inputs, inputs.length);
       if (classifiedCount > 0) console.log(`tagged ${classifiedCount} new events`);
@@ -232,20 +250,36 @@ async function checkForNewEvents(env: Env, rows: SearchRow[]): Promise<void> {
       console.log(`tag warm failed: ${error}`);
     }
   }
+  return events;
+}
 
+async function newLaurierEvents(env: Env, feed: unknown): Promise<NewEvent[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const { fresh, commit } = await unseen(env, LAURIER_SEEN_KEY, laurierEvents(feed), (event) => event.key);
+  await commit();
+  const events = fresh.filter((event) => event.start > now).map((event) => ({
+    key: event.key, eventID: event.eventID, title: event.title, start: event.start,
+    hosts: [{ id: event.organizerID, name: event.organizerName }], follows: [event.organizerID, LAURIER_BRANCH],
+  }));
+  if (events.length > 0) console.log(`new Laurier events: ${events.map((e) => e.title).join(" | ")}`);
+  return events;
+}
+
+/** Pushes new events to each phone following one of their organizers or calendars; more than three become one summary. */
+async function announceNewEvents(env: Env, events: NewEvent[]): Promise<void> {
+  if (events.length === 0) return;
   if (!apnsConfigured(env)) {
     console.log("APNs is not configured; skipping pushes");
     return;
   }
-
   const jwt = await providerToken(env);
   for (const device of await allDevices(env)) {
     const follows = new Set(device.follows);
-    const matches = events.filter((event) => event.hosts.some((host) => follows.has(host.id)));
+    const matches = events.filter((event) => event.follows.some((id) => follows.has(id)));
     if (matches.length === 0) continue;
     const alerts = matches.length > 3
-      ? [{ title: `${matches.length} new events from clubs you follow`, body: matches.slice(0, 3).map((e) => e.title).join(", ") }]
-      : matches.map((event) => ({ title: `New from ${hostSummary(event)}`, body: `${event.title} · ${torontoTime(event.start)}`, eventID: `rubric-${event.id}` }));
+      ? [{ title: `${matches.length} new events from organizers you follow`, body: matches.slice(0, 3).map((e) => e.title).join(", ") }]
+      : matches.map((event) => ({ title: `New from ${hostSummary(event)}`, body: `${event.title} · ${torontoTime(event.start)}`, eventID: event.eventID }));
     for (const alert of alerts) {
       const status = await sendPush(env, jwt, device, alert);
       if (status === 410 || status === 400) {

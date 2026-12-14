@@ -163,7 +163,7 @@ final class EventNotifications {
         center.removeDeliveredNotifications(withIdentifiers: ["checkin-\(eventID)"])
     }
 
-    /// Events not seen in any earlier refresh from a followed club or team. The first run only records what exists.
+    /// Events not seen in any earlier refresh from something the student follows or their program. The first run only records what exists.
     /// `isFollowed` decides who the student follows; `skip` leaves out events the server already pushes.
     func announceNewEvents(in events: [CampusEvent], isFollowed: (CampusEvent) -> Bool, skip: (CampusEvent) -> Bool = { _ in false }, now: Date = .now) async {
         let current = Set(events.map(\.id))
@@ -180,7 +180,7 @@ final class EventNotifications {
         guard !fresh.isEmpty, await isAllowed() else { return }
         if fresh.count > 3 {
             let content = UNMutableNotificationContent()
-            content.title = "\(fresh.count) new events from clubs and teams you follow"
+            content.title = "\(fresh.count) new events for you"
             content.body = fresh.prefix(3).map(\.title).joined(separator: ", ")
             content.sound = .default
             content.threadIdentifier = "new-events"

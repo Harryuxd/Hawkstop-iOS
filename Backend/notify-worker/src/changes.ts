@@ -201,12 +201,33 @@ export function laurierListings(feed: any): Listing[] {
   });
 }
 
-export async function fetchLaurier(): Promise<Listing[]> {
+/** A newly listed Laurier event with its organizer, for new-event alerts. Recurring events alert once, by their series ID. */
+export type LaurierEvent = { key: string; eventID?: string; title: string; start: number; organizerID: string; organizerName: string };
+
+/** The organizer ID matches the app's `wlu-organization-` IDs, which follow buttons store. */
+export function laurierEvents(feed: any): LaurierEvent[] {
+  const rows: any[] = Array.isArray(feed?.events) ? feed.events : [];
+  return rows.flatMap((row) => {
+    if (typeof row?.id !== "string" || !row.id) return [];
+    const start = laurierDate(String(row.startDate ?? ""));
+    const title = plainText(String(row.title ?? ""));
+    if (start === null || !title) return [];
+    const contact = typeof row.contactDetails?.name === "string" && row.contactDetails.name ? row.contactDetails.name : null;
+    const organizer: string = contact ?? (Array.isArray(row.filter6) && typeof row.filter6[0] === "string" ? row.filter6[0] : "Wilfrid Laurier University");
+    const recurring = row.recurringEvent === "true";
+    return [{
+      key: `wlu-${row.id}`, eventID: recurring ? undefined : `wlu-${row.id}`, title, start,
+      organizerID: `wlu-organization-${organizer.toLowerCase()}`, organizerName: plainText(organizer),
+    }];
+  });
+}
+
+export async function fetchLaurier(): Promise<unknown> {
   const response = await fetch(LAURIER_FEED, { headers: { "User-Agent": "Hawkstop-Notifier/1.0" } });
   if (!response.ok) throw new Error(`Laurier feed ${response.status}`);
-  const listings = laurierListings(await response.json());
-  if (listings.length === 0) throw new Error("Laurier feed was empty");
-  return listings;
+  const feed = await response.json();
+  if (laurierListings(feed).length === 0) throw new Error("Laurier feed was empty");
+  return feed;
 }
 
 /** "2027-02-25T14:30-0500", or a bare date for all-day events (taken as midnight in Toronto). */
