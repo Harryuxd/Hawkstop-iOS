@@ -7,6 +7,8 @@ struct BucketSheetView: View {
     @Bindable var store: BucketListStore
     @Binding var viewMode: BucketViewMode
     let onSelect: (BucketItem) -> Void
+    @State private var givingFeedback = false
+    @State private var feedbackSent = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +24,11 @@ struct BucketSheetView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.selection, trigger: viewMode)
         .sensoryFeedback(.selection, trigger: store.selectedCampus)
+        .sheet(isPresented: $givingFeedback) {
+            BucketFeedbackSheet(campus: store.selectedCampus ?? .waterloo) { feedbackSent = true }
+                .presentationDetents([.medium, .large])
+        }
+        .alert("Thanks!", isPresented: $feedbackSent) { Button("OK") {} } message: { Text("Your feedback went straight to the Hawkstop team.") }
     }
 
     private var progress: some View {
@@ -90,6 +97,8 @@ struct BucketSheetView: View {
 
     @ViewBuilder private var content: some View {
         ScrollView {
+            BucketFeedbackCard { givingFeedback = true }
+                .padding(.horizontal, 16).padding(.top, 4)
             Group {
                 if viewMode == .roadmap {
                     BucketRoadmapView(store: store, onSelect: onSelect).padding(.top, 12)
