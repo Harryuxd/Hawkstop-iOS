@@ -3,12 +3,16 @@ import SwiftUI
 
 /// Launch splash: Laurier purple, the golden hawk, then a short credit lockup.
 struct SplashView: View {
+    var reveal: HawkReveal = .ribbon
+    var previewStart: Date?
     /// Called as the splash starts to leave, so the app can bring Home in underneath it.
     var onLeaving: () -> Void = {}
     var onFinished: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hawkIn = false
+    @State private var start: Date?
+    @State private var revealFinished = false
     @State private var shownNames = 0
     @State private var leaving = false
     @State private var didFinish = false
@@ -17,7 +21,7 @@ struct SplashView: View {
         ZStack {
             HawkstopColors.laurierPurple.ignoresSafeArea()
                 .opacity(leaving ? 0 : 1)
-            if Self.showsSnowfall(), !reduceMotion {
+            if (previewStart != nil || Self.showsSnowfall()), !reduceMotion {
                 LottieView(animation: .named("Snowfall"))
                     .playing(loopMode: .loop)
                     .resizable()
@@ -44,7 +48,11 @@ struct SplashView: View {
         // Its colours are fixed; this only keeps system pieces inside it dark without changing the app's appearance.
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(!leaving)
-        .task { await play() }
+        .onChange(of: previewStart) { _, date in start = date }
+        .task(id: start) {
+            guard reduceMotion || start != nil else { return }
+            await play()
+        }
     }
 
     private var mark: some View {
@@ -53,14 +61,21 @@ struct SplashView: View {
                 .fill(HawkstopColors.laurierGold.opacity(0.16))
                 .frame(width: 168, height: 168)
                 .blur(radius: 36)
-                .opacity(hawkIn ? 1 : 0)
-            Image("laurier-hawk-logo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 188)
-                .scaleEffect(hawkIn ? 1 : 0.82)
-                .offset(y: hawkIn || reduceMotion ? 0 : 18)
-                .opacity(hawkIn ? 1 : 0)
+                .opacity(start == nil && !reduceMotion ? 0 : 1)
+                .animation(reduceMotion ? nil : .easeIn(duration: 0.5), value: start)
+            if reduceMotion {
+                HawkMark(reveal: reveal, progress: 1)
+            } else {
+                TimelineView(.animation(paused: revealFinished)) { timeline in
+                    let elapsed = start.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
+                    HawkMark(reveal: reveal, progress: revealFinished ? 1 : min(1, elapsed / HawkReveal.duration))
+                        // Cold launch can spend several frames preparing Home and the snow.
+                        // Start the reveal clock only once the timeline actually advances.
+                        .onChange(of: timeline.date) { _, _ in
+                            if start == nil, scenePhase == .active { start = .now }
+                        }
+                }
+            }
         }
         .accessibilityHidden(true)
     }
@@ -130,21 +145,23 @@ struct SplashView: View {
     }
 
     private func play() async {
+        revealFinished = false
+        shownNames = 0
         if reduceMotion {
-            hawkIn = true
             shownNames = 3
             try? await Task.sleep(for: .seconds(1.15))
         } else {
-            withAnimation(.spring(response: 0.62, dampingFraction: 0.74)) { hawkIn = true }
             try? await Task.sleep(for: .milliseconds(480))
             for index in 1...3 {
-                guard !didFinish else { return }
+                guard !didFinish, !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.84)) { shownNames = index }
                 try? await Task.sleep(for: .milliseconds(240))
             }
+            guard !Task.isCancelled else { return }
+            revealFinished = true
             try? await Task.sleep(for: .milliseconds(850))
         }
-        await dismiss()
+        if previewStart == nil { await dismiss() }
     }
 
     private func skip() {
