@@ -9,9 +9,9 @@
     <Node x="110" y="248" opacity="0" name="Trailing feather" id="3:22"><NestedArtboard x="-8" y="-15" artboardId="3:2" name="Trailing loose plume"/></Node>
     <Node x="200" y="386" scaleX="0.92" scaleY="0.92" name="Compact forward-facing hawk" id="1:20">
       <!-- The sleeves are skinned to the same shoulder groups that carry the wings. -->
-      <NestedArtboard x="-19.1475" y="-150" scaleX="0.185" scaleY="0.185" artboardId="0:63" name="Supplied Laurier logo" id="1:65"/>
+      <NestedArtboard x="-19.1475" y="-163" scaleX="0.185" scaleY="0.185" artboardId="0:63" name="Supplied Laurier logo" id="1:65"/>
       <!-- Only the lower face changes pose; the eyes and shoulder rig stay untouched. -->
-      <Node y="-186" scaleX="0.74" scaleY="0.74" name="Smaller mascot head" id="2:1">
+      <Node y="-206" scaleX="0.66" scaleY="0.66" name="Smaller mascot head" id="2:1">
       <Image y="18" assetId="1:70" name="Articulated mouth opening" id="1:71">
         <Mesh triangleIndexBytes="AAEIAAgJAQIHAQcIAgMGAgYHAwQFAwUG" name="Beak seam and lower jaw">
           <ContourMeshVertex x="-41.349282" y="-80.200957" u="0.38118022" v="0.26076555" id="1:77"/>
@@ -55,12 +55,12 @@
           <MeshVertex x="34.8" y="-24.36" u="0.6" v="0.43"><Weight values="255" indices="4"/></MeshVertex>
           <MeshVertex x="69.6" y="-24.36" u="0.7" v="0.43"><Weight values="255" indices="4"/></MeshVertex>
           <MeshVertex x="-69.6" y="-10.44" u="0.3" v="0.47"><Weight values="255" indices="3"/></MeshVertex>
-          <MeshVertex x="-34.8" y="-10.44" u="0.4" v="0.47"><Weight values="6885" indices="769"/></MeshVertex>
-          <MeshVertex x="34.8" y="-10.44" u="0.6" v="0.47"><Weight values="6885" indices="513"/></MeshVertex>
+          <MeshVertex x="-34.8" y="-10.44" u="0.4" v="0.47"><Weight values="6885" indices="773"/></MeshVertex>
+          <MeshVertex x="34.8" y="-10.44" u="0.6" v="0.47"><Weight values="6885" indices="517"/></MeshVertex>
           <MeshVertex x="69.6" y="-10.44" u="0.7" v="0.47"><Weight values="255" indices="2"/></MeshVertex>
           <MeshVertex x="-69.6" y="20.88" u="0.3" v="0.56"><Weight values="255" indices="3"/></MeshVertex>
-          <MeshVertex x="-34.8" y="20.88" u="0.4" v="0.56"><Weight values="13260" indices="769"/></MeshVertex>
-          <MeshVertex x="34.8" y="20.88" u="0.6" v="0.56"><Weight values="13260" indices="513"/></MeshVertex>
+          <MeshVertex x="-34.8" y="20.88" u="0.4" v="0.56"><Weight values="13260" indices="773"/></MeshVertex>
+          <MeshVertex x="34.8" y="20.88" u="0.6" v="0.56"><Weight values="13260" indices="517"/></MeshVertex>
           <MeshVertex x="69.6" y="20.88" u="0.7" v="0.56"><Weight values="255" indices="2"/></MeshVertex>
           <MeshVertex x="-69.6" y="48.72" u="0.3" v="0.64"><Weight values="255" indices="1"/></MeshVertex>
           <MeshVertex x="-34.8" y="48.72" u="0.4" v="0.64"><Weight values="255" indices="1"/></MeshVertex>
@@ -71,20 +71,24 @@
             <Tendon boneId="1:42" tx="244" ty="207" name="Right sleeve"/>
             <Tendon boneId="1:43" tx="156" ty="207" name="Left sleeve"/>
             <Tendon boneId="2:2" tx="200" ty="200" name="Head at neck base"/>
+            <Tendon boneId="6:20" tx="200" ty="267" name="Jersey above waist"/>
           </Skin>
         </Mesh>
       </Image>
+      <RootBone y="-119" length="60" scaleX=".9" scaleY="1.34" name="Chest from waist" id="6:20"/>
+      <Node y="-20" name="Raised shoulder line">
       <Node x="40" y="-179" name="Right shoulder girdle" id="1:40">
         <RootBone length="45" name="Right sleeve bone" id="1:42"/>
         <Node x="18" y="22" rotation="1.5707963" scaleY="0.55" name="Right wing joint" id="1:23">
-          <Image originX="0.075" originY="0.53" scaleX="0.09569378" scaleY="0.09569378" assetId="1:61" name="Right wing"/>
+          <Image originX="0.075" originY="0.53" scaleX="0.12759171" scaleY="0.11004785" assetId="1:61" name="Right wing"/>
         </Node>
       </Node>
       <Node x="-40" y="-179" name="Left shoulder girdle" id="1:41">
         <RootBone length="45" name="Left sleeve bone" id="1:43"/>
         <Node x="-18" y="22" rotation="-1.5707963" scaleX="-1" scaleY="0.55" name="Left wing joint" id="1:24">
-          <Image originX="0.075" originY="0.53" scaleX="0.09569378" scaleY="0.09569378" assetId="1:61" name="Left wing"/>
+          <Image originX="0.075" originY="0.53" scaleX="0.12759171" scaleY="0.11004785" assetId="1:61" name="Left wing"/>
         </Node>
+      </Node>
       </Node>
       <RootBone length="120" scaleX="0.9" name="Slim torso anchor" id="1:30"/>
     </Node>
@@ -97,6 +101,34 @@
         <AnimationState x="180" y="0" animationId="1:6" id="1:12"/>
       </StateMachineLayer>
     </StateMachine>
+    <!-- Keep the cuff joints, torso skin and official crest attached in all three poses. -->
+    <StateMachine name="Jersey" id="6:1"><StateMachineLayer name="Show the crest">
+      <AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="6:2"/></EntryState><AnimationState id="6:2" animationId="6:3" x="180"/>
+    </StateMachineLayer></StateMachine>
+    <LinearAnimation name="Proud chest" id="6:3" duration="130" loopValue="loop">
+      <KeyedObject objectId="1:20">
+        <KeyedProperty property="scaleX"><KeyFrameDouble value=".82" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="36" value=".92" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="96" value=".82"/></KeyedProperty>
+        <KeyedProperty property="scaleY"><KeyFrameDouble value=".80" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="36" value=".87" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="96" value=".80"/></KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="1:40"><KeyedProperty property="rotation"><KeyFrameDouble value="-.15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value="-.56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="94" value="-.15"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="1:41"><KeyedProperty property="rotation"><KeyFrameDouble value=".15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value=".56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="94" value=".15"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="1:23"><KeyedProperty property="rotation"><KeyFrameDouble value="1.67" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value="1.3" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="94" value="1.67"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="1:24"><KeyedProperty property="rotation"><KeyFrameDouble value="-1.67" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value="-1.3" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="94" value="-1.67"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="2:1"><KeyedProperty property="rotation"><KeyFrameDouble value="-.1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="88" value=".09" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="130" value="-.1"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <StateMachine name="YoungAdult" id="6:4"><StateMachineLayer name="Salute">
+      <AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="6:5"/></EntryState><AnimationState id="6:5" animationId="6:6" x="180"/>
+    </StateMachineLayer></StateMachine>
+    <LinearAnimation name="Wing salute and nod" id="6:6" duration="113" loopValue="loop">
+      <KeyedObject objectId="1:40"><KeyedProperty property="rotation"><KeyFrameDouble value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="26" value="-.55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="61" value="-.45" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="89" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="1:23"><KeyedProperty property="rotation"><KeyFrameDouble value="1.57" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="28" value="-.56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="43" value=".05" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="58" value="-.65" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="91" value="1.57"/></KeyedProperty>
+        <KeyedProperty property="scaleY"><KeyFrameDouble value=".55" interpolationType="linear"/><KeyFrameDouble frame="29" value=".9" interpolationType="linear"/><KeyFrameDouble frame="61" value=".9" interpolationType="linear"/><KeyFrameDouble frame="91" value=".55"/></KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="2:1"><KeyedProperty property="rotation"><KeyFrameDouble value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="29" value="-.12" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="77" value=".08" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="113" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+    <StateMachine name="JerseyFast" id="6:7"><StateMachineLayer name="Proud"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="6:8"/></EntryState><AnimationState x="180" id="6:8" animationId="6:3" speed="1.17"/></StateMachineLayer></StateMachine>
+    <StateMachine name="YoungAdultFast" id="6:9"><StateMachineLayer name="Quick wave"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="6:10"/></EntryState><AnimationState x="180" id="6:10" animationId="6:6" speed="1.19"/></StateMachineLayer></StateMachine>
+    <StateMachine name="FullFlight" id="6:11"><StateMachineLayer name="Soar"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="6:12"/></EntryState><AnimationState x="180" id="6:12" animationId="1:6" speed="1.22"/></StateMachineLayer></StateMachine>
     <!-- Four seconds: rest, alternating upstrokes/downstrokes, then rest. -->
     <LinearAnimation duration="240" loopValue="loop" name="Bird wingbeats and falling feathers" id="1:6">
       <KeyedObject objectId="1:72"><KeyedProperty property="y">

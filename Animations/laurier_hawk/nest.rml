@@ -1,0 +1,58 @@
+<Rive version="1" kind="fragment">
+  <ImageAsset file="art/egg.png" name="Speckled egg" id="4:1"/>
+  <ImageAsset file="art/cap.png" name="Shell cap" id="4:2"/>
+  <ImageAsset file="art/shell.png" name="Shell cup" id="4:3"/>
+  <ImageAsset file="art/chick.png" name="Midas chick" id="4:4"/>
+  <ImageAsset file="art/fluff.png" name="Down and talons" id="4:5"/>
+  <ImageAsset file="art/flight.png" name="Flight feathers" id="4:6"/>
+  <Artboard x="0" y="500" width="400" height="440" name="Egg" id="4:10" defaultStateMachineId="4:11" styleId="4:12">
+    <LayoutComponentStyle id="4:12"/>
+    <Image assetId="4:1" x="200" y="361" originY="0.89" scaleX=".66" scaleY=".66" id="4:13" name="Rock on shell base"/>
+    <Shape x="200" y="364"><Ellipse width="153" height="15"/><Fill><SolidColor colorValue="20251B3B"/></Fill></Shape>
+    <StateMachine name="Grow" id="4:11"><StateMachineLayer name="Nest"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="4:14"/></EntryState><AnimationState x="180" id="4:14" animationId="4:15"/></StateMachineLayer></StateMachine>
+    <LinearAnimation duration="210" loopValue="loop" name="A little kick" id="4:15">
+      <KeyedObject objectId="4:13"><KeyedProperty property="rotation">
+        <KeyFrameDouble value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+        <KeyFrameDouble frame="43" value="-.125" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+        <KeyFrameDouble frame="68" value=".1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+        <KeyFrameDouble frame="88" value="-.05" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+        <KeyFrameDouble frame="105" value="0"/><KeyFrameDouble frame="145" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+        <KeyFrameDouble frame="160" value=".07" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="181" value="0"/>
+      </KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard x="440" y="500" width="400" height="440" name="Crack" id="4:20" defaultStateMachineId="4:21" styleId="4:22">
+    <LayoutComponentStyle id="4:22"/>
+    <Node x="200" y="363" id="4:23" name="Shaking shell">
+      <Image assetId="4:2" y="-203" scaleX=".62" scaleY=".62" id="4:26" name="Lifting shell"/>
+      <Image assetId="4:3" y="-96" scaleX=".6" scaleY=".6"/>
+    </Node>
+    <Shape x="200" y="364"><Ellipse width="154" height="15"/><Fill><SolidColor colorValue="20251B3B"/></Fill></Shape>
+    <StateMachine name="Grow" id="4:21"><StateMachineLayer name="Cracking"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="4:24"/></EntryState><AnimationState x="180" id="4:24" animationId="4:25"/></StateMachineLayer></StateMachine>
+    <LinearAnimation duration="155" loopValue="loop" name="Knock twice" id="4:25">
+      <KeyedObject objectId="4:23"><KeyedProperty property="rotation">
+        <KeyFrameDouble value="0" interpolationType="linear"/><KeyFrameDouble frame="12" value=".07" interpolationType="linear"/><KeyFrameDouble frame="21" value="-.08" interpolationType="linear"/><KeyFrameDouble frame="30" value=".06" interpolationType="linear"/><KeyFrameDouble frame="39" value="-.04" interpolationType="linear"/><KeyFrameDouble frame="55" value="0"/>
+        <KeyFrameDouble frame="89" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="110" value="-.095" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="137" value="0"/>
+      </KeyedProperty></KeyedObject>
+      <KeyedObject objectId="4:26"><KeyedProperty property="y">
+        <KeyFrameDouble value="-203" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="22" value="-244" interpolationType="linear"/><KeyFrameDouble frame="40" value="-192" interpolationType="linear"/><KeyFrameDouble frame="46" value="-207" interpolationType="linear"/><KeyFrameDouble frame="53" value="-197" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="106" value="-226" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="132" value="-203"/>
+      </KeyedProperty><KeyedProperty property="rotation"><KeyFrameDouble value="0" interpolationType="linear"/><KeyFrameDouble frame="22" value=".13" interpolationType="linear"/><KeyFrameDouble frame="40" value="0" interpolationType="linear"/><KeyFrameDouble frame="106" value="-.09" interpolationType="linear"/><KeyFrameDouble frame="132" value="0"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard x="880" y="500" width="400" height="440" name="Hatch" id="4:30" defaultStateMachineId="4:31" styleId="4:32">
+    <LayoutComponentStyle id="4:32"/>
+    <Image assetId="4:3" x="200" y="275" scaleX=".62" scaleY=".62"/>
+    <Node x="200" y="171" id="4:33" name="Peek out">
+      <Image assetId="4:2" x="-8" y="-81" rotation="-.23" scaleX=".39" scaleY=".30" id="4:36" name="Shell hat"/>
+      <Image assetId="4:4" x="-4" y="-9" scaleX=".47" scaleY=".47"/>
+    </Node>
+    <Shape x="200" y="375"><Ellipse width="158" height="15"/><Fill><SolidColor colorValue="20251B3B"/></Fill></Shape>
+    <StateMachine name="Grow" id="4:31"><StateMachineLayer name="Hatch"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="4:34"/></EntryState><AnimationState x="180" id="4:34" animationId="4:35"/></StateMachineLayer></StateMachine>
+    <LinearAnimation duration="168" loopValue="loop" name="Pop and tip hat" id="4:35">
+      <KeyedObject objectId="4:33"><KeyedProperty property="y">
+        <KeyFrameDouble value="200" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="24" value="155" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="43" value="171" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="92" value="164" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="134" value="170" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="168" value="200"/>
+      </KeyedProperty><KeyedProperty property="rotation"><KeyFrameDouble value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="60" value="-.14" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="110" value=".16" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="168" value="0"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="4:36"><KeyedProperty property="y"><KeyFrameDouble value="-81" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="29" value="-95" interpolationType="linear"/><KeyFrameDouble frame="42" value="-79" interpolationType="linear"/><KeyFrameDouble frame="49" value="-84" interpolationType="linear"/><KeyFrameDouble frame="55" value="-81"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+</Rive>

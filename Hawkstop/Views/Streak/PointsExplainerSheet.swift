@@ -19,12 +19,12 @@ struct PointsExplainerSheet: View {
     }
 
     static var ways: [Way] {
-        let streak = (1...7).map(StreakStore.points(forDayInCycle:))
+        let streak = (1...7).map(WeeklyStreak.points(week:))
         let bucket = BucketListCatalog.allItems.map(\.points)
         let hawkle = (1...HawkleGame.maxGuesses).map(HawkleGame.points(forGuessCount:))
         return [
-            Way(id: "streak", icon: .fire, title: "Check in every day",
-                detail: "Open Hawkstop daily. Each day of a 7-day streak pays more.",
+            Way(id: "streak", icon: .fire, title: "Raise Midas",
+                detail: "Open Hawkstop once a week. Midas hatches in week 3 and grows up in week 24.",
                 minPoints: streak.min() ?? 0, maxPoints: streak.max() ?? 0),
             Way(id: "claim", icon: .ticket, title: "Claim points on events",
                 detail: "Open an upcoming event and claim its points, up to \(StreakStore.dailyEventClaimLimit) a day.",

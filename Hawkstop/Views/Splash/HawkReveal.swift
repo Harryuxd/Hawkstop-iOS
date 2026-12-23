@@ -17,7 +17,7 @@ struct HawkMark: View {
         ZStack {
             if progress < 1 {
                 switch reveal {
-                case .ribbon: ribbon
+                case .ribbon: EmptyView() // Ribbon is rendered by RibbonHawkView.
                 case .echo: echo
                 case .sweep: sweep
                 case .particles: particles
@@ -36,45 +36,6 @@ struct HawkMark: View {
         let t = min(1, max(0, (time - start) / (end - start)))
         return t * t * (3 - 2 * t)
     }
-
-    // Follow the long breast stroke to the beak, then fan out along the feathers.
-    private var ribbon: some View {
-        Canvas { context, size in
-            context.scaleBy(x: size.width / 207, y: size.height / 191)
-            for (index, path) in Self.strokes.enumerated() {
-                let delay = [0.0, 0.28, 0.39, 0.46][index]
-                let t = smooth(progress, delay, delay + (index == 0 ? 0.52 : 0.39))
-                let line = path.trimmedPath(from: 0, to: t)
-                let width = [5.0, 8, 9, 6][index] * (0.25 + 0.75 * t)
-                context.stroke(line, with: .color(Self.gold),
-                               style: StrokeStyle(lineWidth: width, lineCap: .round))
-                let tip = path.trimmedPath(from: max(0, t - 0.12), to: t)
-                context.stroke(tip, with: .color(.white.opacity(0.75)), lineWidth: width * 0.5)
-            }
-        }
-        .opacity(1 - smooth(progress, 0.68, 0.95))
-    }
-
-    // Control points in the original 207 × 191 artwork.
-    private static let strokes: [Path] = [
-        Path { p in
-            p.move(to: CGPoint(x: 34, y: 177))
-            p.addCurve(to: CGPoint(x: 187, y: 52), control1: CGPoint(x: 78, y: 119), control2: CGPoint(x: 161, y: 33))
-        },
-        Path { p in
-            p.move(to: CGPoint(x: 187, y: 52))
-            p.addQuadCurve(to: CGPoint(x: 167, y: 24), control: CGPoint(x: 188, y: 28))
-            p.addCurve(to: CGPoint(x: 20, y: 38), control1: CGPoint(x: 150, y: -12), control2: CGPoint(x: 90, y: 44))
-        },
-        Path { p in
-            p.move(to: CGPoint(x: 125, y: 70))
-            p.addCurve(to: CGPoint(x: 18, y: 47), control1: CGPoint(x: 114, y: 24), control2: CGPoint(x: 65, y: 70))
-        },
-        Path { p in
-            p.move(to: CGPoint(x: 91, y: 92))
-            p.addCurve(to: CGPoint(x: 23, y: 61), control1: CGPoint(x: 145, y: 51), control2: CGPoint(x: 51, y: 70))
-        }
-    ]
 
     private var echo: some View {
         ZStack {

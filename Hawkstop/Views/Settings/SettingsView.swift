@@ -44,8 +44,8 @@ struct SettingsView: View {
                                 .foregroundStyle(Color(hex: 0xFF5722))
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Daily Streak & Points").font(.brand(.headline))
-                            Text("\(StreakStore.shared.currentStreak) day streak • \(StreakStore.shared.totalPoints) points")
+                            Text("Weekly Streak & Points").font(.brand(.headline))
+                            Text("\(StreakStore.shared.currentStreak) week streak • \(StreakStore.shared.totalPoints) points")
                                 .font(.brand(.caption))
                                 .foregroundStyle(HawkstopColors.textSecondary)
                         }

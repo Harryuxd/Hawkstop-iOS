@@ -43,7 +43,7 @@ struct HawkstopApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Self.scheduleRefresh() }
-            if phase == .active { Task { await HawkleNotifications.reschedule() } }
+            if phase == .active, !showingSplash { Task { await HawkleNotifications.reschedule() } }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) { [store] in
             Self.scheduleRefresh()
@@ -76,8 +76,14 @@ struct HawkstopApp: App {
             .environment(maps)
             .environment(usports)
             .tint(HawkstopColors.laurierGold)
-            .task { await store.startPushSync() }
-            .task { await HawkleNotifications.reschedule() }
+            .task(id: showingSplash) {
+                guard !showingSplash else { return }
+                await store.startPushSync()
+            }
+            .task(id: showingSplash) {
+                guard !showingSplash else { return }
+                await HawkleNotifications.reschedule()
+            }
             #if DEBUG
             .task {
                 // `-HawkstopWeatherProbe YES` prints one WeatherKit round trip for diagnosing entitlement issues.

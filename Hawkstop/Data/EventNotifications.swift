@@ -232,16 +232,24 @@ final class NotificationRouter {
 /// Shows reminders as banners while the app is open, and opens the event when one is tapped.
 final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationPresenter()
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async {
+            completionHandler([.banner, .list, .sound])
+        }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
         let request = response.notification.request
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let eventID = request.content.userInfo["eventID"] as? String else { return }
+        let isDefaultAction = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        let eventID = request.content.userInfo["eventID"] as? String
         let confirming = request.identifier.hasPrefix("checkin-")
-        await MainActor.run {
+        // UIKit's response completion updates scene snapshots and must run on the main queue.
+        // The async delegate bridge can invoke it on a worker thread, even after MainActor.run.
+        DispatchQueue.main.async {
+            defer { completionHandler() }
+            guard isDefaultAction, let eventID else { return }
             let router = NotificationRouter.shared
             if confirming { router.confirmingCheckInEventID = eventID }
             router.openedEventID = eventID

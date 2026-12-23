@@ -1,0 +1,61 @@
+<Rive version="1" kind="fragment">
+  <Artboard x="1320" y="500" width="400" height="440" name="Baby" id="5:10" defaultStateMachineId="5:11" styleId="5:12">
+    <LayoutComponentStyle id="5:12"/>
+    <Node x="200" y="375" name="Hop" id="5:13">
+      <Node y="-154" id="5:16" name="Neck"><Image x="-4" y="-61" scaleX=".445" scaleY=".445" assetId="4:4"/></Node>
+      <Image y="-67" assetId="4:5">
+        <Mesh name="Longer chest above the hip line" triangleIndexBytes="AAECAAIFBQIDBQME">
+          <ContourMeshVertex x="-105" y="-145" u="0" v="0"/>
+          <ContourMeshVertex x="105" y="-145" u="1" v="0"/>
+          <ContourMeshVertex x="105" y="9" u="1" v=".54"/>
+          <ContourMeshVertex x="105" y="110" u="1" v="1"/>
+          <ContourMeshVertex x="-105" y="110" u="0" v="1"/>
+          <ContourMeshVertex x="-105" y="9" u="0" v=".54"/>
+        </Mesh>
+      </Image>
+      <Image x="49" y="-130" originX=".16" originY=".53" rotation=".55" scaleX=".27" scaleY=".27" assetId="4:6" id="5:17"/>
+      <Image x="-49" y="-130" originX=".16" originY=".53" rotation="-.55" scaleX="-.27" scaleY=".27" assetId="4:6" id="5:18"/>
+    </Node>
+    <Shape x="200" y="377" id="5:19"><Ellipse width="137" height="16"/><Fill><SolidColor colorValue="20251B3B"/></Fill></Shape>
+    <StateMachine name="Grow" id="5:11"><StateMachineLayer name="Practice"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="5:14"/></EntryState><AnimationState x="180" id="5:14" animationId="5:15"/></StateMachineLayer></StateMachine>
+    <StateMachine name="GrowFast" id="5:30"><StateMachineLayer name="Confident hop"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="5:31"/></EntryState><AnimationState x="180" id="5:31" animationId="5:15" speed="1.13"/></StateMachineLayer></StateMachine>
+    <LinearAnimation duration="139" loopValue="loop" name="Balance and hop" id="5:15">
+      <KeyedObject objectId="5:13">
+        <KeyedProperty property="y"><KeyFrameDouble value="375"/><KeyFrameDouble frame="40" value="375" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="58" value="333" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="76" value="375"/></KeyedProperty>
+        <KeyedProperty property="scaleY"><KeyFrameDouble value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="39" value=".94" interpolationType="linear"/><KeyFrameDouble frame="48" value="1.02" interpolationType="linear"/><KeyFrameDouble frame="75" value="1" interpolationType="linear"/><KeyFrameDouble frame="80" value=".94" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="94" value="1"/></KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="5:16"><KeyedProperty property="rotation"><KeyFrameDouble value="-.09" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="38" value=".13" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="61" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="104" value=".1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="139" value="-.09"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:17"><KeyedProperty property="rotation"><KeyFrameDouble value=".55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="37" value="-.55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="55" value=".7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="72" value="-.35" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="105" value=".55"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:18"><KeyedProperty property="rotation"><KeyFrameDouble value="-.55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="37" value=".55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="55" value="-.7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="72" value=".35" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="105" value="-.55"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:19"><KeyedProperty property="scaleX"><KeyFrameDouble value="1"/><KeyFrameDouble frame="40" value="1" interpolationType="linear"/><KeyFrameDouble frame="58" value=".72" interpolationType="linear"/><KeyFrameDouble frame="76" value="1"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard x="1760" y="500" width="400" height="440" name="Flight" id="5:20" defaultStateMachineId="5:21" styleId="5:22">
+    <LayoutComponentStyle id="5:22"/>
+    <Node x="200" y="369" name="Lift" id="5:23">
+      <Node y="-181" id="5:26" name="Look"><Image x="-3" y="-54" scaleX=".405" scaleY=".405" assetId="4:4"/></Node>
+      <Image y="-84" assetId="4:5">
+        <Mesh name="Flight chest above the hip line" triangleIndexBytes="AAECAAIFBQIDBQME">
+          <ContourMeshVertex x="-108" y="-164" u="0" v="0"/>
+          <ContourMeshVertex x="108" y="-164" u="1" v="0"/>
+          <ContourMeshVertex x="108" y="11" u="1" v=".54"/>
+          <ContourMeshVertex x="108" y="138" u="1" v="1"/>
+          <ContourMeshVertex x="-108" y="138" u="0" v="1"/>
+          <ContourMeshVertex x="-108" y="11" u="0" v=".54"/>
+        </Mesh>
+      </Image>
+      <Image x="49" y="-145" originX=".16" originY=".53" scaleX=".37" scaleY=".36" assetId="4:6" id="5:27"/>
+      <Image x="-49" y="-145" originX=".16" originY=".53" scaleX="-.37" scaleY=".36" assetId="4:6" id="5:28"/>
+    </Node>
+    <Shape x="200" y="386" id="5:29"><Ellipse width="140" height="18"/><Fill><SolidColor colorValue="20251B3B"/></Fill></Shape>
+    <StateMachine name="Grow" id="5:21"><StateMachineLayer name="Wings"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="5:24"/></EntryState><AnimationState x="180" id="5:24" animationId="5:25"/></StateMachineLayer></StateMachine>
+    <StateMachine name="GrowFast" id="5:32"><StateMachineLayer name="Confident flight"><AnyState y="-120"/><ExitState x="360" y="-120"/><EntryState><StateTransition stateToId="5:33"/></EntryState><AnimationState x="180" id="5:33" animationId="5:25" speed="1.15"/></StateMachineLayer></StateMachine>
+    <LinearAnimation duration="108" loopValue="loop" name="Lift and glide" id="5:25">
+      <KeyedObject objectId="5:23"><KeyedProperty property="y"><KeyFrameDouble value="369" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="24" value="345" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="37" value="352" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="57" value="330" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="108" value="369"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:26"><KeyedProperty property="rotation"><KeyFrameDouble value="-.14" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="57" value=".12" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="108" value="-.14"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:27"><KeyedProperty property="rotation"><KeyFrameDouble value="-.56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="19" value=".65" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value="-.56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="51" value=".63" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="74" value="-.28" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="108" value="-.56"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:28"><KeyedProperty property="rotation"><KeyFrameDouble value=".56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="19" value="-.65" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="35" value=".56" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="51" value="-.63" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="74" value=".28" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="108" value=".56"/></KeyedProperty></KeyedObject>
+      <KeyedObject objectId="5:29"><KeyedProperty property="scaleX"><KeyFrameDouble value=".94" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="57" value=".57" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="108" value=".94"/></KeyedProperty></KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+</Rive>

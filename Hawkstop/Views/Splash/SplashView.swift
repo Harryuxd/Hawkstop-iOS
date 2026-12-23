@@ -23,6 +23,10 @@ struct SplashView: View {
                 .opacity(leaving ? 0 : 1)
             if (previewStart != nil || Self.showsSnowfall()), !reduceMotion {
                 LottieView(animation: .named("Snowfall"))
+                    // Interpolate the authored frames at the display's refresh rate.
+                    // Automatic rendering prefers Core Animation when the asset supports it.
+                    .configuration(LottieConfiguration(renderingEngine: .automatic))
+                    .configure(\.respectAnimationFrameRate, to: false)
                     .playing(loopMode: .loop)
                     .resizable()
                     .ignoresSafeArea()
@@ -49,6 +53,13 @@ struct SplashView: View {
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(!leaving)
         .onChange(of: previewStart) { _, date in start = date }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, start == nil, !reduceMotion else { return }
+            // Let the initial view and snowfall commit before running the reveal.
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled, start == nil, !didFinish else { return }
+            start = .now
+        }
         .task(id: start) {
             guard reduceMotion || start != nil else { return }
             await play()
@@ -65,15 +76,13 @@ struct SplashView: View {
                 .animation(reduceMotion ? nil : .easeIn(duration: 0.5), value: start)
             if reduceMotion {
                 HawkMark(reveal: reveal, progress: 1)
+            } else if reveal == .ribbon {
+                RibbonHawkView(start: start)
+                    .frame(width: 188, height: 188 * 191 / 207)
             } else {
                 TimelineView(.animation(paused: revealFinished)) { timeline in
                     let elapsed = start.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
                     HawkMark(reveal: reveal, progress: revealFinished ? 1 : min(1, elapsed / HawkReveal.duration))
-                        // Cold launch can spend several frames preparing Home and the snow.
-                        // Start the reveal clock only once the timeline actually advances.
-                        .onChange(of: timeline.date) { _, _ in
-                            if start == nil, scenePhase == .active { start = .now }
-                        }
                 }
             }
         }
