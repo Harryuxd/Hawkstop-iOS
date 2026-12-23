@@ -67,6 +67,7 @@ struct FAGlyph: Hashable, Sendable {
         "music.note": FAGlyph(0xf001), "fork.knife": FAGlyph(0xf2e7), "gamecontroller.fill": FAGlyph(0xf11b),
         "paintpalette.fill": FAGlyph(0xf53f), "wand.and.stars": FAGlyph(0xf0d0), "person.3.fill": FAGlyph(0xf0c0),
         "bird.fill": FAGlyph(0xf520), "gift.fill": FAGlyph(0xf06b), "party.popper": FAGlyph(0xf79f),
+        "lightbulb": FAGlyph(0xf0eb), "flag": FAGlyph(0xf024, .regular),
     ]
 
     /// The glyph as a template image, for menus, pickers and swipe actions, which only draw an `Image`.

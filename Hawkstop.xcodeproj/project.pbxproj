@@ -228,11 +228,11 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Hawkstop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 32;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Indoor Lab uses the camera to scan your rooms into a floor plan.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Use the camera to scan rooms into a floor plan in Indoor Lab.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Indoor Lab counts your steps and senses stairs to follow where you are inside a scanned home.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save an event poster when you choose Save Image from sharing options.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -243,7 +243,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ca.hawkstop.wlu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -260,11 +260,11 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Hawkstop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 25;
+				CURRENT_PROJECT_VERSION = 32;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Hawkstop-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hawkstop;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Indoor Lab uses the camera to scan your rooms into a floor plan.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Use the camera to scan rooms into a floor plan in Indoor Lab.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Indoor Lab counts your steps and senses stairs to follow where you are inside a scanned home.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save an event poster when you choose Save Image from sharing options.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -275,7 +275,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ca.hawkstop.wlu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

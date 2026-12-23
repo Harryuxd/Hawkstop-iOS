@@ -13,13 +13,14 @@ struct PointsRulesSheet: View {
     }
 
     private var rules: [Rule] {
-        let streak = (1...7).map { String(StreakStore.points(forDayInCycle: $0)) }
+        let streak = (1...7).map { String(WeeklyStreak.points(week: $0)) }
         let hawkle = (1...HawkleGame.maxGuesses).map(HawkleGame.points(forGuessCount:))
         let stay = Int(CheckInPolicy.minimumStay / 60)
         return [
-            Rule(id: "streak", icon: .fire, title: "Daily streak", lines: [
-                "Open Hawkstop once a day. Days 1 to 7 pay \(ListFormatter.localizedString(byJoining: streak)) points, then the cycle starts again.",
-                "Missing a day restarts your streak at day 1.",
+            Rule(id: "streak", icon: .fire, title: "Weekly streak", lines: [
+                "Open Hawkstop once a week. Weeks 1 to 7 pay \(ListFormatter.localizedString(byJoining: streak)) points, then 100 points each week.",
+                "Weeks start Monday at midnight in Toronto. Reading weeks and winter closure pause your streak.",
+                "Miss a full active week and Midas returns to an egg. Your next visit starts week 1.",
             ]),
             Rule(id: "checkin", icon: .locationDot, title: "Checking in at events (\(CheckInPolicy.points) points)", lines: [
                 "Only official, in-person events with a set time and place count. Events made in Hawkstop and Athletics games don't count yet.",

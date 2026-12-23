@@ -7,3 +7,10 @@ xcuserdata/
 
 # Local xcodebuild output
 /build/
+
+# The wluhawkstop.ca site, a checkout of its own repo (Harryuxd/hawkstop-web)
+/web/
+
+# Local tool caches
+.wrangler/
+.claude/

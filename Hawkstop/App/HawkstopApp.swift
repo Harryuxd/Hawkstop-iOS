@@ -31,47 +31,65 @@ struct HawkstopApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                RootTabView()
-                    // Home eases up from slightly smaller as the splash lifts off it.
-                    .scaleEffect(revealingHome || UIAccessibility.isReduceMotionEnabled ? 1 : 0.96)
-                if showingSplash {
-                    SplashView {
-                        withAnimation(.smooth(duration: 0.55)) { revealingHome = true }
-                    } onFinished: {
-                        showingSplash = false
-                    }
-                    .zIndex(1)
-                }
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-CompareHawkReveals") {
+                HawkComparison()
+            } else {
+                content
             }
-                .font(.brand(.body))
-                .environment(\.isShowingSplash, showingSplash)
-                // Home is drawn in the person's own appearance from the start. Forcing dark here during the splash
-                // left a dark Home showing through the fade before it snapped back to light.
-                .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
-                // The splash is always purple, so the status bar stays out of its way rather than flipping colour.
-                .statusBarHidden(showingSplash)
-                .environment(store)
-                .environment(maps)
-                .environment(usports)
-                .tint(HawkstopColors.laurierGold)
-                .task { await store.startPushSync() }
-                .task { await HawkleNotifications.reschedule() }
-                #if DEBUG
-                .task {
-                    // `-HawkstopWeatherProbe YES` prints one WeatherKit round trip for diagnosing entitlement issues.
-                    guard UserDefaults.standard.bool(forKey: "HawkstopWeatherProbe") else { return }
-                    await EventWeatherCache.probe()
-                }
-                #endif
+            #else
+            content
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Self.scheduleRefresh() }
-            if phase == .active { Task { await HawkleNotifications.reschedule() } }
+            if phase == .active, !showingSplash { Task { await HawkleNotifications.reschedule() } }
         }
         .backgroundTask(.appRefresh(Self.refreshTaskID)) { [store] in
             Self.scheduleRefresh()
             await store.backgroundRefresh()
         }
+    }
+
+    private var content: some View {
+        ZStack {
+            RootTabView()
+                // Home eases up from slightly smaller as the splash lifts off it.
+                .scaleEffect(revealingHome || UIAccessibility.isReduceMotionEnabled ? 1 : 0.96)
+            if showingSplash {
+                SplashView {
+                    withAnimation(.smooth(duration: 0.55)) { revealingHome = true }
+                } onFinished: {
+                    showingSplash = false
+                }
+                .zIndex(1)
+            }
+        }
+            .font(.brand(.body))
+            .environment(\.isShowingSplash, showingSplash)
+            // Home is drawn in the person's own appearance from the start. Forcing dark here during the splash
+            // left a dark Home showing through the fade before it snapped back to light.
+            .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
+            // The splash is always purple, so the status bar stays out of its way rather than flipping colour.
+            .statusBarHidden(showingSplash)
+            .environment(store)
+            .environment(maps)
+            .environment(usports)
+            .tint(HawkstopColors.laurierGold)
+            .task(id: showingSplash) {
+                guard !showingSplash else { return }
+                await store.startPushSync()
+            }
+            .task(id: showingSplash) {
+                guard !showingSplash else { return }
+                await HawkleNotifications.reschedule()
+            }
+            #if DEBUG
+            .task {
+                // `-HawkstopWeatherProbe YES` prints one WeatherKit round trip for diagnosing entitlement issues.
+                guard UserDefaults.standard.bool(forKey: "HawkstopWeatherProbe") else { return }
+                await EventWeatherCache.probe()
+            }
+            #endif
     }
 }

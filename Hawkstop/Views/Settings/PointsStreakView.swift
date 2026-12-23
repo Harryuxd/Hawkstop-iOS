@@ -104,7 +104,7 @@ public struct PointsStreakView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showingCelebrationSheet) {
             StreakCelebrationSheet(
-                pointsAwarded: store.todayPointsReward,
+                pointsAwarded: store.weeklyReward,
                 streakCount: store.currentStreak
             )
         }
@@ -115,7 +115,7 @@ public struct PointsStreakView: View {
             if remaining > 0 {
                 return Alert(
                     title: Text(item.title),
-                    message: Text("You need \(remaining.formatted()) more Hawk Points to unlock this reward. Keep your daily streak going and claim points on campus events!"),
+                    message: Text("You need \(remaining.formatted()) more Hawk Points to unlock this reward. Keep your weekly streak going and claim points on campus events!"),
                     dismissButton: .default(Text("Got it"))
                 )
             } else {
@@ -149,7 +149,7 @@ public struct PointsStreakView: View {
                 } label: {
                     HStack(spacing: 5) {
                         FAIcon(.fire, size: 13, color: HawkstopColors.laurierGold)
-                        Text("\(store.currentStreak)d Streak")
+                        Text("\(store.currentStreak)w Streak")
                             .font(.appFont(size: 13, weight: .bold, relativeTo: .footnote))
                             .foregroundStyle(.white)
                     }
@@ -158,7 +158,7 @@ public struct PointsStreakView: View {
                     .background(.white.opacity(0.14), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("View \(store.currentStreak) day streak")
+                .accessibilityLabel("View \(store.currentStreak) week streak")
 
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
@@ -213,7 +213,7 @@ public struct PointsStreakView: View {
                 VStack(alignment: .leading, spacing: 26) {
                     switch activeTab {
                     case .redeem:
-                        sevenDayCycleSection
+                        weeklyProgress
                         earnMoreBanner
                         redeemCatalogSection
                     case .offers:
@@ -261,77 +261,28 @@ public struct PointsStreakView: View {
         }
     }
 
-    // MARK: - 7-Day Cycle Strip
-
-    private var sevenDayCycleSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center) {
-                Text("7-Day Login Streak")
-                    .font(.appFont(size: 17, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(PointsPalette.ink)
-                Spacer()
-                HStack(spacing: 5) {
-                    FAIcon(.trophy, size: 11, color: .white)
-                    Text("Best: \(store.longestStreak)d")
-                        .font(.appFont(size: 12, weight: .bold, relativeTo: .caption))
-                        .foregroundStyle(.white)
+    private var weeklyProgress: some View {
+        Button { showingCelebrationSheet = true } label: {
+            VStack(spacing: 14) {
+                HStack {
+                    Text("Midas · Week \(store.currentStreak)")
+                        .font(.brand(size: 18, weight: .bold))
+                    Spacer()
+                    Text("Best: \(store.longestStreak)w")
+                        .font(.brand(size: 14, weight: .bold))
+                    Image(systemName: "chevron.right")
                 }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 5)
-                .background(HawkstopColors.laurierPurple, in: Capsule())
-                .fixedSize(horizontal: true, vertical: false)
-            }
-            .padding(.horizontal, 20)
-
-            HStack(spacing: 6) {
-                ForEach(1...7, id: \.self) { day in
-                    let pts = StreakStore.points(forDayInCycle: day)
-                    let isCurrent = store.currentCycleDay == day
-                    let isPast = store.currentCycleDay > day
-                    let isDay7 = day == 7
-
-                    VStack(spacing: 7) {
-                        Text("D\(day)")
-                            .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
-                            .foregroundStyle(isCurrent ? PointsPalette.ink : PointsPalette.meta)
-
-                        ZStack {
-                            Circle()
-                                .fill(dayCircleFill(isCurrent: isCurrent, isPast: isPast))
-                                .frame(width: 34, height: 34)
-
-                            if isPast {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.white)
-                            } else if isCurrent {
-                                FAIcon(.fire, size: 14, color: HawkstopColors.laurierGold)
-                            } else if isDay7 {
-                                Image(systemName: "gift.fill")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(HawkstopColors.sheetPurple)
-                            } else {
-                                Text("+\(pts)")
-                                    .font(.appFont(size: 11, weight: .bold, relativeTo: .caption2))
-                                    .foregroundStyle(PointsPalette.ink)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(isCurrent ? HawkstopColors.laurierGold : PointsPalette.stroke, lineWidth: isCurrent ? 1.5 : 1)
-                    )
+                .foregroundStyle(PointsPalette.ink)
+                MidasProgress(week: store.currentStreak, tint: HawkstopColors.sheetPurple)
+                if WeeklyStreak.isBreak(.now) {
+                    Text("Academic break · Growth paused")
+                        .font(.footnote).foregroundStyle(PointsPalette.meta)
                 }
             }
             .padding(.horizontal, 20)
+            .contentShape(Rectangle())
         }
-    }
-
-    private func dayCircleFill(isCurrent: Bool, isPast: Bool) -> Color {
-        if isCurrent || isPast { return HawkstopColors.laurierPurple }
-        return PointsPalette.pillFill
+        .buttonStyle(.plain)
     }
 
     // MARK: - Earn More Banner
@@ -526,7 +477,7 @@ public struct PointsStreakView: View {
     private var filteredHistory: [PointTransaction] {
         switch selectedSource {
         case .all: store.history
-        case .streak: store.history.filter { $0.sourceType == .dailyStreak || $0.sourceType == .welcomeBonus }
+        case .streak: store.history.filter { $0.sourceType == .weeklyStreak || $0.sourceType == .welcomeBonus }
         case .events: store.history.filter { $0.sourceType == .eventView || $0.sourceType == .eventCheckin || $0.sourceType == .eventShare }
         case .bucket: store.history.filter { $0.sourceType == .bucketList }
         }
@@ -679,7 +630,7 @@ public struct PointsStreakView: View {
 
     private func sourceTint(for source: PointSourceType) -> Color {
         switch source {
-        case .dailyStreak: HawkstopColors.orange
+        case .weeklyStreak: HawkstopColors.orange
         case .bucketList: HawkstopColors.laurierGold
         case .eventCheckin, .eventView: HawkstopColors.sheetPurple
         case .welcomeBonus: HawkstopColors.violet

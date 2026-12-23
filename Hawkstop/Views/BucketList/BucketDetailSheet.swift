@@ -10,6 +10,8 @@ struct BucketDetailSheet: View {
     @Environment(EventStore.self) private var events
     @ScaledMetric(relativeTo: .headline) private var actionHeight = 56
     @State private var editingMemory = false
+    @State private var givingFeedback = false
+    @State private var feedbackSent = false
     @State private var openedEvent: CampusEvent?
     @State private var titleScrolledAway = false
     @State private var barBottom: CGFloat = 0
@@ -23,6 +25,11 @@ struct BucketDetailSheet: View {
                 .overlay(alignment: .bottom) { completionAction(proxy) }
         }
         .sheet(isPresented: $editingMemory) { BucketCompletionSheet(item: item, store: store) }
+        .sheet(isPresented: $givingFeedback) {
+            BucketFeedbackSheet(item: item, campus: campus) { feedbackSent = true }
+                .presentationDetents([.medium, .large])
+        }
+        .alert("Thanks!", isPresented: $feedbackSent) { Button("OK") {} } message: { Text("Your feedback went straight to the Hawkstop team.") }
         .eventDetailSheet(item: $openedEvent)
         .sensoryFeedback(.selection, trigger: completed)
         .sensoryFeedback(.selection, trigger: store.completedOptionIDs(for: item))
@@ -61,6 +68,15 @@ struct BucketDetailSheet: View {
                         }
                         .foregroundStyle(.white)
                     }
+                    Button { givingFeedback = true } label: {
+                        HStack {
+                            Label("Give feedback on this experience", symbol: "flag")
+                            Spacer()
+                            FASymbol("chevron.right").font(.appFont(.caption2)).foregroundStyle(.white.opacity(0.4))
+                        }.font(.appFont(.subheadline, weight: .semibold)).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 6) {
                         Label(photo.caption, symbol: "info.circle")
                         Link("Photo: \(photo.credit)", destination: photo.sourceURL)

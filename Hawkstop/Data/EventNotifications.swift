@@ -163,7 +163,7 @@ final class EventNotifications {
         center.removeDeliveredNotifications(withIdentifiers: ["checkin-\(eventID)"])
     }
 
-    /// Events not seen in any earlier refresh from a followed club or team. The first run only records what exists.
+    /// Events not seen in any earlier refresh from something the student follows or their program. The first run only records what exists.
     /// `isFollowed` decides who the student follows; `skip` leaves out events the server already pushes.
     func announceNewEvents(in events: [CampusEvent], isFollowed: (CampusEvent) -> Bool, skip: (CampusEvent) -> Bool = { _ in false }, now: Date = .now) async {
         let current = Set(events.map(\.id))
@@ -180,7 +180,7 @@ final class EventNotifications {
         guard !fresh.isEmpty, await isAllowed() else { return }
         if fresh.count > 3 {
             let content = UNMutableNotificationContent()
-            content.title = "\(fresh.count) new events from clubs and teams you follow"
+            content.title = "\(fresh.count) new events for you"
             content.body = fresh.prefix(3).map(\.title).joined(separator: ", ")
             content.sound = .default
             content.threadIdentifier = "new-events"
@@ -232,16 +232,24 @@ final class NotificationRouter {
 /// Shows reminders as banners while the app is open, and opens the event when one is tapped.
 final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationPresenter()
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async {
+            completionHandler([.banner, .list, .sound])
+        }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
         let request = response.notification.request
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let eventID = request.content.userInfo["eventID"] as? String else { return }
+        let isDefaultAction = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        let eventID = request.content.userInfo["eventID"] as? String
         let confirming = request.identifier.hasPrefix("checkin-")
-        await MainActor.run {
+        // UIKit's response completion updates scene snapshots and must run on the main queue.
+        // The async delegate bridge can invoke it on a worker thread, even after MainActor.run.
+        DispatchQueue.main.async {
+            defer { completionHandler() }
+            guard isDefaultAction, let eventID else { return }
             let router = NotificationRouter.shared
             if confirming { router.confirmingCheckInEventID = eventID }
             router.openedEventID = eventID

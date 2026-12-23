@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { alertFor, checkSavedChanges, detectChanges, laurierListings, linkPushDevice, type Listing } from '../src/changes.ts';
+import { alertFor, checkSavedChanges, detectChanges, laurierEvents, laurierListings, linkPushDevice, type Listing } from '../src/changes.ts';
 
 function environment() {
  const db = new DatabaseSync(':memory:');
@@ -84,4 +84,17 @@ test('reads one-off Laurier events with the app’s IDs and place text', () => {
   { id: 'def456', title: 'Weekly Yoga', startDate: '2027-02-26T09:00-0500', recurringEvent: 'true' },
  ] });
  assert.deepEqual(listings, [{ id: 'wlu-abc123', branch: 'laurier', title: 'Today’s Outlook', start: Date.parse('2027-02-25T19:30Z') / 1000, place: 'Lazaridis Hall Atrium' }]);
+});
+
+test('new Laurier events carry the organizer ID the app follows', () => {
+ const events = laurierEvents({ events: [
+  { id: 'aa1', title: 'Summer Job Expo', startDate: '2027-01-14T10:30-0500', contactDetails: { name: 'Career Centre' } },
+  { id: 'bb2', title: 'Weekly Yoga', startDate: '2027-01-15T09:00-0500', recurringEvent: 'true', filter6: ['Athletics &amp; Recreation'] },
+  { id: 'cc3', title: 'Open House', startDate: '2027-01-16', contactDetails: { name: '' } },
+ ] });
+ assert.deepEqual(events.map((e) => [e.key, e.eventID, e.organizerID, e.organizerName]), [
+  ['wlu-aa1', 'wlu-aa1', 'wlu-organization-career centre', 'Career Centre'],
+  ['wlu-bb2', undefined, 'wlu-organization-athletics &amp; recreation', 'Athletics & Recreation'],
+  ['wlu-cc3', 'wlu-cc3', 'wlu-organization-wilfrid laurier university', 'Wilfrid Laurier University'],
+ ]);
 });

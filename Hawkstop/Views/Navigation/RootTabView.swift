@@ -128,14 +128,14 @@ struct RootTabView: View {
         }
         .sensoryFeedback(.selection, trigger: tab)
         .onAppear { StudentProfileKeys.recordEligibility() }
-        .task {
-            await store.refresh()
-            await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
-            let check = streakStore.checkDailyLogin()
-            if check.awarded {
+        .task(id: isShowingSplash) {
+            guard !isShowingSplash else { return }
+            if streakStore.checkWeeklyLogin() {
                 celebrationQueued = true
                 presentNextSheet()
             }
+            await store.refresh()
+            await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
         }
         .task(id: isShowingSplash) {
             guard !isShowingSplash else { return }
@@ -181,20 +181,30 @@ struct RootTabView: View {
         }
         #endif
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+            if phase == .active, !isShowingSplash {
                 Task {
-                    await store.refresh()
-                    await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
-                    let check = streakStore.checkDailyLogin()
-                    if check.awarded {
+                    if streakStore.checkWeeklyLogin() {
                         celebrationQueued = true
                         presentNextSheet()
                     }
+                    await store.refresh()
+                    await maps.preload(store.events.filter { $0.isUpcoming() && $0.venue.hasPhysicalLocation }.map(\.venue))
                 }
             }
         }
         .sheet(isPresented: $showingStreakCelebration, onDismiss: presentNextSheet) {
+            #if DEBUG
+            let previewWeek = UserDefaults.standard.integer(forKey: "HawkstopPreviewWeek")
+            if UserDefaults.standard.bool(forKey: "HawkstopMidasGallery") {
+                MidasGallery()
+            } else if previewWeek > 0 {
+                StreakCelebrationSheet(pointsAwarded: WeeklyStreak.points(week: previewWeek), streakCount: previewWeek)
+            } else {
+                StreakCelebrationSheet()
+            }
+            #else
             StreakCelebrationSheet()
+            #endif
         }
         .sheet(isPresented: $showingPointsIntro, onDismiss: {
             if pointsIntroDeferred { pointsIntroDeferred = false } else { pointsIntroSeen = true }
@@ -253,7 +263,7 @@ struct RootTabView: View {
     }
 
     /// One root sheet at a time, never over the splash or an open event: onboarding for new students, then the points
-    /// explainer, then today's streak.
+    /// explainer, then this week's streak.
     private func presentNextSheet() {
         guard launchSettled, selectedEvent == nil, openedLink == nil, !onboarding.isPresented, !showingPointsIntro, !showingStreakCelebration else { return }
         if onboardingEligible, !onboardingCompleted, !linkOpenedThisSession {

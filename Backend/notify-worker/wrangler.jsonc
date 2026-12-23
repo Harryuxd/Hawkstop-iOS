@@ -8,8 +8,9 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "routes": [
-    { "pattern": "api.wluhawkstop.ca", "custom_domain": true },
-    { "pattern": "wluhawkstop.ca", "custom_domain": true }
+    // wluhawkstop.ca itself is the web app (web/wrangler.jsonc), which proxies /e/* and the
+    // apple-app-site-association file back to this Worker.
+    { "pattern": "api.wluhawkstop.ca", "custom_domain": true }
   ],
   "triggers": { "crons": ["*/15 * * * *"] },
   "kv_namespaces": [{ "binding": "NOTIFY", "id": "46a9e829721841b2b33672f89afbf89e" }],
